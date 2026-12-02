@@ -1,4 +1,4 @@
-# Complemento Didacteca para Word · v1.5
+# Complemento Didacteca para Word · v1.6
 
 Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Reúne en un solo lugar lo que hacían las macros (`Didacteca_Macros.bas`) y la búsqueda de variantes, y funciona en Word para Windows, Mac y Word en la web.
 
@@ -31,6 +31,17 @@ Las reglas, los umbrales y los textos de los comentarios son los del módulo VBA
 - **Deshacer:** Ctrl+Z deshace por pasos, no toda la revisión de una vez. Con control de cambios activado, puedes rechazar las correcciones desde Revisar → Rechazar.
 - **Sangría:** el formato de plantilla ya no modifica la sangría; cada párrafo conserva la que tiene.
 - **Mayúsculas en DE y T1:** se convierten palabra por palabra para conservar cursivas y negritas internas.
+
+## Numeración de figuras, tablas y ejemplos
+
+Casilla **Revisar numeración de figuras, tablas y ejemplos**, debajo de «Comentarios para revisión». Revisa los pies y títulos que empiezan con «Figura», «Tabla» o «Ejemplo» y deja comentarios «Numeración» cuando:
+
+- falta el formato #.# (p. ej., «Figura 3» en lugar de «Figura 1.3»);
+- el primer número no coincide con la progresión o el propósito (se toma del nombre del archivo o del último encabezado «Progresión N» / «Propósito N»);
+- la numeración no empieza en .1, salta un número, se repite o va fuera de orden;
+- el texto menciona una figura, tabla o ejemplo que no existe («como se ve en la figura 1.6»).
+
+El reporte muestra además la secuencia encontrada de cada tipo.
 
 ## Criterios de Exactas (Matemáticas)
 

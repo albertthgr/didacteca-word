@@ -78,6 +78,20 @@
     return html;
   }
 
+  function bloqueNumeracion(r, problemas) {
+    var nombres = { figura: "Figuras", tabla: "Tablas", ejemplo: "Ejemplos" };
+    var h = "<table>";
+    ["figura", "tabla", "ejemplo"].forEach(function (k) {
+      var l = r[k], txt = l.length ? (l.length > 12 ? l.slice(0, 12).join(", ") + "… (" + l.length + ")" : l.join(", ")) : "—";
+      h += "<tr><td>" + nombres[k] + '</td><td class="n" style="font-weight:400;white-space:normal;text-align:right">' + esc(txt) + "</td></tr>";
+    });
+    h += "</table>";
+    h += '<p class="nota" style="margin:6px 0 0">' + (problemas
+      ? '<span class="mal">' + problemas + " problema(s) de numeración</span>, marcados con comentarios «Numeración» en el documento."
+      : '<span class="ok">Numeración correcta.</span>') + "</p>";
+    return h;
+  }
+
   function bloqueVerificacion(v) {
     var c = R.CONFIG, h = "";
     h += "<table>";
@@ -122,8 +136,10 @@
       }
       if (hacerCom) {
         var infM = {};
-        await M.comentar({ categorias: categoriasElegidas(), borrarPrevios: $("op-borrar").checked, exactas: $("op-exactas").checked }, infM, avance);
+        var opcM = { categorias: categoriasElegidas(), borrarPrevios: $("op-borrar").checked, exactas: $("op-exactas").checked, numeracion: $("op-num").checked };
+        await M.comentar(opcM, infM, avance);
         html += '<div class="bloque"><h3>Comentarios para revisión</h3>' + tabla(infM) + "</div>";
+        if (opcM.salidaNumeracion) html += '<div class="bloque"><h3>Numeración</h3>' + bloqueNumeracion(opcM.salidaNumeracion, infM["Numeración"] || 0) + "</div>";
         $("reporte").innerHTML = html;
       }
       if (hacerVer) {

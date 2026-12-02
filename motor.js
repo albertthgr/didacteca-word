@@ -314,6 +314,15 @@
       if (tabla) cerrarTabla(null);
       cerrarEjemplo();
 
+      // Numeración de figuras, tablas y ejemplos
+      if (opc.numeracion) {
+        var url = (Office.context.document && Office.context.document.url) || "", archivo = url.split(/[\\/]/).pop();
+        try { archivo = decodeURIComponent(archivo); } catch (e) {}
+        var rn = R.revisarNumeracion(ps, archivo);
+        rn.marcas.forEach(function (m) { pend.push(marca(ps[m.i], m)); });
+        opc.salidaNumeracion = rn.resumen;
+      }
+
       if (opc.exactas) {
         // Títulos de columna en mayúsculas
         if (tablas.length) {

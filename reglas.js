@@ -39,9 +39,10 @@
     EXN: "EX Números y operaciones",
     EXE: "EX Ecuaciones",
     EXJ: "EX Ejemplos",
-    EXT: "EX Tablas"
+    EXT: "EX Tablas",
+    NUM: "Numeración"
   };
-  var CATEGORIAS = [C.PER, C.PUN, C.MAY, C.ACE, C.INC, C.RED, C.PAR];
+  var CATEGORIAS = [C.PER, C.PUN, C.MAY, C.ACE, C.INC, C.RED, C.PAR, C.NUM];
   var CATEGORIAS_EX = [C.EXN, C.EXE, C.EXJ, C.EXT];
 
   /* ---------- Reglas para comentarios ---------- */
@@ -522,11 +523,76 @@
     "Las políticas editoriales se respetan."
   ];
 
+  /* ==========================================================================
+   * NUMERACIÓN DE FIGURAS, TABLAS Y EJEMPLOS
+   * pars: [{t, txt, tipo}] en orden; nombreArchivo da la progresión o propósito
+   * por defecto (Progresión3 → 3) hasta que un encabezado «Progresión N» lo cambie.
+   * ========================================================================== */
+  var NUM_TIPOS = {
+    figura: { T: "Figura", art: "la", pl: "figuras" },
+    tabla: { T: "Tabla", art: "la", pl: "tablas" },
+    ejemplo: { T: "Ejemplo", art: "el", pl: "ejemplos" }
+  };
+  var RE_NUM_CAP = /^(Figura|Tabla|Ejemplo)\s+(\d+)(?:\.(\d+))?/i;
+  var RE_NUM_PROSA = /^(Figura|Tabla|Ejemplo)\s+\d+(\.\d+)?\s+(muestra|presenta|indica|resume|contiene|ilustra|se|es|son)\b/i;
+  var RE_NUM_SEC = /^(?:T[1-4]\.?\s+)?(Progresión|Propósito|Unidad|Submódulo)\s+(\d+)\b/i;
+  var RE_NUM_REF = new RegExp("(^|[^" + L + "])(figura|tabla|ejemplo)s?\\s+(\\d+)\\.(\\d+)", "gi");
+
+  function revisarNumeracion(pars, nombreArchivo) {
+    var mf = /(Progresión|Propósito|Unidad|Submódulo)(\d+)/i.exec(nombreArchivo || "");
+    var sec = mf ? { nombre: mf[1].toLowerCase(), n: +mf[2] } : null;
+    var ult = {}, existen = {}, marcas = [], refs = [];
+    var resumen = { figura: [], tabla: [], ejemplo: [] };
+
+    pars.forEach(function (p, i) {
+      var t = p.t;
+      if (!t || p.tipo === "DE" || p.tipo === "REFERENCIA") return;
+      var ms = RE_NUM_SEC.exec(t);
+      if (ms && t.length < 80) { sec = { nombre: ms[1].toLowerCase(), n: +ms[2] }; return; }
+
+      var mc = RE_NUM_CAP.exec(t);
+      if (mc && t.length < 300 && !RE_NUM_PROSA.test(t)) {
+        var k = mc[1].toLowerCase(), info = NUM_TIPOS[k];
+        var a = +mc[2], b = mc[3] !== undefined ? +mc[3] : null;
+        var etiqueta = b === null ? String(a) : a + "." + b;
+        var off = p.txt.indexOf(mc[0]); if (off < 0) off = 0;
+        var add = function (c) { marcas.push({ i: i, off: off, len: mc[0].length, cat: C.NUM, comentario: c }); };
+        resumen[k].push(etiqueta);
+        if (b === null) {
+          add("«" + mc[0] + "» debe numerarse con el formato " + info.T + " #.# (número de " +
+              (sec ? sec.nombre : "progresión o propósito") + " y número de " + k + ").");
+          return;
+        }
+        existen[k + " " + etiqueta] = true;
+        if (sec && a !== sec.n) { add("Está en " + sec.nombre + " " + sec.n + ": la numeración debería ser " + sec.n + ".x, no " + etiqueta + "."); return; }
+        var clave = k + "|" + a, prev = ult[clave];
+        if (prev === undefined) {
+          if (b !== 1) add("La numeración de " + info.pl + " " + a + ".x empieza en " + etiqueta + "; debería empezar en " + a + ".1.");
+        } else if (b === prev) add(info.T + " " + etiqueta + " repetida: ya hay otra con ese número.");
+        else if (b < prev) add(info.T + " " + etiqueta + " fuera de orden: aparece después de " + a + "." + prev + ".");
+        else if (b > prev + 1) add("Salto en la numeración: después de " + a + "." + prev + " sigue " + etiqueta +
+          " (falta " + a + "." + (prev + 1) + (b - prev > 2 ? " a " + a + "." + (b - 1) : "") + ").");
+        ult[clave] = Math.max(prev || 0, b);
+        return;
+      }
+      todas(RE_NUM_REF, p.txt).forEach(function (m) {
+        refs.push({ i: i, off: m.index + m[1].length, len: m[0].length - m[1].length, k: m[2].toLowerCase(), etiqueta: m[3] + "." + m[4] });
+      });
+    });
+
+    refs.forEach(function (r) {
+      if (existen[r.k + " " + r.etiqueta]) return;
+      marcas.push({ i: r.i, off: r.off, len: r.len, cat: C.NUM,
+        comentario: "Se menciona " + NUM_TIPOS[r.k].art + " " + r.k + " " + r.etiqueta + ", pero no existe en el documento." });
+    });
+    return { resumen: resumen, marcas: marcas };
+  }
+
   var API = {
     CONFIG: CONFIG, C: C, CATEGORIAS: CATEGORIAS, CATEGORIAS_EX: CATEGORIAS_EX, REGLAS: REGLAS, RE: RE,
     EX: EX, marcasExactas: marcasExactas, notasTituloEjemplo: notasTituloEjemplo, revisarPaso: revisarPaso,
     marcasEnunciado: marcasEnunciado, notasTituloTabla: notasTituloTabla, SEGEY: SEGEY, INDICADORES: INDICADORES,
-    marcaPrimeraPalabra: marcaPrimeraPalabra,
+    marcaPrimeraPalabra: marcaPrimeraPalabra, revisarNumeracion: revisarNumeracion,
     CORRECCIONES_PALABRAS: CORRECCIONES_PALABRAS, CORRECCIONES_SIGNOS: CORRECCIONES_SIGNOS,
     RE_ARCHIVO: RE_ARCHIVO, todas: todas,
     textoLimpio: textoLimpio, tipoParrafo: tipoParrafo, cmAPuntos: cmAPuntos,
