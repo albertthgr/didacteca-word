@@ -14,7 +14,6 @@
     CARACTERES_POR_RENGLON: 80,   // estimación: Word no da renglones por párrafo en Office.js
     MAX_PALABRAS_ORACION: 60,
     MAX_QUE_ORACION: 4,
-    SANGRIA_CM: 1.25,
     ESPACIO_POSTERIOR: 8,
     ETIQUETA: "[Didacteca"
   };
@@ -270,7 +269,7 @@
   var RE = {
     titulo: /^(T[1-4]|TP)(\.|\s|$)/,
     refs: /^(T[1-4]\.?\s+)?(REFERENCIAS|Referencias|FUENTES|Fuentes|BIBLIOGRAFÍA|Bibliografía|FUENTES CONSULTADAS|Fuentes consultadas)\s*:?\s*$/,
-    de: /^((DE|DISEÑO)\s*:|(DE|DISEÑO)\s+[A-ZÁÉÍÓÚÑ]{3,}|(INICIA|TERMINA|FIN)\s+(DE\s+|DEL\s+|EL\s+|LA\s+|LOS\s+)?[A-ZÁÉÍÓÚÑ]{4,})/,
+    de: /^DE\s*:/,   // una instrucción para Diseño empieza forzosamente con «DE:»
     fuente: /^Fuentes?\s*[:.]/,
     pie: /^(Figura|FIGURA|Tabla|TABLA|Gráfica|GRÁFICA|Imagen|IMAGEN|Esquema|ESQUEMA)\s*(\d+|#)/,
     mente: new RegExp("(^|[^" + L + "])([a-záéíóúñ]{3,}mente)(?![" + L + "])", "gi"),
@@ -303,8 +302,7 @@
     if (RE.titulo.test(t)) { estado.enRefs = RE.refs.test(t); return "TITULO"; }
     if (RE.refs.test(t)) { estado.enRefs = true; return "ENCABEZADO"; }
     if (RE.de.test(t)) return "DE";
-    if (RE.pie.test(t) && !estado.enRefs) return "PIE";   // antes que la regla de mayúsculas: «TABLA 1.1. TÍTULO…» no es instrucción DE
-    if (t === t.toUpperCase() && t !== t.toLowerCase() && contar(RE.palabra, t) >= 4) return "DE";
+    if (RE.pie.test(t) && !estado.enRefs) return "PIE";
     if (estado.enRefs) return "REFERENCIA";
     if (RE.fuente.test(t)) return "FUENTE";
     if (info.esLista) return "LISTA";

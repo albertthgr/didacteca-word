@@ -396,8 +396,8 @@
 
       avance("Formateando párrafos…");
       var ps = await cargarParrafos(ctx);
-      var previo = "TITULO", mayus = [];
-      var SIN_SANGRIA_TRAS = ["TITULO", "DE", "TABLA", "FIGURA", "PIE", "FUENTE", "ENCABEZADO", "CITA"];
+      var mayus = [];
+      // La sangría no se modifica: cada párrafo conserva la que ya tiene.
       ps.forEach(function (x) {
         var p = x.p;
         switch (x.tipo) {
@@ -405,11 +405,10 @@
           case "TITULO":
             p.font.bold = true;
             if (x.t.slice(0, 2) === "T1") { mayus.push(p); p.font.size = 14; } else p.font.size = 12;
-            p.firstLineIndent = 0;
             sumar(inf, "M1 Títulos formateados", 1);
             break;
           case "DE":
-            mayus.push(p); p.font.bold = true; p.font.size = 12; p.firstLineIndent = 0;
+            mayus.push(p); p.font.bold = true; p.font.size = 12;
             break;
           case "CUERPO":
             p.font.size = 12;
@@ -417,21 +416,11 @@
             p.lineSpacing = 12;
             p.spaceBefore = 0;
             p.spaceAfter = cfg.ESPACIO_POSTERIOR;
-            if (SIN_SANGRIA_TRAS.indexOf(previo) >= 0) {
-              p.firstLineIndent = 0;
-              sumar(inf, "M1 Párrafos sin sangría (primero tras título/elemento)", 1);
-            } else {
-              p.firstLineIndent = R.cmAPuntos(cfg.SANGRIA_CM);
-              sumar(inf, "M1 Párrafos con sangría de " + cfg.SANGRIA_CM + " cm", 1);
-            }
+            sumar(inf, "M1 Párrafos de cuerpo formateados", 1);
             break;
-          case "PIE": case "FUENTE": case "ENCABEZADO": case "FIGURA":
-            p.font.size = 12; p.firstLineIndent = 0;
-            break;
-          default: // TABLA, LISTA, CITA, REFERENCIA: se conserva su sangría
+          default:
             p.font.size = 12;
         }
-        if (x.tipo !== "VACIO") previo = x.tipo;
       });
       await ctx.sync();
       avance("Aplicando mayúsculas…");

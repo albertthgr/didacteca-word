@@ -1,4 +1,4 @@
-# Complemento Didacteca para Word · v1.2
+# Complemento Didacteca para Word · v1.3
 
 Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Reúne en un solo lugar lo que hacían las macros (`Didacteca_Macros.bas`) y la búsqueda de variantes, y funciona en Word para Windows, Mac y Word en la web.
 
@@ -19,7 +19,8 @@ Las reglas, los umbrales y los textos de los comentarios son los del módulo VBA
 
 - **Correcciones automáticas:** grafías de `lista.txt` (M5), términos históricos y abreviaturas (M3), comillas, espacios dobles, espacios junto a signos, punto tras comillas o tras ? y !, y rangos numéricos (M1/M4).
 - **Comentarios:** M2-3, M4, M5, M6, M7, M8-9, M10, M11, más la revisión por párrafo (extensión, oraciones largas, conectores repetidos, -mente, gerundios) y la de títulos. En «Reglas que se comentan» puedes apagar categorías; el panel recuerda tu elección.
-- **No se revisan:** instrucciones DE, referencias, líneas de «Fuente:», párrafos vacíos y figuras.
+- **Instrucciones para Diseño:** solo se reconocen los párrafos que empiezan con «DE:». Los que empiezan con DISEÑO, INICIA, TERMINA o FIN, o los que están todos en mayúsculas, se tratan como texto normal.
+- **No se revisan:** instrucciones DE:, referencias, líneas de «Fuente:», párrafos vacíos y figuras.
 - Los umbrales se cambian en `CONFIG`, al inicio de `reglas.js`.
 
 ### Diferencias con las macros
@@ -28,6 +29,7 @@ Las reglas, los umbrales y los textos de los comentarios son los del módulo VBA
 - **Número de páginas:** solo Word de escritorio reciente lo informa; si no está disponible, el reporte lo dice y hay que consultarlo en la barra de estado.
 - **Las líneas «Fuente:»** ya no se comentan; las macros generaban ahí falsos positivos («Tras dos puntos va minúscula»).
 - **Deshacer:** Ctrl+Z deshace por pasos, no toda la revisión de una vez. Con control de cambios activado, puedes rechazar las correcciones desde Revisar → Rechazar.
+- **Sangría:** el formato de plantilla ya no modifica la sangría; cada párrafo conserva la que tiene.
 - **Mayúsculas en DE y T1:** se convierten palabra por palabra para conservar cursivas y negritas internas.
 
 ## Criterios de Exactas (Matemáticas)
@@ -49,7 +51,6 @@ Además:
 
 Siguen siendo revisión manual: si un procedimiento debe ir con o sin formato de ecuación (sumas, restas y ecuaciones lineales van sin formato), la numeración continua o independiente entre incisos, los verbos de resultado y las guías de referencias y fuentes sugeridas (están como códigos QR en la presentación).
 
-También se corrigió la clasificación: un título como «TABLA 1.1. TÍTULO EN MAYÚSCULAS» ya no se confunde con una instrucción DE.
 
 ## Qué hay en la carpeta
 
