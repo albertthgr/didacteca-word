@@ -112,7 +112,11 @@
     .interruptor input:focus-visible + .pista { outline: 2px solid var(--verde); outline-offset: 2px; }
     .etq-modo { font-size: 10px; padding: 1px 6px; border-radius: 8px; background: var(--fondo); color: var(--gris); margin-left: 4px; }
     /* Paleta del modo inglés */
-    body.modo-ingles { --verde: #7EB0E6; --verde-claro: #E4EFFB; --verde-osc: #2F64A8; --fondo: #F3F7FC; }
+    input[type=checkbox] { accent-color: var(--verde-osc); }
+    body.modo-ingles { --verde: #7EB0E6; --verde-claro: #E4EFFB; --verde-osc: #2F64A8; --fondo: #F3F7FC; --borde: #CCDAEC; --azul: #1E3A64; --gris: #56657A; }
+    body.modo-ingles header img { filter: hue-rotate(62deg) saturate(1.2); }
+    body.modo-ingles #fila-exactas { display: none; }
+    body.modo-ingles mark { background: #FDECEA; }
     body.modo-ingles header { background: #1E3A64; }
     body.modo-ingles .interruptor { border-color: var(--verde); background: var(--verde-claro); }
     body.modo-ingles .etq-modo { background: var(--verde-osc); color: #fff; }
@@ -164,7 +168,7 @@
       <label class="check"><input type="checkbox" id="op-com" checked> Comentarios para revisión</label>
       <label class="check sub"><input type="checkbox" id="op-borrar" checked> Borrar antes los comentarios previos de Didacteca</label>
       <label class="check sub"><input type="checkbox" id="op-num" checked> Revisar numeración de figuras, tablas y ejemplos</label>
-      <label class="check sub"><input type="checkbox" id="op-exactas"> Incluir criterios de Exactas (Matemáticas)</label>
+      <label class="check sub" id="fila-exactas"><input type="checkbox" id="op-exactas"> Incluir criterios de Exactas (Matemáticas)</label>
       <label class="check"><input type="checkbox" id="op-ver" checked> Verificar tipografía y párrafos de más de 10 renglones</label>
       <button class="btn primario" id="btn-revisar">Revisar documento</button>
       <div id="avance" class="avance"></div>
