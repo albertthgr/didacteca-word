@@ -6,7 +6,6 @@
   var MAX_CASOS = 200;
   var K_PERSONAL = "didacteca.lista.personal";
   var K_BASE = "didacteca.lista.baseEquipo";
-  var K_CATS = "didacteca.categorias";
   var K_EXACTAS = "didacteca.exactas";
   var LISTA_RESPALDO = "# Lista mínima (no se pudo cargar lista.txt)\n? julio: joule\n? julios: joules\n";
 
@@ -58,20 +57,8 @@
   /* ==========================================================================
    * PESTAÑA REVISAR
    * ========================================================================== */
-  function categoriasElegidas() {
-    return Array.prototype.filter.call(document.querySelectorAll("#cats input"), function (i) { return i.checked; })
-      .map(function (i) { return i.value; });
-  }
-
-  function pintarCategorias() {
-    var guardadas = null;
-    try { guardadas = JSON.parse(leerLS(K_CATS) || "null"); } catch (e) {}
-    $("cats").innerHTML = R.CATEGORIAS.concat(R.CATEGORIAS_EX).map(function (c) {
-      var on = !guardadas || guardadas.indexOf(c) >= 0;
-      return '<label><input type="checkbox" value="' + esc(c) + '"' + (on ? " checked" : "") + "> " + esc(c) + "</label>";
-    }).join("");
-    $("cats").addEventListener("change", function () { guardarLS(K_CATS, JSON.stringify(categoriasElegidas())); });
-  }
+  // Se revisan siempre todas las categorías (generales y de Exactas).
+  function categoriasElegidas() { return R.CATEGORIAS.concat(R.CATEGORIAS_EX); }
 
   function tabla(inf) {
     var claves = Object.keys(inf);
@@ -462,16 +449,12 @@
     try { nombre = decodeURIComponent(((Office.context.document && Office.context.document.url) || "").split(/[\\/]/).pop()); } catch (e) {}
     $("op-exactas").checked = guardado !== null ? guardado === "1" : /matem|exactas/i.test(nombre);
     $("op-exactas").addEventListener("change", function () { guardarLS(K_EXACTAS, this.checked ? "1" : "0"); });
-    $("indicadores").innerHTML = R.INDICADORES.map(function (t) {
-      return '<label class="check" style="margin:4px 0;align-items:flex-start"><input type="checkbox" style="margin-top:2px"> ' + esc(t) + "</label>";
-    }).join("");
   }
 
   function iniciar() {
     Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) {
       b.addEventListener("click", function () { cambiarPestana(b.dataset.tab); });
     });
-    pintarCategorias();
     $("op-corr").addEventListener("change", function () { $("op-cc").disabled = !this.checked || !hay14; });
     $("op-com").addEventListener("change", function () { $("op-borrar").disabled = !this.checked; });
     $("btn-revisar").addEventListener("click", revisar);
