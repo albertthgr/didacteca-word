@@ -1,0 +1,96 @@
+# Complemento Didacteca para Word · v1.1
+
+Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Reúne en un solo lugar lo que hacían las macros (`Didacteca_Macros.bas`) y la búsqueda de variantes, y funciona en Word para Windows, Mac y Word en la web.
+
+**Requisito:** Microsoft 365 o Word 2021 o posterior. En versiones anteriores, el panel avisa qué funciones no están disponibles.
+
+## Qué hace cada pestaña
+
+| Pestaña | Equivale a (macros) | Qué hace |
+| --- | --- | --- |
+| **Revisar** | `DID_RevisionCompleta`, `DID_CorreccionesAutomaticas`, `DID_MarcarParaRevision`, `DID_VerificarDocumento`, `DID_QuitarComentariosDidacteca` | Correcciones automáticas (con control de cambios opcional), comentarios `[Didacteca · M#]` con la regla del manual y verificación de nombre de archivo, páginas y tipografía. El reporte aparece en el panel. |
+| **Variantes** | (nueva) | Busca cada grupo de la lista, muestra los casos en contexto y permite cambiarlos uno por uno o todos. |
+| **Lista** | Grafías del manual 5 de `EjecutarCorrecciones` | La lista única de variantes. Alimenta la pestaña Variantes y las correcciones automáticas. |
+| **Formato** | `DID_AplicarFormato`, `DID_AplicarResaltados`, `DID_Sel…`, `DID_Insertar…` | Plantilla del manual 1, colores, formato a la selección y raya o guion medio. |
+
+## Reglas
+
+Las reglas, los umbrales y los textos de los comentarios son los del módulo VBA v1.0, traducidos a JavaScript en `reglas.js`:
+
+- **Correcciones automáticas:** grafías de `lista.txt` (M5), términos históricos y abreviaturas (M3), comillas, espacios dobles, espacios junto a signos, punto tras comillas o tras ? y !, y rangos numéricos (M1/M4).
+- **Comentarios:** M2-3, M4, M5, M6, M7, M8-9, M10, M11, más la revisión por párrafo (extensión, oraciones largas, conectores repetidos, -mente, gerundios) y la de títulos. En «Reglas que se comentan» puedes apagar categorías; el panel recuerda tu elección.
+- **No se revisan:** instrucciones DE, referencias, líneas de «Fuente:», párrafos vacíos y figuras.
+- Los umbrales se cambian en `CONFIG`, al inicio de `reglas.js`.
+
+### Diferencias con las macros
+
+- **Renglones por párrafo:** Word no da este dato a los complementos, así que se estima con `CARACTERES_POR_RENGLON` (80) y el comentario lo indica con «≈». Igual que antes, solo se miden los párrafos de más de 650 caracteres.
+- **Número de páginas:** solo Word de escritorio reciente lo informa; si no está disponible, el reporte lo dice y hay que consultarlo en la barra de estado.
+- **Las líneas «Fuente:»** ya no se comentan; las macros generaban ahí falsos positivos («Tras dos puntos va minúscula»).
+- **Deshacer:** Ctrl+Z deshace por pasos, no toda la revisión de una vez. Con control de cambios activado, puedes rechazar las correcciones desde Revisar → Rechazar.
+- **Mayúsculas en DE y T1:** se convierten palabra por palabra para conservar cursivas y negritas internas.
+
+## Qué hay en la carpeta
+
+| Archivo | Para qué sirve |
+| --- | --- |
+| `manifest.xml` | Le dice a Word dónde está el complemento. Es el archivo que se instala. |
+| `taskpane.html`, `taskpane.js` | El panel. |
+| `reglas.js` | Reglas, umbrales y textos de los comentarios. |
+| `motor.js` | Las operaciones sobre el documento. |
+| `lista.txt` | Lista de variantes del equipo. |
+| `commands.html`, `assets/` | Archivos técnicos e íconos. |
+
+## 1. Publicar la carpeta (una sola vez)
+
+Word solo carga complementos desde una dirección `https://`. Lo más sencillo es GitHub Pages:
+
+1. Crea una cuenta en github.com y un repositorio **público** llamado `didacteca-word`.
+2. Sube todos los archivos de esta carpeta (incluida `assets/`) con **Add file → Upload files**.
+3. Ve a **Settings → Pages**. En *Branch* elige `main` y `/ (root)`, y guarda.
+4. En uno o dos minutos el sitio queda en `https://TU-USUARIO.github.io/didacteca-word/`.
+5. En `manifest.xml`, reemplaza **todas** las apariciones de `USUARIO` por tu nombre de usuario de GitHub.
+
+Si ya publicaste la v1.0, basta con subir los archivos nuevos encima. Word toma los cambios la próxima vez que abra el panel, sin reinstalar.
+
+## 2. Instalar en Word
+
+**Word en la web:** Inicio → Complementos → Más complementos → Mis complementos → *Cargar mi complemento* → `manifest.xml`.
+
+**Word para Windows:**
+1. Pon `manifest.xml` en una carpeta compartida (clic derecho → Propiedades → Compartir) y anota la ruta, por ejemplo `\\MI-PC\didacteca`.
+2. Archivo → Opciones → Centro de confianza → Configuración del Centro de confianza → Catálogos de complementos de confianza.
+3. Pega la ruta, pulsa *Agregar catálogo*, marca *Mostrar en el menú* y acepta.
+4. Reinicia Word. Insertar → Mis complementos → *Carpeta compartida* → Didacteca.
+
+**Word para Mac:** copia `manifest.xml` en `~/Library/Containers/com.microsoft.Word/Data/Documents/wef` (crea `wef` si no existe), reinicia Word y ve a Insertar → Mis complementos.
+
+**Para todo el equipo (cuenta empresarial de Microsoft 365):** Centro de administración → Configuración → Aplicaciones integradas → *Cargar aplicaciones personalizadas* → `manifest.xml`.
+
+El botón **Didacteca** aparece en la pestaña **Inicio**.
+
+## 3. Flujo recomendado
+
+1. Trabaja sobre una copia del manuscrito.
+2. **Revisar** → deja marcadas las tres opciones y el control de cambios → *Revisar documento*.
+3. Acepta o rechaza las correcciones marcadas y atiende los comentarios `[Didacteca · …]`.
+4. **Formato** → *Aplicar formato de plantilla y colores* cuando el texto esté limpio.
+5. Antes de entregar: **Revisar** → *Quitar comentarios de Didacteca*.
+
+## 4. Editar la lista de variantes
+
+```
+# Nombre del bloque (aparece como categoría en el reporte)
+forma preferida: variante, otra variante
+periodo: período
+? julio: joule        ← solo revisión manual (no se corrige en automático)
+júnior: !junior       ← solo en minúscula (no toca «Junior»)
+```
+
+- Singular y plural van en líneas separadas.
+- **Lista del equipo:** edita `lista.txt` en GitHub (lápiz → *Commit changes*). Todos la reciben al abrir el panel.
+- **Lista personal:** pestaña *Lista* → *Guardar lista*. Solo aplica en esa computadora; si la del equipo cambia, el panel avisa.
+
+## Pendiente de validar
+
+Se probó con un Word simulado (reglas, correcciones, comentarios, formato y variantes). Falta probarlo en Word real con una copia de un manuscrito y ajustar los falsos positivos, igual que estaba pendiente con las macros. Siguen siendo revisión manual: respuestas en turquesa, uso de cursivas y negritas, jerarquía de viñetas, imperativo en actividades, persona gramatical en instrumentos de evaluación, coherencia y adecuación.

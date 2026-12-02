@@ -1,0 +1,452 @@
+/* Didacteca · Reglas editoriales (manuales 1 a 11)
+ * Traducción a JavaScript del módulo VBA Didacteca_Macros.bas v1.0.
+ * Los patrones y los textos de los comentarios son los mismos de las macros.
+ * Este archivo no toca Word: solo contiene datos, expresiones y funciones puras.
+ */
+(function (global) {
+  "use strict";
+
+  /* ---------- Umbrales (equivalen a las constantes del módulo VBA) ---------- */
+  var CONFIG = {
+    PAG_MIN: 20,
+    PAG_MAX: 40,
+    MAX_RENGLONES: 10,
+    CARACTERES_POR_RENGLON: 80,   // estimación: Word no da renglones por párrafo en Office.js
+    MAX_PALABRAS_ORACION: 60,
+    MAX_QUE_ORACION: 4,
+    SANGRIA_CM: 1.25,
+    ESPACIO_POSTERIOR: 8,
+    ETIQUETA: "[Didacteca"
+  };
+
+  var L = "A-Za-zÁÉÍÓÚÜÑáéíóúüñ";
+  var W = "[a-záéíóúñ]";
+  var RAYA = "—", GMEDIO = "–", ELIPSIS = "…", CA = "“", CC = "”";
+
+  var M_NORMAL = 0, M_CRUDO = 1, M_FINAL = 2;
+
+  /* ---------- Categorías ---------- */
+  var C = {
+    PER: "M7 Perífrasis",
+    EST: "M8-9 Economía y estilo",
+    PUN: "M4 Puntuación",
+    MAY: "M2-3 Mayúsculas",
+    ACE: "M5 Acentuación",
+    CON: "M6 Construcción",
+    INC: "M11 Lenguaje incluyente",
+    RED: "M10 Redacción",
+    PAR: "M1/M6-9 Párrafo",
+    TIT: "M1/M4 Títulos"
+  };
+  var CATEGORIAS = [C.PER, C.EST, C.PUN, C.MAY, C.ACE, C.CON, C.INC, C.RED, C.PAR, C.TIT];
+
+  /* ---------- Reglas para comentarios ---------- */
+  var REGLAS = [];
+  function regla(cat, modo, patron, comentario, ignorarMayus) {
+    if (ignorarMayus === undefined) ignorarMayus = true;
+    var src = modo === M_NORMAL ? "(^|[^" + L + "])(" + patron + ")(?![" + L + "])" : patron;
+    REGLAS.push({ cat: cat, modo: modo, re: new RegExp(src, "g" + (ignorarMayus ? "i" : "")), comentario: comentario });
+  }
+
+  var s;
+
+  // M7 Perífrasis verbal
+  regla(C.PER, M_NORMAL, "se proced(ió|e|en|ieron|erá) a|proced(er|imos|ió) a",
+    "Perífrasis innecesaria: usa el verbo simple. Ej.: “Se analizaron los datos” en lugar de “Se procedió a realizar el análisis de los datos”.");
+  regla(C.PER, M_NORMAL, "llev" + W + "* a cabo",
+    "Perífrasis: “llevar a cabo + sustantivo” suele sustituirse por el verbo pleno. Ej.: “El estudio evaluó la muestra” en lugar de “llevó a cabo una evaluación”.");
+  s = "(hizo|hace|hacen|hicieron|hacer|realiz" + W + "*|efectu" + W + "*|efectú" + W + "*) (una|la|el|un|las|los) " +
+      "(revisión|revisiones|evaluación|aplicación|análisis|implementación|descripción|comparación|lectura|selección|medición|investigación)";
+  regla(C.PER, M_NORMAL, s,
+    "Nominalización con verbo comodín: usa el verbo pleno. Ej.: “Se revisó la bibliografía” en lugar de “Se hizo una revisión de la bibliografía”.");
+  regla(C.PER, M_NORMAL, "d(a|an|io|ieron|ar|ará|arán) inicio", "Perífrasis: “dar inicio” puede sustituirse por “iniciar” o “comenzar”.");
+  regla(C.PER, M_NORMAL, "tiene(n)? la intención de", "Perífrasis: “tener la intención de” puede sustituirse por “pretender”.");
+  regla(C.PER, M_NORMAL, "(llegar|llega|llegan|llegó|llegaron|permiten llegar|permite llegar) a la conclusión de",
+    "Perífrasis: usa “concluir” o “mostrar”. Ej.: “Los resultados muestran que…”.");
+  regla(C.PER, M_NORMAL, "es posible (observar|apreciar|notar|identificar|ver)", "Perífrasis: “Es posible observar” puede sustituirse por “Se observa”.");
+  regla(C.PER, M_NORMAL, "se encuentra(n)? en condiciones de", "Perífrasis: “se encuentra en condiciones de” puede sustituirse por “puede”.");
+  regla(C.PER, M_NORMAL, "para poder " + W + "+(ar|er|ir)", "Perífrasis “para poder + infinitivo”: suele bastar “para + infinitivo”.");
+  regla(C.PER, M_NORMAL, "acostumbra(ba|ban|n|ron)? a", "Perífrasis: prefiere el verbo simple. Ej.: “comían” en lugar de “acostumbraban a comer”.");
+
+  // M8-9 Economía del lenguaje y errores de estilo
+  regla(C.EST, M_NORMAL, "no (es|son|era|eran|fue|fueron) (solo|solamente|únicamente)[^.;:]{1,120}?sino",
+    "Adversativa “no es solo…, sino…”: en explicaciones, afirma directamente. Ej.: “Un amparo es la mejor defensa de tus derechos”.");
+  regla(C.EST, M_NORMAL, "por su parte|fue quien|es quien|son quienes|fueron quienes",
+    "Posible muletilla: elimínala si no aporta información a la oración.");
+  regla(C.EST, M_NORMAL, "cosas?|algo",
+    "Término vago (precisión lexical): sustitúyelo por la palabra exacta (entregable, concepto, elemento…).");
+  s = "antecedentes previos|especificar detalladamente|subir arriba|bajar abajo|salir afuera|entrar adentro|" +
+      "volver a repetir|lapso de tiempo|prever con antelación|hace [0-9]+ años atrás|resultado final|" +
+      "conclusión final|nexo de unión|colaborar juntos|protagonista principal|totalmente gratis|" +
+      "impuso abusiva y unilateralmente|tabla comparativa[^.]{0,40}comparar";
+  regla(C.EST, M_NORMAL, s, "Redundancia: una de las palabras ya contiene el significado de la otra.");
+  regla(C.EST, M_NORMAL, W + "{3,}mente[^.;:]{1,40}[^a-záéíóúñ]" + W + "{3,}mente",
+    "Cacofonía: adverbios en -mente muy próximos. Reestructura la oración (por completo, con claridad…).");
+  regla(C.EST, M_NORMAL, "(" + W + "+ción[^.;:]{1,40}?){2}" + W + "+ción",
+    "Cacofonía: tres o más palabras en -ción muy próximas. Alterna sinónimos o reestructura.");
+
+  // M4 Puntuación
+  regla(C.PUN, M_CRUDO, ", porque",
+    "No se escribe coma ante “porque” cuando expresa la causa real de lo enunciado. Revisa si es explicativa.");
+  regla(C.PUN, M_CRUDO, ", para (que " + W + "+|" + W + "+(ar|er|ir))(?![a-záéíóúñ])",
+    "No se escribe coma ante una oración que expresa la finalidad real de lo enunciado.");
+  regla(C.PUN, M_NORMAL, "que:", "No se ponen dos puntos tras “que” en estilo indirecto. Ej.: “Juan dijo que vendría mañana”.");
+  regla(C.PUN, M_NORMAL, "(de|para|en|con|por|entre|sobre|hacia|desde|según|sin|hasta):\\s",
+    "Nunca se escriben dos puntos para separar una preposición de los elementos que introduce.");
+  regla(C.PUN, M_CRUDO, "[^,\\s(] (etc\\.|etcétera)", "“Etcétera” va precedido de coma y sin conjunción.");
+  regla(C.PUN, M_CRUDO, " (y|e|o|u|ni),? etc", "No va conjunción antes de “etcétera”.");
+  regla(C.PUN, M_CRUDO, ",[.;:]|[;:],", "Coma junto a punto, punto y coma o dos puntos: elimina uno de los signos.");
+  regla(C.PUN, M_CRUDO, "(^|[^" + L + "])([" + L + "]{2,}) \\2(?![" + L + "])",
+    "Palabra repetida: revisa si es errata (la duplicación enfática, como “café café”, sí es válida).");
+  regla(C.PUN, M_CRUDO, "\\([^()]*\\([^()]*\\)", "No se coloca un paréntesis dentro de otro: usa corchetes en el interior.");
+  regla(C.PUN, M_CRUDO, "[,;:]\\s*[(\\[]", "La coma, el punto y coma y los dos puntos nunca van antes de un paréntesis o corchete.");
+  regla(C.PUN, M_CRUDO, "[^.]\\.\\)", "El punto va después del paréntesis de cierre. Ignora si es el punto de una abreviatura.");
+  regla(C.PUN, M_CRUDO, "^\\s*[-" + GMEDIO + "]\\s?[¿¡A-ZÁÉÍÓÚÑ]",
+    "Si es un diálogo, ábrelo con raya (—, Alt+0151), no con guion. Para acotaciones usa guion medio (–, Alt+0150).");
+  regla(C.PUN, M_CRUDO, "[" + L + "] [-" + GMEDIO + "] [" + L + "]",
+    "Guion entre espacios: si es un inciso o acotación, usa rayas; si une palabras, escribe el guion sin espacios.");
+  regla(C.PUN, M_NORMAL, "(anti|pre|pro|post|pos|sub|super|ultra|semi|multi|inter|auto|micro|macro|mini|neo|pseudo|seudo|extra|contra|ex)-[a-záéíóúñ]{3,}",
+    "El prefijo unido a una palabra común se escribe sin guion (antiinflamatorio, expresidente).", false);
+  regla(C.PUN, M_CRUDO, ":\\s[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+",
+    "Tras dos puntos va minúscula, salvo cita textual, nombre propio o saludo de carta.", false);
+  regla(C.PUN, M_CRUDO, "[^\\d\\s]:\\s[^.:]*[^\\d\\s]:\\s", "No se deben acumular dos pares de dos puntos en una sola oración.");
+  regla(C.PUN, M_CRUDO, "(\\.\\.\\.|" + ELIPSIS + ")[" + L + "¿¡]",
+    "Los puntos suspensivos van pegados a la palabra anterior y separados de la siguiente.");
+
+  // M2-3 Mayúsculas
+  s = "(^|[^" + L + "])([a-záéíóúñ]+,? )(Presidente|Presidenta|Director|Directora|Subdirector|Subdirectora|" +
+      "Rector|Rectora|Gobernador|Gobernadora|Secretario|Secretaria|Coordinador|Coordinadora|Coronel|" +
+      "General|Capitán|Teniente|Papa|Rey|Reina|Príncipe|Princesa|Jefe|Jefa|Ministro|Ministra|Senador|" +
+      "Senadora|Diputado|Diputada|Alcalde|Alcaldesa|Emperador|Emperatriz|Obispo|Cardenal|" +
+      "Licenciado|Licenciada|Doctor|Doctora|Maestro|Maestra|Profesor|Profesora|Bachiller)(?![" + L + "])";
+  regla(C.MAY, M_FINAL, s,
+    "Los cargos, títulos y grados se escriben con minúscula, aun cuando se dirigen a la persona (el director general, la rectora). Las abreviaturas sí llevan mayúscula (Lic., Dr.).", false);
+  s = "(^|[^" + L + "])([a-záéíóúñ]+,? )(Humanidad|Naturaleza|Universo|Patria|Bandera|Misa|Sistema Solar|Estrella Polar)(?![" + L + "])";
+  regla(C.MAY, M_FINAL, s,
+    "Mayúscula reverencial o subjetiva: son nombres comunes y van con minúscula (universo, sistema solar, patria).", false);
+  s = "(^|[^" + L + "])(la |de la |de |en |el |del )(Física|Química|Biología|Historia|Geografía|Filosofía|" +
+      "Literatura|Sociología|Psicología|Economía|Antropología|Ética|Lógica|Astronomía|Ecología|" +
+      "Matemática|Matemáticas|Arqueología|Lingüística|Geología)(?![" + L + "])";
+  regla(C.MAY, M_FINAL, s,
+    "Las disciplinas van con minúscula; solo llevan mayúscula como asignatura o estudio reglado (profesor de Matemáticas, licenciatura en Física).", false);
+  s = "(^|[^" + L + "])([a-záéíóúñ]+ )(Cubismo|Clasicismo|Enciclopedismo|Futurismo|Expresionismo|Impresionismo|" +
+      "Surrealismo|Dadaísmo|Realismo|Naturalismo|Neoclasicismo|Fauvismo|Muralismo|Positivismo)(?![" + L + "])";
+  regla(C.MAY, M_FINAL, s,
+    "Los movimientos de un solo ámbito van con minúscula (cubismo, impresionismo). Mayúscula solo para los de amplio alcance (Renacimiento, Ilustración, Romanticismo).", false);
+  s = "(^|[^" + L + "])([a-záéíóúñ]+ )(Paleolítico|Neolítico|Mesolítico|Cenozoico|Mesozoico|Paleozoico|" +
+      "Precámbrico|Cretácico|Cretáceo|Jurásico|Triásico|Pérmico|Cámbrico|Ordovícico|Ordoviciense|Silúrico|" +
+      "Devónico|Carbonífero|Pleistoceno|Plioceno|Mioceno|Oligoceno|Eoceno|Paleoceno|Holoceno|" +
+      "Magdaleniense|Musteriense|Auriñaciense)(?![" + L + "])";
+  regla(C.MAY, M_FINAL, s,
+    "Periodos prehistóricos y eras geológicas van con minúscula, salvo en textos científicos especializados.", false);
+  s = "Revolución Industrial|Revolución Proletaria|Revolución Burguesa|Siglo de Oro|Siglo de las Luces|" +
+      "Siglo de los Normandos|Edad de Piedra|Edad de los Metales|Edad del Bronce|Edad del Hierro|" +
+      "Edad del Cobre|Edad de Oro|Edad de Plata|Era Cristiana|Guerras Púnicas|Guerra Civil|Primera Cruzada|Guerra de Reforma";
+  regla(C.MAY, M_NORMAL, s,
+    "Denominación genérica, descriptiva o metafórica: va con minúscula (revolución industrial, siglo de oro, guerras púnicas, guerra civil).", false);
+  regla(C.MAY, M_FINAL, "(^|[^" + L + "])([a-záéíóúñ]+ )(Guerra|Batalla)(?= de)",
+    "“Guerra” y “batalla” van con minúscula; la mayúscula es para el término específico (la guerra de los Treinta Años). Excepción: antonomasias (la Gran Guerra, la Segunda Guerra Mundial).", false);
+  regla(C.MAY, M_FINAL, "(^|[^" + L + "])((?:[A-ZÁÉÍÓÚÑ]\\.\\s?){3,})",
+    "Las siglas se escriben sin puntos ni espacios (ONU, no O.N.U.). Ignora si son iniciales de un nombre o un plural abreviado (EE. UU.).", false);
+  regla(C.MAY, M_FINAL, "(^|[^" + L + "])((?:No|no|Num|num)\\.\\s?\\d+|N[°º]\\s?\\d+)",
+    "La abreviatura de número es “núm.”.", false);
+
+  // M5 Acentuación
+  regla(C.ACE, M_NORMAL, "mas", "“Mas” sin tilde es conjunción adversativa (equivale a “pero”). Si indica cantidad, escribe “más”.");
+  regla(C.ACE, M_NORMAL, "si mism[oa]s?", "Pronombre: “sí mismo” lleva tilde.");
+  regla(C.ACE, M_NORMAL, "mi mism[oa]", "Pronombre: “mí misma/mismo” lleva tilde.");
+
+  // M6 Errores de construcción
+  s = "(el|un) (agua|aula|área|águila|alma|arma|hacha|hambre|ave|asa|haba|ancla|hada|ama) " +
+      "(?!(como|cuando|pero|tanto|dentro|solo|mismo|todo|poco|no|lo|ya|se|le) )" + W + "{3,}os?";
+  regla(C.CON, M_NORMAL, s,
+    "Sustantivo femenino con “a” tónica: el artículo es masculino, pero el adjetivo va en femenino (el agua limpia, el aula amplia).");
+  regla(C.CON, M_NORMAL, "(este|ese|aquel) (agua|aula|área|águila|alma|arma|hacha|hambre|ave)",
+    "Con sustantivos femeninos con “a” tónica, el demostrativo va en femenino (esta agua, esa área).");
+  regla(C.CON, M_NORMAL, "(el grupo|la mitad|el resto|la gente|el equipo|el público|un tercio|la parte) de [^.,;:]{1,40}? " + W + "+(aron|ieron)",
+    "Concordancia: con colectivos y con “parte”, “mitad”, “tercio”, “resto”, el verbo va en singular (ingresó solo la mitad).");
+  regla(C.CON, M_NORMAL, W + "+(aron|ieron) (solo )?(la mitad|el resto|un tercio|la gente|el grupo)",
+    "Concordancia: con colectivos y con “mitad”, “resto”, “tercio”, el verbo va en singular (ingresó solo la mitad).");
+  regla(C.CON, M_NORMAL, "si " + W + "+(ría|rías|ríamos|rían)",
+    "Condicional irreal: tras “si” va el pretérito imperfecto de subjuntivo (si estudiara, lo sabría). Ignora si es pregunta indirecta (no sé si sería).");
+  s = "se l(os|as) (di|dio|dimos|dieron|dije|dijo|dijimos|dijeron|entregó|entregué|entregaron|expliqué|explicó|" +
+      "explicaron|envió|envié|enviaron|mandó|mandé|conté|contó|regaló|regalé|presté|prestó|pedí|pidió|" +
+      "enseñó|enseñé|mostró|mostré|devolvió|devolví)";
+  regla(C.CON, M_NORMAL, s,
+    "Si el plural corresponde al objeto indirecto (a ellos) y el directo es singular, escribe “se lo/se la” (se la entregó a sus compañeros).");
+  s = ", " + W + "+(ando|iendo|yendo|ándo|iéndo|yéndo)(se|lo|la|los|las|le|les)? (después|posteriormente|luego|más tarde|finalmente)";
+  regla(C.CON, M_CRUDO, s,
+    "Gerundio de posterioridad: usa un verbo conjugado (terminó su estudio en Veracruz y se mudó después a Puebla).");
+
+  // M11 Lenguaje incluyente
+  s = "Didacteca no adopta la barra (/), la arroba (@) ni la terminación -e. Usa vocabulario neutro " +
+      "(estudiante, alumnado, personal docente) o desdoblamiento (las y los estudiantes). Si el contenido " +
+      "lo requiere, notifica a Coordinación y Dirección.";
+  regla(C.INC, M_NORMAL, W + "+(o|e)s?/(a|as)", s);
+  regla(C.INC, M_NORMAL, W + "+\\((a|as|os|o|es)\\)", s);
+  regla(C.INC, M_NORMAL, W + "+@s?", s);
+  regla(C.INC, M_NORMAL, "todes|elles|niñes|alumnes|compañeres|maestres|chiques|amigues|nosotres|hijes|les estudiantes", s);
+  s = "(los) (alumnos|profesores|maestros|egresados|tutores|integrantes|coordinadores|directores|asesores|" +
+      "beneficiarios|trabajadores|evaluadores|orientadores|jefes|estudiantes|docentes|niños|ciudadanos|" +
+      "usuarios|lectores|participantes|compañeros)";
+  regla(C.INC, M_NORMAL, s,
+    "Masculino genérico: valora vocabulario neutro (alumnado, profesorado, personal docente, comunidad estudiantil, persona beneficiaria) o desdoblamiento (las y los egresados; las tutoras y los tutores).");
+  regla(C.INC, M_NORMAL, "día del (maestro|estudiante|niño|alumno)",
+    "Denominación incluyente: Día de las maestras y los maestros; Día de las y los estudiantes.");
+  s = "discapacitad[oa]s?|minusválid[oa]s?|incapacitad[oa]s?|capacidades diferentes|necesidades especiales|" +
+      "diversidad funcional|vive(n)? con (una )?discapacidad|personas? (normal|normales|sana|sanas)|" +
+      "retrasad[oa]s?( mental(es)?)?|subnormal(es)?|anormal(es)?|deformes?|enferm[oa]s? mental(es)?|" +
+      "dementes?|trastornad[oa]s?|perturbad[oa]s?|lisiad[oa]s?|loc[oa]s?";
+  regla(C.INC, M_NORMAL, s,
+    "Lenguaje inapropiado sobre discapacidad (si se refiere a personas): usa “persona con discapacidad”, “persona con [tipo de discapacidad]” o “persona sin discapacidad”. Repórtalo al área de Pedagogía.");
+  regla(C.INC, M_NORMAL, "padec(e|en|er|ió|ieron)|sufr(e|en|ir|ió|ieron) (de )?(una )?(discapacidad|autismo|ceguera|sordera|parálisis|síndrome)|aquejad[oa]s?|afligid[oa]s?",
+    "Usa “tener” o “presentar” en lugar de “padecer”, “sufrir” o “aquejado”.");
+  regla(C.INC, M_NORMAL, "indi[oa]s?|personas? de color|dialectos?( indígenas?)?",
+    "Usa “personas, pueblos o comunidades indígenas”, “personas afrodescendientes” y “lenguas originarias”.");
+  regla(C.INC, M_NORMAL, "nuestr[oa]s (pueblos|comunidades|indígenas|etnias)",
+    "Evita expresiones de apropiación (nuestros pueblos): pueden invisibilizar la autonomía de los pueblos y comunidades.");
+  regla(C.INC, M_NORMAL, "denigr" + W + "*", "Término con connotación discriminatoria: sustitúyelo (desacreditar, menospreciar, desprestigiar).");
+  s = "chachas?|sirvientas?|muchachas? (del|de) servicio|indigentes?|vagabund[oa]s?|sintechos?|viejit[oa]s?|" +
+      "viejill[oa]s?|prostitutas?|presos?|convict[oa]s?|gord[oa]s?|gordit[oa]s?";
+  regla(C.INC, M_NORMAL, s,
+    "Expresión estigmatizante: usa “trabajadoras y trabajadores del hogar”, “persona en situación de calle”, “personas adultas mayores”, “persona privada de la libertad”, “persona con sobrepeso u obesidad”.");
+
+  // M10 Redacción y estilo impersonal
+  regla(C.RED, M_NORMAL, "usted", "En recomendaciones e instrucciones usa la segunda persona del singular (tú), no “usted”.");
+  regla(C.RED, M_NORMAL, "podemos|debemos|observamos|analizamos|veremos|revisaremos|estudiaremos|hemos visto|conoceremos|aprenderemos|nos ayuda(n|ron)?",
+    "Estilo impersonal: prefiere construcciones con “se” (se observa), pasivas o nominalizaciones.");
+
+  /* ---------- Correcciones automáticas fijas (M3) ---------- */
+  // Las grafías del manual 5 viven en lista.txt (pestaña Lista) y se aplican desde ahí.
+  function pares(txt) {
+    return txt.split("|").map(function (p) { var kv = p.split("="); return { de: kv[0], a: kv[1] }; });
+  }
+  var CORRECCIONES_PALABRAS = [
+    { cat: "M3 Términos históricos", palabra: true, pares: pares(
+      "Revolución Francesa=Revolución francesa|Revolución Cubana=Revolución cubana|" +
+      "Revolución Rusa=Revolución rusa|Revolución Inglesa=Revolución inglesa|" +
+      "Revolución Mexicana=Revolución mexicana|Imperio Romano=Imperio romano|" +
+      "Imperio Francés=Imperio francés|Imperio Ruso=Imperio ruso|Imperio Español=Imperio español|" +
+      "Imperio Mexicano=Imperio mexicano|Imperio Otomano=Imperio otomano|" +
+      "Imperio Bizantino=Imperio bizantino|Imperio Británico=Imperio británico") },
+    { cat: "M3 Abreviaturas", palabra: false, pares: pares(
+      "a.C.=a. C.|d.C.=d. C.|a.m.=a. m.|p.m.=p. m.|E.E.U.U.=EE. UU.|EE.UU.=EE. UU.|" +
+      "RR.HH.=RR. HH.|FF.AA.=FF. AA.|DD.HH.=DD. HH.|RR.EE.=RR. EE.") },
+    { cat: "M3 Abreviaturas", palabra: true, pares: pares(
+      "EEUU=EE. UU.|RRHH=RR. HH.|FFAA=FF. AA.|DDHH=DD. HH.|RREE=RR. EE.") }
+  ];
+
+  /* ---------- Correcciones de puntuación (M1/M4) ----------
+   * busca: patrón de búsqueda de Word (el mismo de las macros);
+   * cambiar: función que recibe el texto encontrado y devuelve el corregido
+   * (si devuelve el mismo texto, no se toca). */
+  var CORRECCIONES_SIGNOS = [
+    { cat: "M4 Comillas francesas a dobles", busca: "« ", comodines: false, cambiar: function () { return CA; } },
+    { cat: "M4 Comillas francesas a dobles", busca: "«", comodines: false, cambiar: function () { return CA; } },
+    { cat: "M4 Comillas francesas a dobles", busca: " »", comodines: false, cambiar: function () { return CC; } },
+    { cat: "M4 Comillas francesas a dobles", busca: "»", comodines: false, cambiar: function () { return CC; } },
+    { cat: "M4 Comillas rectas a tipográficas", busca: '"([!"^13]@)"', comodines: true,
+      cambiar: function (t) { return /^"[^"\r]+"$/.test(t) ? CA + t.slice(1, -1) + CC : t; } },
+    { cat: "M1 Espacios dobles", busca: " {2,}", comodines: true,
+      cambiar: function (t) { return /^ {2,}$/.test(t) ? " " : t; } },
+    { cat: "M4 Espacio antes de signo de cierre", busca: " ([,.;:\\)\\]\\?\\!" + ELIPSIS + CC + "])", comodines: true,
+      cambiar: function (t) { return t.length === 2 && t.charAt(0) === " " ? t.charAt(1) : t; } },
+    { cat: "M4 Espacio después de signo de apertura", busca: "([\\(\\[¿¡" + CA + "]) ", comodines: true,
+      cambiar: function (t) { return t.length === 2 && t.charAt(1) === " " ? t.charAt(0) : t; } },
+    { cat: "M4 Punto después de comillas de cierre", busca: "([!.])." + CC + "([!.])", comodines: true,
+      cambiar: function (t) { return t.length === 4 && t.charAt(1) === "." && t.charAt(2) === CC ? t.charAt(0) + CC + "." + t.charAt(3) : t; } },
+    { cat: "M4 Punto tras ? o !", busca: "([\\?\\!]).([!.])", comodines: true,
+      cambiar: function (t) { return t.length === 3 && t.charAt(1) === "." ? t.charAt(0) + t.charAt(2) : t; } },
+    { cat: "M4 Rangos numéricos sin espacios", busca: "([0-9]) - ([0-9])", comodines: true,
+      cambiar: function (t) { return /^\d - \d$/.test(t) ? t.charAt(0) + "-" + t.charAt(4) : t; } }
+  ];
+
+  /* ---------- Clasificación de párrafos ---------- */
+  var RE = {
+    titulo: /^(T[1-4]|TP)(\.|\s|$)/,
+    refs: /^(T[1-4]\.?\s+)?(REFERENCIAS|Referencias|FUENTES|Fuentes|BIBLIOGRAFÍA|Bibliografía|FUENTES CONSULTADAS|Fuentes consultadas)\s*:?\s*$/,
+    de: /^((DE|DISEÑO)\s*:|(DE|DISEÑO)\s+[A-ZÁÉÍÓÚÑ]{3,}|(INICIA|TERMINA|FIN)\s+(DE\s+|DEL\s+|EL\s+|LA\s+|LOS\s+)?[A-ZÁÉÍÓÚÑ]{4,})/,
+    fuente: /^Fuentes?\s*[:.]/,
+    pie: /^(Figura|FIGURA|Tabla|TABLA|Gráfica|GRÁFICA|Imagen|IMAGEN|Esquema|ESQUEMA)\s*(\d+|#)/,
+    mente: new RegExp("(^|[^" + L + "])([a-záéíóúñ]{3,}mente)(?![" + L + "])", "gi"),
+    ger: new RegExp("(^|[^" + L + "])([a-záéíóúñ]{2,}(ando|iendo|yendo|ándo|iéndo|yéndo)(se|lo|la|los|las|le|les|me|te|nos)?)(?![" + L + "])", "gi"),
+    que: new RegExp("(^|[^" + L + "])que(?![" + L + "])", "gi"),
+    oracion: new RegExp("[^.!?\\r" + ELIPSIS + "]+[.!?" + ELIPSIS + "]*", "g"),
+    palabra: /[^\s]+/g,
+    cita1: new RegExp("\\([^()]*[" + L + "\\]][^()]*,\\s*(\\d{4}[a-z]?|s\\.\\s?f\\.)[^()]{0,40}\\)", "g"),
+    cita2: new RegExp("[A-ZÁÉÍÓÚÑ][" + L + "\\-]+( (y|&|e) [A-ZÁÉÍÓÚÑ][" + L + "\\-]+| et al\\.)? \\((\\d{4}[a-z]?|s\\.\\s?f\\.)\\)", "g")
+  };
+
+  var CONECTORES = ["es decir", "además", "asimismo", "sin embargo", "por lo tanto", "por tanto",
+    "por otra parte", "por otro lado", "en este sentido", "de igual manera", "de igual forma",
+    "no obstante", "por ello", "por eso", "por su parte", "en consecuencia", "finalmente",
+    "también", "así", "entonces"];
+  var RE_CON = CONECTORES.map(function (c) { return new RegExp("(^|[^" + L + "])" + c + "(?![" + L + "])", "gi"); });
+
+  function contar(re, t) { re.lastIndex = 0; var n = 0; while (re.exec(t)) { n++; if (re.lastIndex === 0) break; } re.lastIndex = 0; return n; }
+  function todas(re, t) { re.lastIndex = 0; var out = [], m; while ((m = re.exec(t))) { out.push(m); if (m[0] === "") re.lastIndex++; } re.lastIndex = 0; return out; }
+
+  function textoLimpio(s) {
+    return s.replace(/\r/g, "").replace(/\x07/g, "").replace(/\x01/g, "").replace(/[\x0B\t]/g, " ").trim();
+  }
+
+  // info: {figura, enTabla, esLista, sangriaIzq (pt), negritas}
+  // estado: {enRefs} se conserva entre párrafos
+  function tipoParrafo(info, t, estado) {
+    if (!t.length) return info.figura ? "FIGURA" : "VACIO";
+    if (info.enTabla) return "TABLA";
+    if (RE.titulo.test(t)) { estado.enRefs = RE.refs.test(t); return "TITULO"; }
+    if (RE.refs.test(t)) { estado.enRefs = true; return "ENCABEZADO"; }
+    if (RE.de.test(t)) return "DE";
+    if (t === t.toUpperCase() && t !== t.toLowerCase() && contar(RE.palabra, t) >= 4) return "DE";
+    if (estado.enRefs) return "REFERENCIA";
+    if (RE.fuente.test(t)) return "FUENTE";
+    if (RE.pie.test(t)) return "PIE";
+    if (info.esLista) return "LISTA";
+    if (info.sangriaIzq > cmAPuntos(0.5)) return "CITA";
+    if (t.length < 120 && info.negritas === true && t.charAt(t.length - 1) !== ".") return "ENCABEZADO";
+    return "CUERPO";
+  }
+
+  function cmAPuntos(cm) { return cm * 72 / 2.54; }
+
+  /* ---------- Análisis de un párrafo: devuelve marcas {off, len, cat, comentario} ---------- */
+  function marcasDeReglas(txt) {
+    var out = [];
+    REGLAS.forEach(function (r) {
+      todas(r.re, txt).forEach(function (m) {
+        var off, len;
+        if (r.modo === M_NORMAL) { off = m.index + m[1].length; len = m[0].length - m[1].length; }
+        else if (r.modo === M_CRUDO) { off = m.index; len = m[0].length; }
+        else { var ult = m[m.length - 1] || ""; len = ult.length; off = m.index + m[0].length - len; }
+        if (len > 0) out.push({ off: off, len: len, cat: r.cat, comentario: r.comentario });
+      });
+    });
+    return out;
+  }
+
+  function contarGerundios(t) {
+    var EXCLUIR = "|cuando|cuándo|mando|comando|bando|blando|nefando|fernando|orlando|rolando|";
+    return todas(RE.ger, t).filter(function (m) { return EXCLUIR.indexOf("|" + m[2].toLowerCase() + "|") < 0; }).length;
+  }
+
+  function marcasDeParrafo(txt, t) {
+    var out = [], notas = "";
+    // M1: extensión (estimada) de renglones
+    if (t.length > 650) {
+      var n = Math.ceil(t.length / CONFIG.CARACTERES_POR_RENGLON);
+      if (n > CONFIG.MAX_RENGLONES) {
+        notas += "Excede " + CONFIG.MAX_RENGLONES + " renglones (≈" + n + "): une, separa o reorganiza la información en un esquema (manual 1). ";
+      }
+    }
+    // M7: oraciones extensas o con exceso de subordinación
+    todas(RE.oracion, txt).forEach(function (m) {
+      var np = contar(RE.palabra, m[0]), q = contar(RE.que, m[0]);
+      if (np > CONFIG.MAX_PALABRAS_ORACION || q >= CONFIG.MAX_QUE_ORACION) {
+        var sTrim = m[0].trim();
+        var off = m.index + (m[0].length - m[0].replace(/^\s+/, "").length);
+        out.push({ off: off, len: sTrim.length, cat: C.PAR,
+          comentario: "Oración extensa (" + np + " palabras, " + q + " “que”): posible sobresubordinación. Sepárala en oraciones independientes con sujeto + verbo + predicado (manual 7)." });
+      }
+    });
+    // M9: conectores repetidos
+    var rep = [];
+    CONECTORES.forEach(function (c, i) {
+      var k = contar(RE_CON[i], t);
+      var umbral = (c === "también" || c === "así" || c === "entonces") ? 3 : 2;
+      if (k >= umbral) rep.push("“" + c + "” ×" + k);
+    });
+    if (rep.length) notas += "Conectores repetidos: " + rep.join(", ") + ". Alterna o elimina (manual 9). ";
+    var k = contar(RE.mente, t);
+    if (k >= 3) notas += k + " adverbios en -mente: posible cacofonía (manual 9). ";
+    k = contarGerundios(t);
+    if (k >= 3) notas += k + " gerundios: evita su uso excesivo (manual 6). ";
+    if (notas) out.push(marcaPrimeraPalabra(txt, C.PAR, "Párrafo: " + notas.trim()));
+    return out;
+  }
+
+  function marcasDeTitulo(txt, t, negritas) {
+    var notas = "";
+    if (t.slice(-1) === "." && t.slice(-3) !== "...") notas += "Los títulos no llevan punto final (manual 4). ";
+    var cuerpo = t.replace(RE.titulo, "").trim();
+    if (t.slice(0, 2) === "T1" && cuerpo !== cuerpo.toUpperCase()) notas += "El T1 va en mayúsculas (manual 1). ";
+    if (negritas !== true) notas += "Los títulos van en negritas (manual 1). ";
+    return notas ? [marcaPrimeraPalabra(txt, C.TIT, notas.trim())] : [];
+  }
+
+  function marcaPrimeraPalabra(txt, cat, comentario) {
+    var m = /\S+/.exec(txt);
+    return { off: m ? m.index : 0, len: m ? m[0].length : 0, cat: cat, comentario: comentario };
+  }
+
+  /* ---------- Formato: nombres de sección y ladillos (manual 3) ---------- */
+  var SECCIONES = ["Actividad Estratégica", "Evaluación Formativa", "Evaluación Sumativa", "Evaluación Diagnóstica", "Creador de Actividades"];
+  var LADILLOS = ["NUEVA INFORMACIÓN", "RUTA DIGITAL", "PRINCIPIO NEM", "PENSAMIENTO CRÍTICO"];
+
+  function nombreSeccion(t) {
+    if (!t.length || t.length >= 45) return null;
+    var base = t;
+    if (/[:.]$/.test(base)) base = base.slice(0, -1);
+    var nuevo = null, bl = base.toLowerCase();
+    SECCIONES.concat(LADILLOS).forEach(function (s) { if (s.toLowerCase() === bl) nuevo = s; });
+    if (!nuevo && bl.slice(0, 10) === "actividad " && /^\d+$/.test(base.slice(10).trim())) nuevo = "Actividad " + base.slice(10).trim();
+    return nuevo && nuevo !== base ? { base: base, nuevo: nuevo } : null;
+  }
+
+  /* ---------- Verificación del nombre de archivo (manual 1) ---------- */
+  var RE_ARCHIVO = /^(SNB|CONALEP|SABES|SEGEY|COBAY|Militarizado|SEER)_[^_\s]+(_[IVX]+)?_.*(Progresión|Propósito|Unidad|Submódulo|Anexos|Referencias)[^_\s]*_[A-ZÁÉÍÓÚÑ]{2,4}\.(docx|docm|doc)$/;
+
+  /* ---------- Lista de variantes (lista.txt) ----------
+   * preferida: variante, variante
+   * ? al inicio de la línea: solo revisión manual (no se corrige en automático)
+   * ! antes de una variante: solo en minúscula (p. ej., !junior no toca "Junior") */
+  function parseLista(txt) {
+    var out = [], errores = [], seccion = "";
+    txt.split(/\r?\n/).forEach(function (linea, i) {
+      var t = linea.trim();
+      if (!t) return;
+      if (t.charAt(0) === "#") { seccion = t.replace(/^#+\s*/, ""); return; }
+      var manual = false;
+      if (t.charAt(0) === "?") { manual = true; t = t.slice(1).trim(); }
+      var k = t.indexOf(":");
+      if (k < 0) { errores.push(i + 1); return; }
+      var pref = t.slice(0, k).trim();
+      var vars = [], soloMin = {};
+      t.slice(k + 1).split(",").forEach(function (v) {
+        v = v.trim();
+        var sm = v.charAt(0) === "!";
+        if (sm) v = v.slice(1).trim();
+        if (!v || v.toLowerCase() === pref.toLowerCase()) return;
+        vars.push(v);
+        if (sm) soloMin[v] = true;
+      });
+      if (!pref || !vars.length) { errores.push(i + 1); return; }
+      out.push({ preferida: pref, variantes: vars, soloMin: soloMin, manual: manual, seccion: seccion });
+    });
+    return { grupos: out, errores: errores };
+  }
+
+  function capitalizar(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+
+  // Ajusta la forma preferida a las mayúsculas de la palabra original.
+  function adaptar(orig, nueva) {
+    if (!orig) return nueva;
+    if (orig.length > 1 && orig === orig.toUpperCase() && orig !== orig.toLowerCase()) return nueva.toUpperCase();
+    var c = orig.charAt(0);
+    if (c !== c.toLowerCase()) return capitalizar(nueva);
+    return nueva;
+  }
+
+  function normaliza(s) { return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim(); }
+
+  var API = {
+    CONFIG: CONFIG, C: C, CATEGORIAS: CATEGORIAS, REGLAS: REGLAS, RE: RE,
+    CORRECCIONES_PALABRAS: CORRECCIONES_PALABRAS, CORRECCIONES_SIGNOS: CORRECCIONES_SIGNOS,
+    RE_ARCHIVO: RE_ARCHIVO, todas: todas,
+    textoLimpio: textoLimpio, tipoParrafo: tipoParrafo, cmAPuntos: cmAPuntos,
+    marcasDeReglas: marcasDeReglas, marcasDeParrafo: marcasDeParrafo, marcasDeTitulo: marcasDeTitulo,
+    nombreSeccion: nombreSeccion, parseLista: parseLista, adaptar: adaptar, capitalizar: capitalizar, normaliza: normaliza
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = API;
+  global.DidactecaReglas = API;
+})(typeof window !== "undefined" ? window : globalThis);

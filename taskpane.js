@@ -1,0 +1,499 @@
+/* Didacteca · Interfaz del panel */
+(function () {
+  "use strict";
+
+  var R = window.DidactecaReglas, M = window.DidactecaMotor;
+  var MAX_CASOS = 200;
+  var K_PERSONAL = "didacteca.lista.personal";
+  var K_BASE = "didacteca.lista.baseEquipo";
+  var K_CATS = "didacteca.categorias";
+  var LISTA_RESPALDO = "# Lista mínima (no se pudo cargar lista.txt)\n? julio: joule\n? julios: joules\n";
+
+  var grupos = [];
+  var resultados = [];
+  var textoEquipo = null;
+  var hay14 = true;
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- utilidades ---------- */
+  function guardarLS(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function leerLS(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function borrarLS(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function aviso(id, txt, error) {
+    $(id).innerHTML = txt ? '<div class="aviso' + (error ? " error" : "") + '">' + txt + "</div>" : "";
+  }
+  function mensaje(txt, error) { aviso("mensaje", txt, error); }
+
+  var ocupadoN = 0;
+  function ocupado(si) {
+    ocupadoN += si ? 1 : -1;
+    var b = ocupadoN > 0;
+    Array.prototype.forEach.call(document.querySelectorAll("main button"), function (x) { x.disabled = b || x.dataset.fijo === "1"; });
+  }
+  function textoError(e) { return esc(e && e.message ? e.message : e); }
+
+  // Botón que pide un segundo clic (Word no permite ventanas de confirmación).
+  function conConfirmacion(boton, textoConfirmar, accion) {
+    if (boton.dataset.armado === "1") { boton.dataset.armado = ""; boton.textContent = boton.dataset.original; boton.classList.remove("confirmar"); accion(); return; }
+    boton.dataset.original = boton.textContent;
+    boton.dataset.armado = "1";
+    boton.textContent = textoConfirmar;
+    boton.classList.add("confirmar");
+    setTimeout(function () {
+      if (boton.dataset.armado !== "1") return;
+      boton.dataset.armado = "";
+      boton.textContent = boton.dataset.original;
+      boton.classList.remove("confirmar");
+    }, 4000);
+  }
+
+  /* ==========================================================================
+   * PESTAÑA REVISAR
+   * ========================================================================== */
+  function categoriasElegidas() {
+    return Array.prototype.filter.call(document.querySelectorAll("#cats input"), function (i) { return i.checked; })
+      .map(function (i) { return i.value; });
+  }
+
+  function pintarCategorias() {
+    var guardadas = null;
+    try { guardadas = JSON.parse(leerLS(K_CATS) || "null"); } catch (e) {}
+    $("cats").innerHTML = R.CATEGORIAS.map(function (c) {
+      var on = !guardadas || guardadas.indexOf(c) >= 0;
+      return '<label><input type="checkbox" value="' + esc(c) + '"' + (on ? " checked" : "") + "> " + esc(c) + "</label>";
+    }).join("");
+    $("cats").addEventListener("change", function () { guardarLS(K_CATS, JSON.stringify(categoriasElegidas())); });
+  }
+
+  function tabla(inf) {
+    var claves = Object.keys(inf);
+    var normales = claves.filter(function (k) { return k.charAt(0) !== "("; });
+    var notas = claves.filter(function (k) { return k.charAt(0) === "("; });
+    if (!normales.length) return '<p class="nota" style="margin:0">No se encontraron casos.</p>';
+    var tot = 0;
+    var filas = normales.sort().map(function (k) { tot += inf[k]; return "<tr><td>" + esc(k) + '</td><td class="n">' + inf[k] + "</td></tr>"; }).join("");
+    var html = "<table>" + filas + '<tr><td><strong>Total</strong></td><td class="n">' + tot + "</td></tr></table>";
+    if (notas.length) {
+      html += '<p class="nota" style="margin:6px 0 0">' + notas.map(function (k) {
+        if (k === "(no ubicados)") return inf[k] + " caso(s) no se pudieron ubicar en el documento (campos, revisiones o texto oculto).";
+        if (k === "(comentarios previos borrados)") return "Se borraron " + inf[k] + " comentario(s) previos de Didacteca.";
+        return esc(k.replace(/[()]/g, ""));
+      }).join("<br>") + "</p>";
+    }
+    return html;
+  }
+
+  function bloqueVerificacion(v) {
+    var c = R.CONFIG, h = "";
+    h += "<table>";
+    h += "<tr><td>Nombre de archivo</td><td class=\"n " + (v.nombreOk ? "ok\">Correcto" : "mal\">No cumple") + "</td></tr>";
+    if (v.paginas === null) h += '<tr><td>Extensión</td><td class="n">No disponible</td></tr>';
+    else {
+      var ok = v.paginas >= c.PAG_MIN && v.paginas <= c.PAG_MAX;
+      h += "<tr><td>Extensión</td><td class=\"n " + (ok ? "ok" : "mal") + "\">" + v.paginas + " páginas</td></tr>";
+    }
+    h += "<tr><td>Tipografía</td><td class=\"n " + (v.sinSegoe ? "mal\">" + v.sinSegoe + " párr. sin Segoe UI" : "ok\">Segoe UI") + "</td></tr>";
+    h += "</table><p class=\"nota\" style=\"margin:6px 0 0\">";
+    h += esc(v.nombre || "(documento sin guardar)") + "<br>";
+    if (!v.nombreOk) h += "Esperado: Subsistema_Asignatura_[Romano]_Progresión#/Propósito#/Unidad#/Submódulo#_INICIALES. Ej.: CONALEP_PensamientoMatemático_III_Propósito1_JB<br>";
+    if (v.paginas === null) h += "Esta versión de Word no informa el número de páginas al complemento; consúltalo en la barra de estado (rango: " + c.PAG_MIN + " a " + c.PAG_MAX + ").<br>";
+    else h += "Rango esperado: " + c.PAG_MIN + " a " + c.PAG_MAX + " páginas (incluye elementos para TI y Diseño, que no cuentan en la paginación).<br>";
+    if (v.sinSegoe) h += "Usa «Aplicar formato de plantilla» en la pestaña Formato.";
+    return h + "</p>";
+  }
+
+  async function revisar() {
+    var hacerCorr = $("op-corr").checked, hacerCom = $("op-com").checked && hay14, hacerVer = $("op-ver").checked;
+    if (!hacerCorr && !hacerCom && !hacerVer) { $("reporte").innerHTML = '<div class="aviso error">Marca al menos una opción.</div>'; return; }
+    var avance = function (t) { $("avance").textContent = t; };
+    var html = "";
+    $("reporte").innerHTML = "";
+    ocupado(true);
+    try {
+      if (hacerCorr) {
+        var infC = {};
+        await M.corregir(grupos, { controlCambios: $("op-cc").checked && hay14 }, infC, avance);
+        html += '<div class="bloque"><h3>Correcciones automáticas</h3>' + tabla(infC) + "</div>";
+        $("reporte").innerHTML = html;
+      }
+      if (hacerCom) {
+        var infM = {};
+        await M.comentar({ categorias: categoriasElegidas(), borrarPrevios: $("op-borrar").checked }, infM, avance);
+        html += '<div class="bloque"><h3>Comentarios para revisión</h3>' + tabla(infM) + "</div>";
+        $("reporte").innerHTML = html;
+      }
+      if (hacerVer) {
+        avance("Verificando el documento…");
+        var v = await M.verificar();
+        html += '<div class="bloque"><h3>Verificación</h3>' + bloqueVerificacion(v) + "</div>";
+        $("reporte").innerHTML = html;
+      }
+      avance("Revisión terminada.");
+    } catch (e) {
+      console.error(e);
+      avance("");
+      $("reporte").innerHTML = html + '<div class="aviso error">Ocurrió un error: ' + textoError(e) + "</div>";
+    } finally { ocupado(false); }
+  }
+
+  async function quitarComentarios() {
+    ocupado(true);
+    try {
+      var n = await M.borrarComentarios();
+      $("avance").textContent = n + " comentario(s) de Didacteca eliminado(s).";
+    } catch (e) { $("avance").textContent = "Error: " + (e.message || e); }
+    finally { ocupado(false); }
+  }
+
+  /* ==========================================================================
+   * PESTAÑA FORMATO
+   * ========================================================================== */
+  async function ejecutarFormato(conPlantilla) {
+    var avance = function (t) { aviso("msg-formato", esc(t)); };
+    var inf = {};
+    ocupado(true);
+    try {
+      if (conPlantilla) await M.formato(inf, avance);
+      await M.colores(inf, avance);
+      $("msg-formato").innerHTML = '<div class="bloque" style="margin-top:10px"><h3>' + (conPlantilla ? "Formato aplicado" : "Colores aplicados") + "</h3>" + tabla(inf) + "</div>";
+    } catch (e) { console.error(e); aviso("msg-formato", "Ocurrió un error: " + textoError(e), true); }
+    finally { ocupado(false); }
+  }
+
+  /* ==========================================================================
+   * PESTAÑA LISTA
+   * ========================================================================== */
+  function aplicarLista(txt) {
+    var r = R.parseLista(txt);
+    grupos = r.grupos;
+    $("editor").value = txt;
+    var manuales = grupos.filter(function (g) { return g.manual; }).length;
+    var est = grupos.length + " grupos (" + (grupos.length - manuales) + " con corrección automática, " + manuales + " solo manual).";
+    if (r.errores.length) est += ' <span style="color:var(--alerta)">Líneas ignoradas por formato: ' + r.errores.join(", ") + ".</span>";
+    $("estado-lista").innerHTML = est;
+  }
+
+  function cargarEquipo() {
+    return fetch("lista.txt", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (t) { textoEquipo = t; return t; })
+      .catch(function () { textoEquipo = null; return null; });
+  }
+
+  function iniciarLista() {
+    return cargarEquipo().then(function (equipo) {
+      var personal = leerLS(K_PERSONAL);
+      if (personal) {
+        aplicarLista(personal);
+        if (equipo && equipo !== leerLS(K_BASE)) {
+          aviso("aviso-lista", "Usas una lista personal y la lista del equipo se actualizó. Pulsa «Usar lista del equipo» para cargar la nueva (perderás tus cambios locales).");
+        }
+      } else {
+        aplicarLista(equipo || LISTA_RESPALDO);
+        if (!equipo) aviso("aviso-lista", "No se pudo cargar lista.txt; se usa una lista mínima.", true);
+      }
+    });
+  }
+
+  function guardarLista() {
+    var txt = $("editor").value;
+    aplicarLista(txt);
+    guardarLS(K_PERSONAL, txt);
+    if (textoEquipo) guardarLS(K_BASE, textoEquipo);
+    aviso("aviso-lista", "Lista guardada.");
+    resultados = []; pintar();
+  }
+
+  function restaurarLista() {
+    cargarEquipo().then(function (equipo) {
+      if (!equipo) { aviso("aviso-lista", "No se pudo cargar lista.txt.", true); return; }
+      borrarLS(K_PERSONAL); borrarLS(K_BASE);
+      aplicarLista(equipo);
+      aviso("aviso-lista", "Se cargó la lista del equipo.");
+      resultados = []; pintar();
+    });
+  }
+
+  /* ==========================================================================
+   * PESTAÑA VARIANTES
+   * ========================================================================== */
+  function opcBusqueda(g, f) { return { matchCase: !!(g.soloMin && g.soloMin[f]), matchWholeWord: true }; }
+  function ambito(ctx) { return $("solo-seleccion").checked ? ctx.document.getSelection() : ctx.document.body; }
+  function buscarEn(amb, g, f) { var r = amb.search(M.clave(f), opcBusqueda(g, f)); r.load("text"); return r; }
+
+  function contar(gs) {
+    return Word.run(async function (ctx) {
+      var amb = ambito(ctx), pend = [];
+      gs.forEach(function (g, gi) {
+        [g.preferida].concat(g.variantes).forEach(function (f) { pend.push({ gi: gi, f: f, r: buscarEn(amb, g, f) }); });
+      });
+      await ctx.sync();
+      var res = gs.map(function (g) { return { g: g, conteos: {}, totalVar: 0, abierto: false, casos: null }; });
+      pend.forEach(function (p) {
+        var n = p.r.items.length;
+        res[p.gi].conteos[p.f] = n;
+        if (p.f !== res[p.gi].g.preferida) res[p.gi].totalVar += n;
+      });
+      return res;
+    });
+  }
+
+  async function buscar() {
+    if (!grupos.length) { mensaje("La lista está vacía. Agrega grupos en la pestaña Lista.", true); return; }
+    var filtro = $("palabra").value.trim(), gs = grupos;
+    if (filtro) {
+      var n = R.normaliza(filtro);
+      gs = grupos.filter(function (g) {
+        return [g.preferida].concat(g.variantes).some(function (f) { return R.normaliza(f) === n; });
+      });
+      if (!gs.length) {
+        mensaje("«" + esc(filtro) + "» no está en la lista. Agrégala en la pestaña Lista, por ejemplo: <code>" + esc(filtro) + ": variante</code>", true);
+        resultados = []; pintar(); return;
+      }
+    }
+    mensaje(""); ocupado(true);
+    try {
+      resultados = await contar(gs);
+      resultados.sort(function (a, b) { return b.totalVar - a.totalVar; });
+      pintar();
+    } catch (e) { console.error(e); mensaje("Ocurrió un error: " + textoError(e), true); }
+    finally { ocupado(false); }
+  }
+
+  function cargarCasos(res) {
+    var g = res.g;
+    return Word.run(async function (ctx) {
+      var amb = ambito(ctx);
+      var lst = g.variantes.map(function (f) { return { f: f, r: buscarEn(amb, g, f) }; });
+      await ctx.sync();
+      var casos = [];
+      lst.forEach(function (x) { x.r.items.forEach(function (it, i) { casos.push({ f: x.f, i: i, texto: it.text, antes: "", despues: "" }); }); });
+      res.casos = casos;
+      res.recortado = casos.length > MAX_CASOS;
+      var conCtx = [];
+      lst.forEach(function (x) {
+        x.r.items.forEach(function (it, i) {
+          if (conCtx.length >= MAX_CASOS) return;
+          var p = it.paragraphs.getFirst();
+          var a = p.getRange("Start").expandTo(it.getRange("Start"));
+          var d = it.getRange("End").expandTo(p.getRange("End"));
+          a.load("text"); d.load("text");
+          conCtx.push({ f: x.f, i: i, a: a, d: d });
+        });
+      });
+      try { await ctx.sync(); } catch (e) { return; }
+      conCtx.forEach(function (c) {
+        var caso = casos.filter(function (k) { return k.f === c.f && k.i === c.i; })[0];
+        if (!caso) return;
+        var a = c.a.text.replace(/\s+/g, " "), d = c.d.text.replace(/\s+/g, " ").trim();
+        caso.antes = a.length > 50 ? "…" + a.slice(-50) : a;
+        caso.despues = d.length > 50 ? d.slice(0, 50) + "…" : (d ? " " + d : "");
+        if (/^[,.;:)»”]/.test(c.d.text)) caso.despues = caso.despues.replace(/^ /, "");
+      });
+    });
+  }
+
+  async function refrescar(res) {
+    var r = await contar([res.g]);
+    res.conteos = r[0].conteos;
+    res.totalVar = r[0].totalVar;
+    if (res.abierto && res.totalVar) await cargarCasos(res); else res.casos = null;
+  }
+
+  function conItem(g, f, i, fn) {
+    return Word.run(async function (ctx) {
+      var r = buscarEn(ambito(ctx), g, f);
+      await ctx.sync();
+      var it = r.items[i];
+      if (!it) throw new Error("La palabra ya no está en esa posición. Vuelve a buscar.");
+      fn(it);
+      await ctx.sync();
+    });
+  }
+
+  function sobreVariantes(lista, fn) {
+    return Word.run(async function (ctx) {
+      var amb = ambito(ctx), cols = [];
+      lista.forEach(function (res) { res.g.variantes.forEach(function (f) { cols.push({ res: res, r: buscarEn(amb, res.g, f) }); }); });
+      await ctx.sync();
+      cols.forEach(function (c) { c.r.items.forEach(function (it) { fn(it, c.res); }); });
+      await ctx.sync();
+    });
+  }
+
+  async function accion(promesa, ok) {
+    ocupado(true);
+    try { await promesa(); if (ok) mensaje(ok); pintar(); }
+    catch (e) { console.error(e); mensaje("Ocurrió un error: " + textoError(e), true); }
+    finally { ocupado(false); }
+  }
+
+  function pintar() {
+    var cont = $("resultados");
+    if (!resultados.length) {
+      cont.innerHTML = ""; $("resumen").innerHTML = ""; $("herramientas").classList.add("oculto");
+      return;
+    }
+    var conVar = resultados.filter(function (r) { return r.totalVar > 0; });
+    var visibles = $("palabra").value.trim() !== "" ? resultados : conVar;
+    var totalCasos = conVar.reduce(function (s, r) { return s + r.totalVar; }, 0);
+
+    $("resumen").innerHTML = conVar.length
+      ? "<strong>" + conVar.length + "</strong> de " + resultados.length + " grupos con variantes por corregir (" + totalCasos + " casos)."
+      : "<strong>Sin variantes.</strong> Se revisaron " + resultados.length + " grupos.";
+    $("herramientas").classList.toggle("oculto", !conVar.length);
+
+    if (!visibles.length) { cont.innerHTML = '<div class="vacio">Todo coincide con la lista ✓</div>'; return; }
+
+    cont.innerHTML = "";
+    visibles.forEach(function (res) {
+      var g = res.g, card = document.createElement("div");
+      card.className = "tarjeta" + (res.totalVar ? " alerta" : "");
+      var chips = '<span class="chip pref">' + esc(g.preferida) + " ×" + (res.conteos[g.preferida] || 0) + "</span>";
+      g.variantes.forEach(function (f) {
+        var n = res.conteos[f] || 0;
+        chips += '<span class="chip' + (n ? " mal" : "") + '">' + esc(f) + " ×" + n + "</span>";
+      });
+      var html = '<div class="pref">' + esc(g.preferida) + "<small>forma preferida" + (g.manual ? " · revisión manual" : "") + "</small></div>" +
+        '<div class="chips">' + chips + "</div>";
+      if (res.totalVar) {
+        html += '<div class="fila">' +
+          '<button class="btn chico" data-a="ver">' + (res.abierto ? "Ocultar casos" : "Ver casos (" + res.totalVar + ")") + "</button>" +
+          '<button class="btn chico" data-a="resaltar">Resaltar</button>' +
+          '<button class="btn chico peligro" data-a="todo">Cambiar todo a «' + esc(g.preferida) + "»</button></div>";
+      }
+      card.innerHTML = html;
+
+      if (res.abierto && res.casos) {
+        var casos = document.createElement("div");
+        casos.className = "casos";
+        res.casos.slice(0, MAX_CASOS).forEach(function (c) {
+          var fila = document.createElement("div");
+          fila.className = "caso";
+          fila.title = "Clic para ir a esta palabra en el documento";
+          fila.innerHTML = '<div class="txt">' + esc(c.antes) + "<mark>" + esc(c.texto) + "</mark>" + esc(c.despues) + "</div>" +
+            '<button class="btn chico">→ ' + esc(R.adaptar(c.texto, g.preferida)) + "</button>";
+          fila.addEventListener("click", function () {
+            conItem(g, c.f, c.i, function (it) { it.select(); }).catch(function (e) { mensaje(textoError(e), true); });
+          });
+          fila.querySelector("button").addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            fila.classList.add("hecho");
+            accion(async function () {
+              await conItem(g, c.f, c.i, function (it) { it.insertText(R.adaptar(it.text, g.preferida), "Replace"); });
+              await refrescar(res);
+            });
+          });
+          casos.appendChild(fila);
+        });
+        if (res.recortado) {
+          var m = document.createElement("div");
+          m.className = "nota"; m.textContent = "Se muestran los primeros " + MAX_CASOS + " casos.";
+          casos.appendChild(m);
+        }
+        card.appendChild(casos);
+      }
+
+      card.addEventListener("click", function (ev) {
+        var b = ev.target.closest("button[data-a]");
+        if (!b) return;
+        var a = b.dataset.a;
+        if (a === "ver") {
+          if (res.abierto) { res.abierto = false; pintar(); return; }
+          res.abierto = true;
+          accion(function () { return cargarCasos(res); });
+        } else if (a === "resaltar") {
+          accion(function () { return sobreVariantes([res], function (it) { it.font.highlightColor = "Yellow"; }); }, "Variantes resaltadas en amarillo.");
+        } else if (a === "todo") {
+          conConfirmacion(b, "¿Cambiar " + res.totalVar + " casos? Clic para confirmar", function () {
+            accion(async function () {
+              await sobreVariantes([res], function (it) { it.insertText(R.adaptar(it.text, res.g.preferida), "Replace"); });
+              await refrescar(res);
+            }, "Listo: se unificó a «" + esc(res.g.preferida) + "».");
+          });
+        }
+      });
+      cont.appendChild(card);
+    });
+  }
+
+  /* ==========================================================================
+   * INICIO
+   * ========================================================================== */
+  function cambiarPestana(cual) {
+    Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) { b.classList.toggle("activo", b.dataset.tab === cual); });
+    ["revisar", "variantes", "lista", "formato"].forEach(function (t) { $("panel-" + t).classList.toggle("oculto", t !== cual); });
+  }
+
+  function revisarVersion() {
+    if (!window.Office || !Office.context || !Office.context.requirements) return;
+    if (!M.soporta("WordApi", "1.3")) {
+      aviso("aviso-version", "Esta versión de Word no es compatible con el panel. Se necesita Microsoft 365 o Word 2021 o posterior.", true);
+      return;
+    }
+    if (!M.soporta("WordApi", "1.4")) {
+      hay14 = false;
+      $("op-com").checked = false; $("op-com").disabled = true;
+      $("op-cc").checked = false; $("op-cc").disabled = true;
+      $("op-borrar").disabled = true; $("btn-quitar-com").disabled = true; $("btn-quitar-com").dataset.fijo = "1";
+      aviso("aviso-version", "Esta versión de Word no permite que los complementos agreguen comentarios ni activen el control de cambios. Las demás funciones sí están disponibles.", true);
+    }
+  }
+
+  function iniciar() {
+    Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) {
+      b.addEventListener("click", function () { cambiarPestana(b.dataset.tab); });
+    });
+    pintarCategorias();
+    $("op-corr").addEventListener("change", function () { $("op-cc").disabled = !this.checked || !hay14; });
+    $("op-com").addEventListener("change", function () { $("op-borrar").disabled = !this.checked; });
+    $("btn-revisar").addEventListener("click", revisar);
+    $("btn-quitar-com").addEventListener("click", function () {
+      conConfirmacion(this, "¿Borrar los comentarios de Didacteca? Clic para confirmar", quitarComentarios);
+    });
+
+    $("btn-formato").addEventListener("click", function () {
+      conConfirmacion(this, "Se cambiará el formato de todo el documento. Clic para confirmar", function () { ejecutarFormato(true); });
+    });
+    $("btn-colores").addEventListener("click", function () { ejecutarFormato(false); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-sel]"), function (b) {
+      b.addEventListener("click", function () { M.seleccion(b.dataset.sel).catch(function (e) { aviso("msg-formato", textoError(e), true); }); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-ins]"), function (b) {
+      b.addEventListener("click", function () { M.insertar(b.dataset.ins).catch(function (e) { aviso("msg-formato", textoError(e), true); }); });
+    });
+
+    $("btn-buscar").addEventListener("click", buscar);
+    $("palabra").addEventListener("keydown", function (e) { if (e.key === "Enter") buscar(); });
+    $("btn-resaltar-todo").addEventListener("click", function () {
+      accion(function () { return sobreVariantes(resultados.filter(function (r) { return r.totalVar > 0; }), function (it) { it.font.highlightColor = "Yellow"; }); }, "Variantes resaltadas en amarillo.");
+    });
+    $("btn-quitar-resaltado").addEventListener("click", function () {
+      accion(function () { return sobreVariantes(resultados, function (it) { it.font.highlightColor = null; }); }, "Se quitó el resaltado de las variantes.");
+    });
+
+    $("btn-guardar").addEventListener("click", guardarLista);
+    $("btn-restaurar").addEventListener("click", function () {
+      conConfirmacion(this, "Se perderán tus cambios. Clic para confirmar", restaurarLista);
+    });
+
+    revisarVersion();
+    iniciarLista();
+  }
+
+  if (window.Office && Office.onReady) {
+    Office.onReady(function (info) {
+      if (info.host && info.host !== Office.HostType.Word) aviso("aviso-version", "Este complemento funciona solo en Word.", true);
+      iniciar();
+    });
+  } else {
+    document.addEventListener("DOMContentLoaded", iniciar);
+  }
+})();

@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Complemento Didacteca para Word.
+  ANTES DE INSTALAR: reemplaza todas las apariciones de
+  https://USUARIO.github.io/didacteca-word
+  por la dirección donde publicaste la carpeta (ver LEEME.md).
+-->
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+           xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
+           xsi:type="TaskPaneApp">
+  <Id>578e98d9-5766-4d0d-9d89-b77574515ebf</Id>
+  <Version>1.1.0.0</Version>
+  <ProviderName>Didacteca</ProviderName>
+  <DefaultLocale>es-MX</DefaultLocale>
+  <DisplayName DefaultValue="Didacteca"/>
+  <Description DefaultValue="Revisión editorial de Didacteca: correcciones automáticas, comentarios con las reglas de los manuales, formato de plantilla y unificación de variantes."/>
+  <IconUrl DefaultValue="https://USUARIO.github.io/didacteca-word/assets/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://USUARIO.github.io/didacteca-word/assets/icon-64.png"/>
+  <SupportUrl DefaultValue="https://USUARIO.github.io/didacteca-word/"/>
+  <Hosts>
+    <Host Name="Document"/>
+  </Hosts>
+  <Requirements>
+    <Sets DefaultMinVersion="1.3">
+      <Set Name="WordApi" MinVersion="1.3"/>
+    </Sets>
+  </Requirements>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://USUARIO.github.io/didacteca-word/taskpane.html"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Document">
+        <DesktopFormFactor>
+          <GetStarted>
+            <Title resid="GetStarted.Title"/>
+            <Description resid="GetStarted.Description"/>
+            <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
+          </GetStarted>
+          <FunctionFile resid="Commands.Url"/>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="Didacteca.Group">
+                <Label resid="Group.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16"/>
+                  <bt:Image size="32" resid="Icon.32"/>
+                  <bt:Image size="80" resid="Icon.80"/>
+                </Icon>
+                <Control xsi:type="Button" id="Didacteca.TaskpaneButton">
+                  <Label resid="Button.Label"/>
+                  <Supertip>
+                    <Title resid="Button.Label"/>
+                    <Description resid="Button.Tooltip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.16"/>
+                    <bt:Image size="32" resid="Icon.32"/>
+                    <bt:Image size="80" resid="Icon.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>DidactecaPanel</TaskpaneId>
+                    <SourceLocation resid="Taskpane.Url"/>
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Icon.16" DefaultValue="https://USUARIO.github.io/didacteca-word/assets/icon-16.png"/>
+        <bt:Image id="Icon.32" DefaultValue="https://USUARIO.github.io/didacteca-word/assets/icon-32.png"/>
+        <bt:Image id="Icon.80" DefaultValue="https://USUARIO.github.io/didacteca-word/assets/icon-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="Commands.Url" DefaultValue="https://USUARIO.github.io/didacteca-word/commands.html"/>
+        <bt:Url id="Taskpane.Url" DefaultValue="https://USUARIO.github.io/didacteca-word/taskpane.html"/>
+        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://USUARIO.github.io/didacteca-word/"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="GetStarted.Title" DefaultValue="Didacteca está listo"/>
+        <bt:String id="Group.Label" DefaultValue="Didacteca"/>
+        <bt:String id="Button.Label" DefaultValue="Didacteca"/>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="GetStarted.Description" DefaultValue="Abre el panel desde Inicio &gt; Didacteca para revisar el documento con los criterios de los manuales."/>
+        <bt:String id="Button.Tooltip" DefaultValue="Abre el panel de revisión editorial de Didacteca: correcciones, comentarios, formato de plantilla y variantes."/>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>

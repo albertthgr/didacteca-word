@@ -1,0 +1,60 @@
+# LISTA DE VARIANTES DE DIDACTECA
+# Formato: forma preferida: variante, variante
+#   ? al inicio de la línea = solo revisión manual (no se corrige en automático)
+#   ! antes de una variante = solo en minúscula (!junior no toca «Junior»)
+# Singular y plural van en líneas separadas.
+# La línea de comentario anterior a cada bloque da nombre a la categoría en el reporte.
+
+# Unidades (revisión manual)
+? julio: joule
+? julios: joules
+
+# Tilde diacrítica y monosílabos
+este: éste
+esta: ésta
+estos: éstos
+estas: éstas
+ese: ése
+esa: ésa
+esos: ésos
+esas: ésas
+aquel: aquél
+aquella: aquélla
+aquellos: aquéllos
+aquellas: aquéllas
+solo: sólo
+guion: guión
+ti: tí
+fue: fué
+dio: dió
+vio: vió
+fui: fuí
+
+# Grafías preferidas
+video: vídeo
+videos: vídeos
+cardiaco: cardíaco
+cardiaca: cardíaca
+cardiacos: cardíacos
+cardiacas: cardíacas
+periodo: período
+periodos: períodos
+futbol: fútbol
+beisbol: béisbol
+basquetbol: básquetbol
+amoníaco: amoniaco
+biósfera: biosfera
+antropósfera: antroposfera
+estratósfera: estratosfera
+hidrósfera: hidrosfera
+ícono: icono
+íconos: iconos
+júnior: !junior
+
+# Náhuatl con tilde
+Tenochtitlán: Tenochtitlan
+Teotihuacán: Teotihuacan
+Cuauhtémoc: Cuauhtemoc
+Cuitláhuac: Cuitlahuac
+Aztlán: Aztlan
+Quetzalcóatl: Quetzalcoatl
