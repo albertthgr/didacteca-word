@@ -282,7 +282,7 @@
         [g.preferida].concat(g.variantes).forEach(function (f) { pend.push({ gi: gi, f: f, r: buscarEn(amb, g, f) }); });
       });
       await ctx.sync();
-      var res = gs.map(function (g) { return { g: g, conteos: {}, totalVar: 0, abierto: false, casos: null }; });
+      var res = gs.map(function (g) { return { g: g, conteos: {}, totalVar: 0, abierto: false, casos: null, omit: {} }; });
       pend.forEach(function (p) {
         var n = p.r.items.length;
         res[p.gi].conteos[p.f] = n;
@@ -321,7 +321,7 @@
       var lst = g.variantes.map(function (f) { return { f: f, r: buscarEn(amb, g, f) }; });
       await ctx.sync();
       var casos = [];
-      lst.forEach(function (x) { x.r.items.forEach(function (it, i) { casos.push({ f: x.f, i: i, texto: it.text, antes: "", despues: "" }); }); });
+      lst.forEach(function (x) { x.r.items.forEach(function (it, i) { casos.push({ f: x.f, i: i, texto: it.text, antes: "", despues: "", clave: x.f + "|#" + i }); }); });
       res.casos = casos;
       res.recortado = casos.length > MAX_CASOS;
       var conCtx = [];
@@ -341,8 +341,9 @@
         if (!caso) return;
         var a = c.a.text.replace(/\s+/g, " "), d = c.d.text.replace(/\s+/g, " ").trim();
         caso.antes = a.length > 50 ? "…" + a.slice(-50) : a;
-        caso.despues = d.length > 50 ? d.slice(0, 50) + "…" : (d ? " " + d : "");
+        caso.despues = d ? " " + (d.length > 50 ? d.slice(0, 50) + "…" : d) : "";
         if (/^[,.;:)»”]/.test(c.d.text)) caso.despues = caso.despues.replace(/^ /, "");
+        caso.clave = c.f + "|" + caso.antes + "|" + caso.despues;
       });
     });
   }
@@ -371,6 +372,21 @@
       lista.forEach(function (res) { res.g.variantes.forEach(function (f) { cols.push({ res: res, r: buscarEn(amb, res.g, f) }); }); });
       await ctx.sync();
       cols.forEach(function (c) { c.r.items.forEach(function (it) { fn(it, c.res); }); });
+      await ctx.sync();
+    });
+  }
+
+  async function cambiarSinOmitidos(res) {
+    await cargarCasos(res);
+    var porCambiar = res.casos.filter(function (c) { return !res.omit[c.clave]; });
+    await Word.run(async function (ctx) {
+      var amb = ambito(ctx), cols = {};
+      res.g.variantes.forEach(function (f) { cols[f] = buscarEn(amb, res.g, f); });
+      await ctx.sync();
+      porCambiar.forEach(function (c) {
+        var it = cols[c.f].items[c.i];
+        if (it) it.insertText(R.adaptar(it.text, res.g.preferida), "Replace");
+      });
       await ctx.sync();
     });
   }
@@ -412,7 +428,7 @@
         '<div class="chips">' + chips + "</div>";
       if (res.totalVar) {
         html += '<div class="fila">' +
-          '<button class="btn chico" data-a="ver">' + (res.abierto ? "Ocultar casos" : "Ver casos (" + res.totalVar + ")") + "</button>" +
+          '<button class="btn chico" data-a="ver">' + (res.abierto ? "Ocultar casos" : "Ver casos (" + (res.totalVar - Object.keys(res.omit).length) + ")") + "</button>" +
           '<button class="btn chico" data-a="resaltar">Resaltar</button>' +
           '<button class="btn chico peligro" data-a="todo">Cambiar todo a «' + esc(g.preferida) + "»</button></div>";
       }
@@ -421,16 +437,25 @@
       if (res.abierto && res.casos) {
         var casos = document.createElement("div");
         casos.className = "casos";
+        var nOmit = 0;
         res.casos.slice(0, MAX_CASOS).forEach(function (c) {
+          if (res.omit[c.clave]) { nOmit++; return; }
           var fila = document.createElement("div");
           fila.className = "caso";
           fila.title = "Clic para ir a esta palabra en el documento";
           fila.innerHTML = '<div class="txt">' + esc(c.antes) + "<mark>" + esc(c.texto) + "</mark>" + esc(c.despues) + "</div>" +
-            '<button class="btn chico">→ ' + esc(R.adaptar(c.texto, g.preferida)) + "</button>";
+            '<div style="display:flex;flex-direction:column;gap:4px">' +
+            '<button class="btn chico" data-c="cambiar">→ ' + esc(R.adaptar(c.texto, g.preferida)) + "</button>" +
+            '<button class="btn chico" data-c="omitir">Omitir</button></div>';
+          fila.querySelector('[data-c="omitir"]').addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            res.omit[c.clave] = true;
+            pintar();
+          });
           fila.addEventListener("click", function () {
             conItem(g, c.f, c.i, function (it) { it.select(); }).catch(function (e) { mensaje(textoError(e), true); });
           });
-          fila.querySelector("button").addEventListener("click", function (ev) {
+          fila.querySelector('[data-c="cambiar"]').addEventListener("click", function (ev) {
             ev.stopPropagation();
             fila.classList.add("hecho");
             accion(async function () {
@@ -440,6 +465,13 @@
           });
           casos.appendChild(fila);
         });
+        if (nOmit) {
+          var mo = document.createElement("div");
+          mo.className = "nota";
+          mo.innerHTML = nOmit + " caso(s) omitido(s); «Cambiar todo» no los toca. <a href=\"#\" data-c=\"mostrar\">Mostrar de nuevo</a>";
+          mo.querySelector("a").addEventListener("click", function (ev) { ev.preventDefault(); ev.stopPropagation(); res.omit = {}; pintar(); });
+          casos.appendChild(mo);
+        }
         if (res.recortado) {
           var m = document.createElement("div");
           m.className = "nota"; m.textContent = "Se muestran los primeros " + MAX_CASOS + " casos.";
@@ -459,11 +491,13 @@
         } else if (a === "resaltar") {
           accion(function () { return sobreVariantes([res], function (it) { it.font.highlightColor = "Yellow"; }); }, "Variantes resaltadas en amarillo.");
         } else if (a === "todo") {
-          conConfirmacion(b, "¿Cambiar " + res.totalVar + " casos? Clic para confirmar", function () {
+          var omitidos = Object.keys(res.omit).length;
+          conConfirmacion(b, "¿Cambiar " + (res.totalVar - omitidos) + " casos? Clic para confirmar", function () {
             accion(async function () {
-              await sobreVariantes([res], function (it) { it.insertText(R.adaptar(it.text, res.g.preferida), "Replace"); });
+              if (omitidos) await cambiarSinOmitidos(res);
+              else await sobreVariantes([res], function (it) { it.insertText(R.adaptar(it.text, res.g.preferida), "Replace"); });
               await refrescar(res);
-            }, "Listo: se unificó a «" + esc(res.g.preferida) + "».");
+            }, "Listo: se unificó a «" + esc(res.g.preferida) + "»" + (omitidos ? " (se respetaron " + omitidos + " omitido(s))" : "") + ".");
           });
         }
       });
@@ -475,26 +509,9 @@
   /* ==========================================================================
    * PESTAÑA APA
    * ========================================================================== */
-  var apa = { actual: null, omitidos: [], hechos: [], reemplazados: 0 };
-  var GENERADOR_APA = "https://www.mybib.com/es/herramientas/generador-citas-apa";
+  var apa = { actual: null, omitidos: [], hechos: [], reemplazados: 0, historial: [] };
 
-  function abrirURL(url) {
-    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-    try { if (Office.context.ui && Office.context.ui.openBrowserWindow) { Office.context.ui.openBrowserWindow(url); return; } } catch (e) {}
-    window.open(url, "_blank");
-  }
-
-  function copiarTexto(t) {
-    var ok = false, ta = document.createElement("textarea");
-    ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
-    document.body.appendChild(ta); ta.select();
-    try { ok = document.execCommand("copy"); } catch (e) {}
-    document.body.removeChild(ta);
-    if (!ok && navigator.clipboard) { navigator.clipboard.writeText(t).catch(function () {}); ok = true; }
-    return ok;
-  }
-
-  // Deja solo texto y cursivas (y negritas) del contenido pegado
+  // Deja solo texto y cursivas (y negritas) del contenido pegado o generado
   function limpiarReferencia(nodo) {
     function rec(n) {
       if (n.nodeType === 3) return esc(n.nodeValue.replace(/\s+/g, " "));
@@ -524,6 +541,9 @@
       return;
     }
     aviso("apa-msg", "");
+    if (apa.historial[apa.historial.length - 1] !== res.actual.clave) apa.historial.push(res.actual.clave);
+    $("apa-anterior").dataset.fijo = apa.historial.length < 2 ? "1" : "";
+    $("apa-anterior").disabled = apa.historial.length < 2;
     $("apa-siguiente").textContent = "Siguiente enlace";
     $("apa-url").textContent = res.actual.url;
     $("apa-contexto").textContent = res.actual.contexto;
@@ -556,25 +576,45 @@
     finally { ocupado(false); }
   }
 
+  async function apaGenerar() {
+    if (!apa.actual) return;
+    var b = $("apa-generar");
+    b.disabled = true; b.textContent = "Generando…";
+    try {
+      var r = await window.DidactecaAPA.generar(apa.actual.url, $("op-ingles").checked ? "en" : "es");
+      $("apa-ref").innerHTML = r.html;
+      aviso("apa-msg", r.aviso ? esc(r.aviso) : "Referencia generada. Revísala y pulsa «Reemplazar».", !!r.aviso);
+    } catch (e) { console.error(e); aviso("apa-msg", "No se pudo generar la referencia: " + textoError(e), true); }
+    finally { b.disabled = false; b.textContent = "Generar referencia"; }
+  }
+
+  async function apaAnterior() {
+    if (apa.historial.length < 2) return;
+    apa.historial.pop();
+    var previa = apa.historial[apa.historial.length - 1];
+    apa.omitidos = apa.omitidos.filter(function (k) { return k !== previa; });
+    ocupado(true);
+    try {
+      var res = await M.siguienteEnlace($("apa-verde").checked, apa.omitidos.concat(apa.hechos), previa);
+      if (!res.actual) { apa.historial.pop(); res = await M.siguienteEnlace($("apa-verde").checked, apa.omitidos.concat(apa.hechos)); aviso("apa-msg", "El enlace anterior ya no está (quizá ya se reemplazó)."); }
+      pintarAPA(res);
+    } catch (e) { console.error(e); aviso("apa-msg", "Ocurrió un error: " + textoError(e), true); }
+    finally { ocupado(false); }
+  }
+
   function iniciarAPA() {
     $("apa-siguiente").addEventListener("click", apaSiguiente);
     $("apa-reemplazar").addEventListener("click", apaReemplazar);
+    $("apa-generar").addEventListener("click", apaGenerar);
+    $("apa-anterior").addEventListener("click", apaAnterior);
     $("apa-omitir").addEventListener("click", function () {
       if (apa.actual) apa.omitidos.push(apa.actual.clave);
       apaSiguiente();
     });
-    $("apa-reiniciar").addEventListener("click", function () { apa.omitidos = []; apa.reemplazados = 0; apaSiguiente(); });
-    $("apa-copiar").addEventListener("click", function () {
-      if (apa.actual) aviso("apa-msg", copiarTexto(apa.actual.url) ? "Enlace copiado." : "No se pudo copiar; selecciónalo y usa Ctrl+C.", false);
-    });
-    $("apa-abrir").addEventListener("click", function () { if (apa.actual) abrirURL(apa.actual.url); });
-    $("apa-generador").addEventListener("click", function () {
-      if (apa.actual) copiarTexto(apa.actual.url);
-      abrirURL(GENERADOR_APA);
-      aviso("apa-msg", "Se copió el enlace: pégalo en el generador, copia la referencia y pégala abajo.");
-    });
-    $("apa-verde").addEventListener("change", function () { apa.omitidos = []; });
+    $("apa-reiniciar").addEventListener("click", function () { apa.omitidos = []; apa.reemplazados = 0; apa.historial = []; apaSiguiente(); });
+    $("apa-verde").addEventListener("change", function () { apa.omitidos = []; apa.historial = []; });
   }
+
 
   /* ==========================================================================
    * INICIO

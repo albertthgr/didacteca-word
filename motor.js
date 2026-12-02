@@ -668,11 +668,12 @@
   }
 
   // Lista los enlaces y selecciona el primero que no se haya omitido.
-  async function siguienteEnlace(soloVerde, omitidos) {
+  async function siguienteEnlace(soloVerde, omitidos, clavePreferida) {
     return Word.run(async function (ctx) {
       var lst = await enlacesEn(ctx, soloVerde);
       var pend = lst.filter(function (e) { return omitidos.indexOf(e.clave) < 0 && omitidos.indexOf(e.pi + "|" + e.url) < 0; });
       var actual = pend[0] || null;
+      if (clavePreferida) actual = lst.filter(function (e) { return e.clave === clavePreferida; })[0] || null;
       if (actual) { var r = await ubicarEnlace(ctx, actual); r.select(); await ctx.sync(); }
       return { total: lst.length, pendientes: pend.length, actual: actual ? { pi: actual.pi, off: actual.off, len: actual.len, url: actual.url, contexto: actual.contexto, clave: actual.clave } : null };
     });

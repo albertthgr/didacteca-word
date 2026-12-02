@@ -273,8 +273,8 @@
     </section>
     <!-- APA -->
     <section id="panel-apa" class="oculto">
-      <p class="nota" style="margin-top:0">Recorre los enlaces del documento uno por uno para cambiarlos por su referencia en APA.
-        Copia o abre el enlace, genera la referencia, pégala abajo y pulsa <strong>Reemplazar</strong>.</p>
+      <p class="nota" style="margin-top:0">Recorre los enlaces del documento uno por uno para cambiarlos por su referencia en APA 7.
+        Pulsa <strong>Generar referencia</strong>, revísala y pulsa <strong>Reemplazar</strong>.</p>
       <label class="check"><input type="checkbox" id="apa-verde" checked> Solo enlaces en verde (texto o resaltado)</label>
       <button class="btn primario" id="apa-siguiente">Buscar enlaces</button>
       <div id="apa-estado" class="resumen"></div>
@@ -282,18 +282,14 @@
       <div id="apa-actual" class="bloque oculto">
         <h3>Enlace actual</h3>
         <div id="apa-url" style="font-family:Consolas,monospace;font-size:12px;word-break:break-all;color:var(--azul)"></div>
-        <div id="apa-contexto" class="nota" style="margin:6px 0 8px"></div>
-        <div class="rejilla">
-          <button class="btn chico" id="apa-copiar">Copiar enlace</button>
-          <button class="btn chico" id="apa-abrir">Abrir enlace</button>
-        </div>
-        <button class="btn chico ancho" id="apa-generador">Copiar enlace y abrir MyBib (APA)</button>
-
-        <label class="campo" style="margin-top:12px">Referencia en APA (pégala aquí; se conservan las cursivas)</label>
+        <div id="apa-contexto" class="nota" style="margin:6px 0 8px;word-break:break-all"></div>
+        <button class="btn ancho" id="apa-generar" style="font-weight:600">Generar referencia</button>
+        <label class="campo" style="margin-top:12px">Referencia en APA (puedes editarla antes de reemplazar)</label>
         <div id="apa-ref" contenteditable="true" class="apa-ref"></div>
         <div class="fila" style="margin-top:8px">
-          <button class="btn primario" id="apa-reemplazar" style="flex:2;width:auto">Reemplazar</button>
+          <button class="btn" id="apa-anterior" style="flex:1">Anterior</button>
           <button class="btn" id="apa-omitir" style="flex:1">Omitir</button>
+          <button class="btn primario" id="apa-reemplazar" style="flex:1.4;width:auto">Reemplazar</button>
         </div>
       </div>
       <div id="apa-msg"></div>
@@ -308,6 +304,7 @@
     }
   </script>
   <script src="reglas.js"></script>
+  <script src="apa.js"></script>
   <script src="motor.js"></script>
   <script src="taskpane.js"></script>
 </body>

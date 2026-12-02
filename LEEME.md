@@ -1,4 +1,4 @@
-# Complemento Didacteca para Word · v2.0
+# Complemento Didacteca para Word · v2.1
 
 Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Reúne en un solo lugar lo que hacían las macros (`Didacteca_Macros.bas`) y la búsqueda de variantes, y funciona en Word para Windows, Mac y Word en la web.
 
@@ -9,7 +9,7 @@ Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Re
 | Pestaña | Equivale a (macros) | Qué hace |
 | --- | --- | --- |
 | **Revisar** | `DID_RevisionCompleta`, `DID_CorreccionesAutomaticas`, `DID_MarcarParaRevision`, `DID_VerificarDocumento`, `DID_QuitarComentariosDidacteca` | Correcciones automáticas (con control de cambios opcional), comentarios `[Didacteca · M#]` con la regla del manual y verificación de tipografía y de párrafos de más de 10 renglones. El reporte aparece en el panel. |
-| **Variantes** | (nueva) | Busca cada grupo de la lista, muestra los casos en contexto y permite cambiarlos uno por uno o todos. |
+| **Variantes** | (nueva) | Busca cada grupo de la lista, muestra los casos en contexto y permite cambiarlos uno por uno, omitirlos o cambiar todos (los omitidos no se tocan). |
 | **Lista** | Grafías del manual 5 de `EjecutarCorrecciones` | La lista única de variantes. Alimenta la pestaña Variantes y las correcciones automáticas. |
 | **Formato** | `DID_AplicarFormato`, `DID_AplicarResaltados`, `DID_Sel…`, `DID_Insertar…` | Plantilla del manual 1, colores, formato a la selección y raya o guion medio. |
 
@@ -57,14 +57,14 @@ La numeración de figuras, tablas y ejemplos también reconoce *Figure*, *Table*
 
 ## Pestaña APA: enlaces → referencias
 
-Recorre los enlaces del documento (por defecto, solo los resaltados en verde) uno por uno:
+Recorre los enlaces del documento (por defecto, los que están en verde, ya sea el texto o el resaltado) uno por uno:
 
 1. **Buscar enlaces** selecciona el primero en el documento y lo muestra en el panel.
-2. **Copiar enlace y abrir MyBib (APA)** copia la URL y abre el generador de MyBib; pega ahí la URL y copia la referencia que genera. También puedes solo copiar o abrir el enlace.
-3. Pega la referencia en el recuadro (se conservan las cursivas) y pulsa **Reemplazar**: el enlace se cambia por la referencia, con la misma fuente y el resaltado verde. Con control de cambios activado, el cambio queda marcado.
-4. **Omitir** deja el enlace como está y pasa al siguiente. **Volver a empezar** retoma los omitidos.
+2. **Generar referencia** arma la referencia en APA 7 con los datos de la página (autor, fecha, título, sitio). Usa el servicio de citas de Wikipedia (Citoid), que reconoce páginas web, artículos de revista con DOI, notas de periódico y libros; para imágenes de Wikimedia Commons consulta autor y fecha de la imagen. En modo inglés la arma en inglés (n.d., March 5, &).
+3. Revisa la referencia en el recuadro (se puede editar) y pulsa **Reemplazar**: el enlace se cambia por la referencia con cursivas, la misma fuente y el resaltado.
+4. **Omitir** pasa al siguiente sin cambiar nada; **Anterior** regresa al enlace previo; **Volver a empezar** retoma los omitidos.
 
-Los enlaces que trae la propia referencia no se vuelven a proponer.
+Si la página no da autor o fecha, el panel lo avisa; si no se pudo leer, deja una plantilla con [Autor] y [Título] para completar. Los títulos se copian como vienen de la página: revisa que estén en formato de oración.
 
 ## Numeración de figuras, tablas y ejemplos
 
