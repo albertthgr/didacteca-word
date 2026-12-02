@@ -94,30 +94,18 @@
   }
 
   function bloqueVerificacion(v) {
-    var c = R.CONFIG, h = "";
-    h += "<table>";
-    h += "<tr><td>Nombre de archivo</td><td class=\"n " + (v.nombreOk ? "ok\">Correcto" : "mal\">No cumple") + "</td></tr>";
-    if (v.paginas === null) h += '<tr><td>Extensión</td><td class="n">No disponible</td></tr>';
-    else {
-      var ok = v.paginas >= c.PAG_MIN && v.paginas <= c.PAG_MAX;
-      h += "<tr><td>Extensión</td><td class=\"n " + (ok ? "ok" : "mal") + "\">" + v.paginas + " páginas</td></tr>";
-    }
+    var c = R.CONFIG, h = "<table>";
     h += "<tr><td>Tipografía</td><td class=\"n " + (v.sinSegoe ? "mal\">" + v.sinSegoe + " párr. sin Segoe UI" : "ok\">Segoe UI") + "</td></tr>";
-    h += "</table><p class=\"nota\" style=\"margin:6px 0 0\">";
-    h += esc(v.nombre || "(documento sin guardar)") + "<br>";
-    if (!v.nombreOk) h += "Esperado: Subsistema_Asignatura_[Romano]_Progresión#/Propósito#/Unidad#/Submódulo#_INICIALES. Ej.: CONALEP_PensamientoMatemático_III_Propósito1_JB<br>";
-    if (v.paginas === null) h += "Esta versión de Word no informa el número de páginas al complemento; consúltalo en la barra de estado (rango: " + c.PAG_MIN + " a " + c.PAG_MAX + ").<br>";
-    else h += "Rango esperado: " + c.PAG_MIN + " a " + c.PAG_MAX + " páginas (incluye elementos para TI y Diseño, que no cuentan en la paginación).<br>";
-    if (v.sinSegoe) h += "Usa «Aplicar formato de plantilla» en la pestaña Formato.";
-    h += "</p>";
-    if (v.segey) {
-      h += '<h3 style="margin-top:10px">Estructura SEGEY · Pensamiento Matemático</h3><table>';
-      v.segey.forEach(function (s) {
-        h += "<tr><td>" + esc(s.item) + '</td><td class="n ' + (s.n ? "ok\">✓ " + s.n : "mal\">No encontrado") + "</td></tr>";
-      });
-      h += '</table><p class="nota" style="margin:6px 0 0">3 fases por Propósito. Fase 1: actividad diagnóstica. Fase 2: contenido – actividad – contenido. ' +
-        "Fase 3: actividad de cierre, lista de cotejo y evaluación de reflexión. Cada bloque cierra con repaso y actividad formativa (sin instrumento).</p>";
+    h += "<tr><td>Párrafos de más de " + c.MAX_RENGLONES + " renglones</td><td class=\"n " + (v.largos.length ? "mal\">" + v.largos.length : "ok\">Ninguno") + "</td></tr>";
+    h += "</table>";
+    var notas = [];
+    if (v.largos.length) {
+      notas.push(v.largos.slice(0, 8).map(function (l) { return "• «" + esc(l.inicio) + "…» (≈" + l.renglones + ")"; }).join("<br>") +
+        (v.largos.length > 8 ? "<br>… y " + (v.largos.length - 8) + " más." : ""));
+      notas.push("Renglones estimados a " + c.CARACTERES_POR_RENGLON + " caracteres por renglón.");
     }
+    if (v.sinSegoe) notas.push("Usa «Aplicar formato de plantilla» en la pestaña Formato.");
+    if (notas.length) h += '<p class="nota" style="margin:6px 0 0">' + notas.join("<br>") + "</p>";
     return h;
   }
 

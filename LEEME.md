@@ -1,4 +1,4 @@
-# Complemento Didacteca para Word · v1.8
+# Complemento Didacteca para Word · v1.9
 
 Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Reúne en un solo lugar lo que hacían las macros (`Didacteca_Macros.bas`) y la búsqueda de variantes, y funciona en Word para Windows, Mac y Word en la web.
 
@@ -8,7 +8,7 @@ Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Re
 
 | Pestaña | Equivale a (macros) | Qué hace |
 | --- | --- | --- |
-| **Revisar** | `DID_RevisionCompleta`, `DID_CorreccionesAutomaticas`, `DID_MarcarParaRevision`, `DID_VerificarDocumento`, `DID_QuitarComentariosDidacteca` | Correcciones automáticas (con control de cambios opcional), comentarios `[Didacteca · M#]` con la regla del manual y verificación de nombre de archivo, páginas y tipografía. El reporte aparece en el panel. |
+| **Revisar** | `DID_RevisionCompleta`, `DID_CorreccionesAutomaticas`, `DID_MarcarParaRevision`, `DID_VerificarDocumento`, `DID_QuitarComentariosDidacteca` | Correcciones automáticas (con control de cambios opcional), comentarios `[Didacteca · M#]` con la regla del manual y verificación de tipografía y de párrafos de más de 10 renglones. El reporte aparece en el panel. |
 | **Variantes** | (nueva) | Busca cada grupo de la lista, muestra los casos en contexto y permite cambiarlos uno por uno o todos. |
 | **Lista** | Grafías del manual 5 de `EjecutarCorrecciones` | La lista única de variantes. Alimenta la pestaña Variantes y las correcciones automáticas. |
 | **Formato** | `DID_AplicarFormato`, `DID_AplicarResaltados`, `DID_Sel…`, `DID_Insertar…` | Plantilla del manual 1, colores, formato a la selección y raya o guion medio. |
@@ -28,7 +28,7 @@ Las reglas, los umbrales y los textos de los comentarios son los del módulo VBA
 ### Diferencias con las macros
 
 - **Renglones por párrafo:** Word no da este dato a los complementos, así que se estima con `CARACTERES_POR_RENGLON` (80) y el comentario lo indica con «≈». Igual que antes, solo se miden los párrafos de más de 650 caracteres.
-- **Número de páginas:** solo Word de escritorio reciente lo informa; si no está disponible, el reporte lo dice y hay que consultarlo en la barra de estado.
+- **Verificación:** solo revisa la tipografía (Segoe UI) y lista los párrafos de más de 10 renglones (estimados). Ya no revisa nombre de archivo, número de páginas ni estructura SEGEY.
 - **Las líneas «Fuente:»** ya no se comentan; las macros generaban ahí falsos positivos («Tras dos puntos va minúscula»).
 - **Deshacer:** Ctrl+Z deshace por pasos, no toda la revisión de una vez. Con control de cambios activado, puedes rechazar las correcciones desde Revisar → Rechazar.
 - **Sangría:** el formato de plantilla ya no modifica la sangría; cada párrafo conserva la que tiene.
@@ -79,7 +79,6 @@ Se activan con **Incluir criterios de Exactas (Matemáticas)**, debajo de «Come
 
 Además:
 
-- **Verificación SEGEY:** si el archivo empieza con `SEGEY_`, el reporte indica si encontró Fase 1, 2 y 3, actividad diagnóstica, actividad de cierre, lista de cotejo, evaluación de reflexión, repaso y actividad formativa.
 - **Formato → Insertar:** botones para aspa (×) y punto centrado (·).
 
 Siguen siendo revisión manual: si un procedimiento debe ir con o sin formato de ecuación (sumas, restas y ecuaciones lineales van sin formato), la numeración continua o independiente entre incisos, los verbos de resultado y las guías de referencias y fuentes sugeridas (están como códigos QR en la presentación).

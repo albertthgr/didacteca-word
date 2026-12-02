@@ -566,32 +566,18 @@
   /* ==========================================================================
    * VERIFICACIÓN DEL DOCUMENTO (manual 1)
    * ========================================================================== */
-  async function verificar(opcV) {
-    opcV = opcV || {};
-    var res = { nombre: "", nombreOk: false, paginas: null, sinSegoe: 0 };
-    var url = (Office.context.document && Office.context.document.url) || "";
-    var nombre = url.split(/[\\/]/).pop().split("?")[0];
-    try { nombre = decodeURIComponent(nombre); } catch (e) {}
-    res.nombre = nombre;
-    res.nombreOk = R.RE_ARCHIVO.test(nombre);
+  // Tipografía y párrafos que exceden el máximo de renglones (estimado)
+  async function verificar() {
+    var res = { sinSegoe: 0, largos: [] };
     await Word.run(async function (ctx) {
-      if (soporta("WordApiDesktop", "1.2")) {
-        try {
-          var pages = ctx.document.activeWindow.activePane.pages;
-          pages.load("items/index");
-          await ctx.sync();
-          res.paginas = pages.items.length;
-        } catch (e) { res.paginas = null; }
-      }
       var ps = await cargarParrafos(ctx);
       res.sinSegoe = ps.filter(function (x) { return x.t && x.fuente !== "Segoe UI"; }).length;
-      if (/^SEGEY_/i.test(nombre) || opcV.segey) {
-        var cortos = ps.filter(function (x) { return x.t && x.t.length < 90; }).map(function (x) { return R.normaliza(x.t); });
-        res.segey = R.SEGEY.map(function (item) {
-          var n = R.normaliza(item);
-          return { item: item, n: cortos.filter(function (t) { return t.indexOf(n) >= 0; }).length };
-        });
-      }
+      var cfg = R.CONFIG;
+      ps.forEach(function (x) {
+        if (x.tipo !== "CUERPO") return;
+        var n = Math.ceil(x.t.length / cfg.CARACTERES_POR_RENGLON);
+        if (n > cfg.MAX_RENGLONES) res.largos.push({ inicio: x.t.split(/\s+/).slice(0, 7).join(" "), renglones: n });
+      });
     });
     return res;
   }
