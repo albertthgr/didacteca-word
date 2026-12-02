@@ -210,6 +210,10 @@
 
       <div class="bloque">
         <h3>Agregar una palabra</h3>
+        <div id="fila-nombre" class="oculto">
+          <label class="campo" for="nombre-editor">Tu nombre</label>
+          <input type="text" id="nombre-editor" placeholder="Para la coordinación" style="margin-bottom:8px">
+        </div>
         <label class="campo" for="nueva-pref">Forma correcta</label>
         <input type="text" id="nueva-pref" placeholder="Ej. periodo">
         <label class="campo" for="nueva-var" style="margin-top:8px">Variante o variantes a revisar</label>
@@ -227,20 +231,24 @@
       </div>
 
       <div id="estado-lista" class="resumen"></div>
-      <button class="btn ancho" id="btn-restaurar">Usar lista del equipo</button>
+      <div class="fila">
+        <button class="btn" id="btn-actualizar-lista" style="flex:1">Actualizar lista</button>
+        <button class="btn" id="btn-restaurar" style="flex:1">Quitar las mías</button>
+      </div>
 
       <details class="bloque" style="margin-top:10px">
-        <summary style="cursor:pointer;font-weight:600">Editar como texto (avanzado)</summary>
+        <summary style="cursor:pointer;font-weight:600">Mis palabras como texto (avanzado)</summary>
         <p class="nota" style="margin:6px 0">Una línea por grupo: <code>preferida: variante, variante</code>.
           <code>?</code> al inicio = solo revisión manual; <code>!</code> antes de una variante = solo en minúscula.</p>
         <textarea id="editor" spellcheck="false"></textarea>
-        <button class="btn ancho" id="btn-guardar" style="font-weight:600">Guardar texto</button>
+        <button class="btn ancho" id="btn-guardar" style="font-weight:600">Guardar mis palabras</button>
       </details>
 
       <p class="nota">
-        Esta lista alimenta la pestaña Variantes y las correcciones automáticas de la revisión.
-        Lo que agregues aquí se guarda solo en esta computadora. Para que todo el equipo tenga la misma lista,
-        hay que actualizar <code>lista.txt</code> en GitHub.
+        Esta lista alimenta la pestaña Variantes y las correcciones automáticas de la revisión. La lista del equipo
+        vive en la hoja de Google «Didacteca · Lista de variantes». Lo que agregues aquí se envía a esa hoja como
+        <strong>pendiente</strong> y se aplica de inmediato en tu computadora; el resto del equipo lo recibe cuando la
+        coordinación lo marca como <strong>Aprobada</strong>.
       </p>
     </section>
 
@@ -307,6 +315,7 @@
       document.getElementById("aviso-version").innerHTML = '<div class="aviso error">Esta versión de Word es demasiado antigua para el panel. Se necesita Microsoft 365 o Word 2021 o posterior.</div>';
     }
   </script>
+  <script src="config.js"></script>
   <script src="reglas.js"></script>
   <script src="apa.js"></script>
   <script src="motor.js"></script>
