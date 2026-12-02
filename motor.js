@@ -288,7 +288,6 @@
         var ms = R.marcasDeReglas(x.txt);
         if (est.enSolucion) ms = ms.filter(function (m) { return m.cat !== C.RED; }); // la solución usa "nosotros"
         if (x.tipo === "CUERPO") ms = ms.concat(R.marcasDeParrafo(x.txt, x.t));
-        if (x.tipo === "TITULO") ms = ms.concat(R.marcasDeTitulo(x.txt, x.t, x.negritas));
 
         // ---- Reglas de Exactas
         if (opc.exactas && ["CUERPO", "LISTA", "ENCABEZADO", "TABLA", "CITA", "PIE"].indexOf(x.tipo) >= 0) {

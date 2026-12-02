@@ -41,7 +41,7 @@
     EXJ: "EX Ejemplos",
     EXT: "EX Tablas"
   };
-  var CATEGORIAS = [C.PER, C.EST, C.PUN, C.MAY, C.ACE, C.CON, C.INC, C.RED, C.PAR, C.TIT];
+  var CATEGORIAS = [C.PER, C.PUN, C.MAY, C.ACE, C.INC, C.RED, C.PAR];
   var CATEGORIAS_EX = [C.EXN, C.EXE, C.EXJ, C.EXT];
 
   /* ---------- Reglas para comentarios ---------- */
@@ -71,23 +71,6 @@
   regla(C.PER, M_NORMAL, "se encuentra(n)? en condiciones de", "Perífrasis: “se encuentra en condiciones de” puede sustituirse por “puede”.");
   regla(C.PER, M_NORMAL, "para poder " + W + "+(ar|er|ir)", "Perífrasis “para poder + infinitivo”: suele bastar “para + infinitivo”.");
   regla(C.PER, M_NORMAL, "acostumbra(ba|ban|n|ron)? a", "Perífrasis: prefiere el verbo simple. Ej.: “comían” en lugar de “acostumbraban a comer”.");
-
-  // M8-9 Economía del lenguaje y errores de estilo
-  regla(C.EST, M_NORMAL, "no (es|son|era|eran|fue|fueron) (solo|solamente|únicamente)[^.;:]{1,120}?sino",
-    "Adversativa “no es solo…, sino…”: en explicaciones, afirma directamente. Ej.: “Un amparo es la mejor defensa de tus derechos”.");
-  regla(C.EST, M_NORMAL, "por su parte|fue quien|es quien|son quienes|fueron quienes",
-    "Posible muletilla: elimínala si no aporta información a la oración.");
-  regla(C.EST, M_NORMAL, "cosas?|algo",
-    "Término vago (precisión lexical): sustitúyelo por la palabra exacta (entregable, concepto, elemento…).");
-  s = "antecedentes previos|especificar detalladamente|subir arriba|bajar abajo|salir afuera|entrar adentro|" +
-      "volver a repetir|lapso de tiempo|prever con antelación|hace [0-9]+ años atrás|resultado final|" +
-      "conclusión final|nexo de unión|colaborar juntos|protagonista principal|totalmente gratis|" +
-      "impuso abusiva y unilateralmente|tabla comparativa[^.]{0,40}comparar";
-  regla(C.EST, M_NORMAL, s, "Redundancia: una de las palabras ya contiene el significado de la otra.");
-  regla(C.EST, M_NORMAL, W + "{3,}mente[^.;:]{1,40}[^a-záéíóúñ]" + W + "{3,}mente",
-    "Cacofonía: adverbios en -mente muy próximos. Reestructura la oración (por completo, con claridad…).");
-  regla(C.EST, M_NORMAL, "(" + W + "+ción[^.;:]{1,40}?){2}" + W + "+ción",
-    "Cacofonía: tres o más palabras en -ción muy próximas. Alterna sinónimos o reestructura.");
 
   // M4 Puntuación
   regla(C.PUN, M_CRUDO, ", porque",
@@ -159,28 +142,6 @@
   regla(C.ACE, M_NORMAL, "mas", "“Mas” sin tilde es conjunción adversativa (equivale a “pero”). Si indica cantidad, escribe “más”.");
   regla(C.ACE, M_NORMAL, "si mism[oa]s?", "Pronombre: “sí mismo” lleva tilde.");
   regla(C.ACE, M_NORMAL, "mi mism[oa]", "Pronombre: “mí misma/mismo” lleva tilde.");
-
-  // M6 Errores de construcción
-  s = "(el|un) (agua|aula|área|águila|alma|arma|hacha|hambre|ave|asa|haba|ancla|hada|ama) " +
-      "(?!(como|cuando|pero|tanto|dentro|solo|mismo|todo|poco|no|lo|ya|se|le) )" + W + "{3,}os?";
-  regla(C.CON, M_NORMAL, s,
-    "Sustantivo femenino con “a” tónica: el artículo es masculino, pero el adjetivo va en femenino (el agua limpia, el aula amplia).");
-  regla(C.CON, M_NORMAL, "(este|ese|aquel) (agua|aula|área|águila|alma|arma|hacha|hambre|ave)",
-    "Con sustantivos femeninos con “a” tónica, el demostrativo va en femenino (esta agua, esa área).");
-  regla(C.CON, M_NORMAL, "(el grupo|la mitad|el resto|la gente|el equipo|el público|un tercio|la parte) de [^.,;:]{1,40}? " + W + "+(aron|ieron)",
-    "Concordancia: con colectivos y con “parte”, “mitad”, “tercio”, “resto”, el verbo va en singular (ingresó solo la mitad).");
-  regla(C.CON, M_NORMAL, W + "+(aron|ieron) (solo )?(la mitad|el resto|un tercio|la gente|el grupo)",
-    "Concordancia: con colectivos y con “mitad”, “resto”, “tercio”, el verbo va en singular (ingresó solo la mitad).");
-  regla(C.CON, M_NORMAL, "si " + W + "+(ría|rías|ríamos|rían)",
-    "Condicional irreal: tras “si” va el pretérito imperfecto de subjuntivo (si estudiara, lo sabría). Ignora si es pregunta indirecta (no sé si sería).");
-  s = "se l(os|as) (di|dio|dimos|dieron|dije|dijo|dijimos|dijeron|entregó|entregué|entregaron|expliqué|explicó|" +
-      "explicaron|envió|envié|enviaron|mandó|mandé|conté|contó|regaló|regalé|presté|prestó|pedí|pidió|" +
-      "enseñó|enseñé|mostró|mostré|devolvió|devolví)";
-  regla(C.CON, M_NORMAL, s,
-    "Si el plural corresponde al objeto indirecto (a ellos) y el directo es singular, escribe “se lo/se la” (se la entregó a sus compañeros).");
-  s = ", " + W + "+(ando|iendo|yendo|ándo|iéndo|yéndo)(se|lo|la|los|las|le|les)? (después|posteriormente|luego|más tarde|finalmente)";
-  regla(C.CON, M_CRUDO, s,
-    "Gerundio de posterioridad: usa un verbo conjugado (terminó su estudio en Veracruz y se mudó después a Puebla).");
 
   // M11 Lenguaje incluyente
   s = "Didacteca no adopta la barra (/), la arroba (@) ni la terminación -e. Usa vocabulario neutro " +

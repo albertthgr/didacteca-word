@@ -1,4 +1,4 @@
-# Complemento Didacteca para Word · v1.4
+# Complemento Didacteca para Word · v1.5
 
 Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Reúne en un solo lugar lo que hacían las macros (`Didacteca_Macros.bas`) y la búsqueda de variantes, y funciona en Word para Windows, Mac y Word en la web.
 
@@ -18,7 +18,7 @@ Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Re
 Las reglas, los umbrales y los textos de los comentarios son los del módulo VBA v1.0, traducidos a JavaScript en `reglas.js`:
 
 - **Correcciones automáticas:** grafías de `lista.txt` (M5), términos históricos y abreviaturas (M3), comillas, espacios dobles, espacios junto a signos, punto tras comillas o tras ? y !, y rangos numéricos (M1/M4).
-- **Comentarios:** M2-3, M4, M5, M6, M7, M8-9, M10, M11, más la revisión por párrafo (extensión, oraciones largas, conectores repetidos, -mente, gerundios) y la de títulos.
+- **Comentarios:** M2-3, M4, M5, M7, M10 y M11, más la revisión por párrafo (extensión, oraciones largas, conectores repetidos, -mente, gerundios). Se quitaron, a petición de la coordinación, los comentarios de economía y estilo (M8-9), construcción (M6) y títulos.
 - **Instrucciones para Diseño:** solo se reconocen los párrafos que empiezan con «DE:». Los que empiezan con DISEÑO, INICIA, TERMINA o FIN, o los que están todos en mayúsculas, se tratan como texto normal.
 - **No se revisan:** instrucciones DE:, referencias, líneas de «Fuente:», párrafos vacíos y figuras.
 - Los umbrales se cambian en `CONFIG`, al inicio de `reglas.js`.
