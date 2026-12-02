@@ -18,7 +18,7 @@
   function sumar(inf, cat, n) { if (n) inf[cat] = (inf[cat] || 0) + n; }
 
   /* ---------- lectura y clasificación de párrafos ---------- */
-  async function cargarParrafos(ctx) {
+  async function cargarParrafos(ctx, opc) {
     var pars = ctx.document.body.paragraphs;
     pars.load("items/text,items/isListItem,items/tableNestingLevel,items/leftIndent,items/font/bold,items/font/name");
     await ctx.sync();
@@ -33,11 +33,22 @@
     if (vacios.length) await ctx.sync();
     var fig = {};
     vacios.forEach(function (v) { fig[v.i] = v.pics.items.length > 0; });
+    var listas = {};
+    if (opc && opc.listas) {
+      var pend = [];
+      pars.items.forEach(function (p, i) {
+        if (p.isListItem) { var li = p.listItemOrNullObject; li.load("listString"); pend.push({ i: i, li: li }); }
+      });
+      if (pend.length) {
+        try { await ctx.sync(); pend.forEach(function (o) { if (!o.li.isNullObject) listas[o.i] = o.li.listString || ""; }); }
+        catch (e) { /* sin viñetas: se usa solo el texto */ }
+      }
+    }
     var estado = { enRefs: false };
     return pars.items.map(function (p, i) {
       var t = R.textoLimpio(p.text);
       var info = { figura: !!fig[i], enTabla: p.tableNestingLevel > 0, esLista: p.isListItem, sangriaIzq: p.leftIndent, negritas: p.font.bold };
-      return { p: p, txt: p.text, t: t, tipo: R.tipoParrafo(info, t, estado), negritas: p.font.bold, fuente: p.font.name };
+      return { p: p, txt: p.text, t: t, tipo: R.tipoParrafo(info, t, estado), negritas: p.font.bold, fuente: p.font.name, listString: listas[i] || "" };
     });
   }
 
@@ -196,6 +207,11 @@
     });
   }
 
+  function marca(x, m) {
+    return { x: x, off: m.off, len: m.len, cat: m.cat, texto: R.CONFIG.ETIQUETA + " · " + m.cat + "] " + m.comentario };
+  }
+  function enPrimeraPalabra(x, cat, comentario) { return marca(x, R.marcaPrimeraPalabra(x.txt, cat, comentario)); }
+
   async function comentar(opc, inf, avance) {
     await Word.run(async function (ctx) {
       if (opc.borrarPrevios) {
@@ -205,21 +221,152 @@
         if (previos.length) inf["(comentarios previos borrados)"] = previos.length;
       }
       avance("Leyendo el documento…");
-      var ps = await cargarParrafos(ctx);
-      var pend = [];
-      ps.forEach(function (x) {
+      var ps = await cargarParrafos(ctx, { listas: opc.exactas });
+      var C = R.C, EX = R.EX;
+      var pend = [];        // comentarios directos
+      var formato = [];     // comentarios que dependen del formato del texto (superíndice, negritas)
+      var ecuacion = {};    // índice de párrafo → marcas que se descartan si ya hay objeto de ecuación
+      var tablas = [];      // corridas de párrafos de tabla
+      var est = { enEjemplo: false, enSolucion: false, solX: null, tieneR: false, enActividad: false };
+      var tabla = null, prevNE = null, nTabla = 0;
+
+      function cerrarEjemplo() {
+        if (est.enSolucion && !est.tieneR && est.solX) {
+          pend.push(enPrimeraPalabra(est.solX, C.EXJ, "La solución no marca ningún resultado (R): el último proceso de cada inciso presenta el resultado con un verbo conjugado (demostramos, obtenemos, probamos, confirmamos)."));
+        }
+        est.enEjemplo = est.enSolucion = false; est.solX = null; est.tieneR = false;
+      }
+
+      function cerrarTabla(siguiente) {
+        var t = tabla; tabla = null; tablas.push(t);
+        if (!siguiente || siguiente.tipo !== "FUENTE") {
+          pend.push(enPrimeraPalabra(t.primero, C.EXT, "Debajo de toda tabla va la fuente: «Fuente: elaboración propia.» o, si el contenido es retomado, «Fuente: Apellido, año.»"));
+        } else if (!EX.fuenteOk.test(siguiente.t)) {
+          pend.push(enPrimeraPalabra(siguiente, C.EXT, "Formato de la fuente: «Fuente: elaboración propia.» o «Fuente: Apellido, año.»"));
+        }
+        if (t.enActividad && t.titulo) {
+          pend.push(enPrimeraPalabra(t.titulo, C.EXT, "En las actividades, las tablas no se titulan."));
+        } else if (!t.enActividad && !t.titulo) {
+          pend.push(enPrimeraPalabra(t.primero, C.EXT, "Falta el título de la tabla: «TABLA #.#. TÍTULO», en mayúsculas y negritas."));
+        } else if (t.titulo) {
+          var nt = R.notasTituloTabla(t.titulo.t, t.titulo.negritas);
+          if (nt.length) pend.push(enPrimeraPalabra(t.titulo, C.EXT, nt.join(" ")));
+        }
+      }
+
+      ps.forEach(function (x, i) {
+        // ---- Estructura de Exactas: regiones de ejemplo, solución, actividad y tablas
+        if (opc.exactas) {
+          if (tabla && x.tipo !== "TABLA" && x.t) cerrarTabla(x);
+          if (x.tipo === "TABLA" && !tabla) {
+            var tit = prevNE && EX.tablaTitulo.test(prevNE.t) ? prevNE : (EX.tablaTitulo.test(x.t) ? x : null);
+            tabla = { primero: x, titulo: tit, enActividad: est.enActividad, k: nTabla++ };
+          }
+          if (x.tipo === "TITULO" || x.tipo === "DE") { cerrarEjemplo(); if (x.tipo === "TITULO") est.enActividad = false; }
+          if (x.t && x.t.length < 60 && EX.actividad.test(x.t)) { cerrarEjemplo(); est.enActividad = true; }
+          // La solución termina con un encabezado que no es «Inciso» o con un párrafo de prosa largo
+          if (est.enSolucion && x !== est.solX && x.t && !EX.ejemplo.test(x.t) &&
+              ((x.tipo === "ENCABEZADO" && !EX.inciso.test(x.t)) ||
+               (x.tipo === "CUERPO" && !x.listString && !EX.pasoManual.test(x.t) && x.t.split(/\s+/).length >= 25))) cerrarEjemplo();
+          if (x.t.length < 250 && EX.ejemplo.test(x.t)) {
+            cerrarEjemplo(); est.enEjemplo = true;
+            var nte = R.notasTituloEjemplo(x.t);
+            if (nte.length) pend.push(enPrimeraPalabra(x, C.EXJ, nte.join(" ")));
+          } else if (est.enEjemplo && !est.enSolucion && EX.solucion.test(x.t)) {
+            est.enSolucion = true; est.solX = x;
+            var w = /^\S+/.exec(x.t)[0].replace(/[^A-Za-zÁÉÍÓÚáéíóúñÑ]/g, "");
+            var off = x.txt.indexOf(w);
+            if (off >= 0) formato.push({ x: x, off: off, len: w.length, cat: C.EXJ, props: ["bold", "italic"],
+              ok: function (f) { return f.bold === true && f.italic === true; },
+              texto: R.CONFIG.ETIQUETA + " · " + C.EXJ + "] «Solución» va siempre en negritas y cursivas." });
+          }
+        }
+        if (x.t) prevNE = x;
         if (NO_REVISAR.indexOf(x.tipo) >= 0) return;
+
+        // ---- Reglas generales (manuales 1 a 11)
         var ms = R.marcasDeReglas(x.txt);
+        if (est.enSolucion) ms = ms.filter(function (m) { return m.cat !== C.RED; }); // la solución usa "nosotros"
         if (x.tipo === "CUERPO") ms = ms.concat(R.marcasDeParrafo(x.txt, x.t));
         if (x.tipo === "TITULO") ms = ms.concat(R.marcasDeTitulo(x.txt, x.t, x.negritas));
-        ms.forEach(function (m) {
-          if (m.len > 0 && opc.categorias.indexOf(m.cat) >= 0) {
-            pend.push({ x: x, off: m.off, len: m.len, cat: m.cat, texto: R.CONFIG.ETIQUETA + " · " + m.cat + "] " + m.comentario });
+
+        // ---- Reglas de Exactas
+        if (opc.exactas && ["CUERPO", "LISTA", "ENCABEZADO", "TABLA", "CITA", "PIE"].indexOf(x.tipo) >= 0) {
+          R.marcasExactas(x.txt, x.t, { inicioNumero: x.tipo === "CUERPO" && !est.enSolucion && !x.listString }).forEach(function (m) {
+            if (m.ecuacion) (ecuacion[i] = ecuacion[i] || []).push(m);
+            else if (m.sup) formato.push({ x: x, off: m.off, len: m.len, cat: m.cat, props: ["superscript"],
+              ok: function (f) { return f.superscript === true; }, texto: R.CONFIG.ETIQUETA + " · " + m.cat + "] " + m.comentario });
+            else ms.push(m);
+          });
+          if (est.enSolucion && x !== est.solX && !EX.inciso.test(x.t)) {
+            var numerado = EX.pasoManual.test(x.t) || /^\d+[.)]$/.test(x.listString);
+            if (numerado) {
+              var rp = R.revisarPaso(x.t);
+              if (rp.esR) est.tieneR = true;
+              if (rp.notas.length) ms.push(R.marcaPrimeraPalabra(x.txt, C.EXJ, rp.notas.join(" ")));
+            }
+          } else if (est.enEjemplo && !est.enSolucion && !EX.ejemplo.test(x.t)) {
+            ms = ms.concat(R.marcasEnunciado(x.txt, x.t, x.listString));
           }
-        });
+        }
+
+        ms.forEach(function (m) { if (m.len > 0) pend.push(marca(x, m)); });
       });
+      if (tabla) cerrarTabla(null);
+      cerrarEjemplo();
+
+      if (opc.exactas) {
+        // Títulos de columna en mayúsculas
+        if (tablas.length) {
+          try {
+            var tbs = ctx.document.body.tables;
+            tbs.load("items/values,items/nestingLevel");
+            await ctx.sync();
+            var top = tbs.items.filter(function (tb) { return tb.nestingLevel === 1; });
+            tablas.forEach(function (t) {
+              var tb = top[t.k]; if (!tb || !tb.values || !tb.values.length) return;
+              var v = tb.values, r = EX.tablaTitulo.test(String(v[0][0] || "").trim()) ? 1 : 0;
+              var enc = (v[r] || []).map(function (c) { return String(c).trim(); }).filter(Boolean);
+              if (enc.some(function (c) { return c !== c.toUpperCase(); })) {
+                pend.push(enPrimeraPalabra(t.primero, C.EXT, "Los títulos de columna van en mayúsculas y negritas."));
+              }
+            });
+          } catch (e) { /* sin acceso a tablas */ }
+        }
+        // Ecuaciones tecleadas: se descartan si el párrafo ya contiene un objeto de ecuación
+        var idx = Object.keys(ecuacion);
+        if (idx.length) {
+          avance("Revisando ecuaciones…");
+          var ox = idx.map(function (i) { return { i: i, r: ps[i].p.getOoxml() }; });
+          try { await ctx.sync(); } catch (e) { ox.forEach(function (o) { o.r = { value: "" }; }); }
+          ox.forEach(function (o) {
+            if (/<m:oMath/.test(o.r.value || "")) return;
+            ecuacion[o.i].forEach(function (m) { pend.push(marca(ps[o.i], m)); });
+          });
+        }
+      }
+
+      pend = pend.filter(function (it) { return opc.categorias.indexOf(it.cat) >= 0; });
+      formato = formato.filter(function (it) { return opc.categorias.indexOf(it.cat) >= 0; });
       await enLotes(ctx, pend, function (r, it) { r.insertComment(it.texto); }, inf, avance, "Comentando");
+      if (formato.length) await segunFormato(ctx, formato, inf, avance);
     });
+  }
+
+  // Ubica cada fragmento, lee su formato y comenta solo si no cumple it.ok(font).
+  async function segunFormato(ctx, items, inf, avance) {
+    for (var i = 0; i < items.length; i += LOTE) {
+      avance("Revisando formato " + Math.min(i + LOTE, items.length) + " de " + items.length + "…");
+      var grupo = items.slice(i, i + LOTE), locs;
+      try { locs = grupo.map(function (it) { return prepararLoc(it.x.p, it.x.txt, it.off, it.len); }); await ctx.sync(); }
+      catch (e) { continue; }
+      var rs = grupo.map(function (it, j) { var r = resolverLoc(locs[j]); if (r) r.font.load(it.props.join(",")); return r; });
+      await ctx.sync();
+      var hechos = [];
+      grupo.forEach(function (it, j) { if (rs[j] && !it.ok(rs[j].font)) { rs[j].insertComment(it.texto); hechos.push(it); } });
+      await ctx.sync();
+      hechos.forEach(function (it) { sumar(inf, it.cat, 1); });
+    }
   }
 
   /* ==========================================================================
@@ -338,7 +485,8 @@
   /* ==========================================================================
    * VERIFICACIÓN DEL DOCUMENTO (manual 1)
    * ========================================================================== */
-  async function verificar() {
+  async function verificar(opcV) {
+    opcV = opcV || {};
     var res = { nombre: "", nombreOk: false, paginas: null, sinSegoe: 0 };
     var url = (Office.context.document && Office.context.document.url) || "";
     var nombre = url.split(/[\\/]/).pop().split("?")[0];
@@ -356,6 +504,13 @@
       }
       var ps = await cargarParrafos(ctx);
       res.sinSegoe = ps.filter(function (x) { return x.t && x.fuente !== "Segoe UI"; }).length;
+      if (/^SEGEY_/i.test(nombre) || opcV.segey) {
+        var cortos = ps.filter(function (x) { return x.t && x.t.length < 90; }).map(function (x) { return R.normaliza(x.t); });
+        res.segey = R.SEGEY.map(function (item) {
+          var n = R.normaliza(item);
+          return { item: item, n: cortos.filter(function (t) { return t.indexOf(n) >= 0; }).length };
+        });
+      }
     });
     return res;
   }

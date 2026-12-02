@@ -36,9 +36,14 @@
     INC: "M11 Lenguaje incluyente",
     RED: "M10 Redacción",
     PAR: "M1/M6-9 Párrafo",
-    TIT: "M1/M4 Títulos"
+    TIT: "M1/M4 Títulos",
+    EXN: "EX Números y operaciones",
+    EXE: "EX Ecuaciones",
+    EXJ: "EX Ejemplos",
+    EXT: "EX Tablas"
   };
   var CATEGORIAS = [C.PER, C.EST, C.PUN, C.MAY, C.ACE, C.CON, C.INC, C.RED, C.PAR, C.TIT];
+  var CATEGORIAS_EX = [C.EXN, C.EXE, C.EXJ, C.EXT];
 
   /* ---------- Reglas para comentarios ---------- */
   var REGLAS = [];
@@ -298,10 +303,10 @@
     if (RE.titulo.test(t)) { estado.enRefs = RE.refs.test(t); return "TITULO"; }
     if (RE.refs.test(t)) { estado.enRefs = true; return "ENCABEZADO"; }
     if (RE.de.test(t)) return "DE";
+    if (RE.pie.test(t) && !estado.enRefs) return "PIE";   // antes que la regla de mayúsculas: «TABLA 1.1. TÍTULO…» no es instrucción DE
     if (t === t.toUpperCase() && t !== t.toLowerCase() && contar(RE.palabra, t) >= 4) return "DE";
     if (estado.enRefs) return "REFERENCIA";
     if (RE.fuente.test(t)) return "FUENTE";
-    if (RE.pie.test(t)) return "PIE";
     if (info.esLista) return "LISTA";
     if (info.sangriaIzq > cmAPuntos(0.5)) return "CITA";
     if (t.length < 120 && info.negritas === true && t.charAt(t.length - 1) !== ".") return "ENCABEZADO";
@@ -439,8 +444,130 @@
 
   function normaliza(s) { return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim(); }
 
+
+  /* ==========================================================================
+   * CRITERIOS DE EXACTAS (Matemáticas · Criterios editoriales, nov. 2026)
+   * ========================================================================== */
+  var LETRA = "A-Za-zÁÉÍÓÚÜÑáéíóúüñ";
+  var UNIDADES = "kg|g|mg|m|cm|mm|km|s|min|h|N|J|W|Pa|mol|K|A|V|C|Hz|L";
+  var EX = {
+    ejemplo: /^Ejemplo\s+\d/i,
+    ejemploOk: /^Ejemplo\s+\d+\.\d+\.\s+(.+)$/,
+    solucion: /^Soluci[oó]n\b/i,
+    inciso: /^Inciso\s+[A-Z]\b/i,
+    actividad: /^(Actividad|Evaluación|Creador de Actividades)\b/i,
+    pasoManual: /^(\d+)[.)]\s+/,
+    marcaPaso: /\((A|D|R)\)\.?\s*$/,
+    tablaTitulo: /^TABLA\s+\d/i,
+    tablaOk: /^TABLA \d+\.\d+\. [^a-záéíóúñ]+$/,
+    fuenteOk: /^Fuente:\s+(elaboración propia\.?|.+,\s*(\d{4}[a-z]?|s\.\s?f\.)\.?)$/,
+    incisoMal: /^([a-z][.)]|[A-Z][.\-])\s/,
+    nosotros: new RegExp("(^|[^" + LETRA + "])(calculamos|obtenemos|tenemos|podemos|sabemos|consideramos|vamos|queremos|necesitamos|debemos|observamos|analizamos|sumamos|restamos|multiplicamos|dividimos|identificamos|aplicamos|resolvemos|sustituimos|despejamos|demostramos|probamos|confirmamos)(?![" + LETRA + "])", "gi")
+  };
+  var NO_INFINITIVO = "|primer|tercer|cualquier|lugar|mujer|poder|deber|ayer|placer|hogar|mar|par|bar|ser|ir|";
+
+  var REGLAS_EX = [
+    { cat: C.EXN, re: /(\d)\s*[xX]\s*(\d)/g,
+      comentario: "Si es una multiplicación, usa el aspa (×, U+00D7): 5 × 3 = 15. Si es una potencia, escribe el exponente en superíndice." },
+    { cat: C.EXN, re: /[\w)]\s*\*\s*[\w(]/g,
+      comentario: "El asterisco no es signo de multiplicación: usa aspa (×) entre números, punto centrado (·) entre unidades, paréntesis entre expresiones —(3x)(2x² + 1)— o ningún signo entre variables (A = bh)." },
+    { cat: C.EXN, re: new RegExp("(^|[^" + LETRA + "])((" + UNIDADES + ")\\s*[.\\-]\\s*(" + UNIDADES + "))(?![" + LETRA + "])", "g"), grupo: 2,
+      comentario: "Entre unidades se usa el punto centrado (·, U+00B7; Alt+250): kg · m²." },
+    { cat: C.EXN, re: /[\w)]\^\s*[\w(\-]/g,
+      comentario: "Escribe las potencias con superíndice (o en formato de ecuación si hay potencia sobre potencia), no con el signo ^." },
+    { cat: C.EXE, re: /√|∫|∑|Σ|\blim\b|\bsqrt\b/g, ecuacion: true,
+      comentario: "Fracciones, raíces, integrales, límites, sumatorias y potencia sobre potencia van en formato de ecuación (Insertar → Ecuación)." },
+    { cat: C.EXE, re: /(^|[^\d\/])(\d+\s?\/\s?\d+)(?![\d\/])/g, grupo: 2, ecuacion: true,
+      comentario: "Las fracciones van en formato de ecuación (Insertar → Ecuación), no con barra." }
+  ];
+  var RE_SUP = new RegExp("(^|[^" + LETRA + "])(mm|cm|dm|km|m|s)([23])(?![0-9" + LETRA + "])", "g");
+
+  // Marcas de texto de Exactas. Las que llevan ecuacion:true se descartan si el párrafo
+  // ya tiene un objeto de ecuación; las que llevan sup:true se comprueban contra el superíndice.
+  function marcasExactas(txt, t, opc) {
+    var out = [];
+    if (opc.inicioNumero && /^\d/.test(t) && !EX.pasoManual.test(t) && contar(/[a-záéíóúñ]{4,}/gi, t) >= 2) {
+      out.push(marcaPrimeraPalabra(txt, C.EXN,
+        "Ningún párrafo debe iniciar con un número: antepón una palabra. Ej.: “La expresión 2x + 5 = 15 es una ecuación de primer grado”."));
+    }
+    REGLAS_EX.forEach(function (r) {
+      todas(r.re, txt).forEach(function (m) {
+        var g = r.grupo ? m[r.grupo] : m[0];
+        var off = r.grupo ? m.index + m[0].length - g.length : m.index;
+        out.push({ off: off, len: g.length, cat: r.cat, comentario: r.comentario, ecuacion: !!r.ecuacion });
+      });
+    });
+    todas(RE_SUP, txt).forEach(function (m) {
+      out.push({ off: m.index + m[1].length + m[2].length, len: 1, cat: C.EXN, sup: true,
+        comentario: "Exponente sin superíndice: escribe " + m[2] + (m[3] === "2" ? "²" : "³") + " (Inicio → Superíndice, o Ctrl+Mayús+=)." });
+    });
+    return out;
+  }
+
+  function notasTituloEjemplo(t) {
+    var m = EX.ejemploOk.exec(t), notas = [];
+    if (!m) return ["Formato del título: «Ejemplo #.#. Título» (número de progresión o propósito y número de ejemplo, cada uno seguido de punto)."];
+    var titulo = m[1].trim();
+    if (contar(/\S+/g, titulo) > 20) notas.push("El título del ejemplo no debe exceder 20 palabras.");
+    if (/\.$/.test(titulo) && !/\.\.\.$/.test(titulo)) notas.push("El título del ejemplo no lleva punto final.");
+    return notas;
+  }
+
+  // Proceso numerado de la solución
+  function revisarPaso(t) {
+    var notas = [], esR = false;
+    var m = EX.marcaPaso.exec(t);
+    if (!m) notas.push("Cada proceso numerado termina con (A) análisis, (D) desarrollo o (R) resultado.");
+    else esR = m[1] === "R";
+    var cuerpo = t.replace(EX.pasoManual, "");
+    var w = ((new RegExp("^[" + LETRA + "]+")).exec(cuerpo) || [""])[0].toLowerCase();
+    var esInfinitivo = /(ar|er|ir)$/.test(w) && w.length > 3 && NO_INFINITIVO.indexOf("|" + w + "|") < 0;
+    if (w === "se" || esInfinitivo) notas.push("Redacta los procesos en presente y primera persona del plural (identificamos, sumamos, obtenemos).");
+    return { notas: notas, esR: esR };
+  }
+
+  function marcasEnunciado(txt, t, listString) {
+    var out = [];
+    todas(EX.nosotros, txt).forEach(function (m) {
+      out.push({ off: m.index + m[1].length, len: m[2].length, cat: C.EXJ,
+        comentario: "El enunciado del ejemplo va en estilo impersonal; la primera persona del plural se reserva para la solución." });
+    });
+    var marca = listString ? listString + " " : t.slice(0, 3);
+    if (EX.incisoMal.test(marca)) {
+      out.push(marcaPrimeraPalabra(txt, C.EXJ, "Los incisos del enunciado se escriben con mayúscula, paréntesis y negritas: A), B), C)."));
+    }
+    return out;
+  }
+
+  function notasTituloTabla(t, negritas) {
+    var notas = [];
+    if (!EX.tablaOk.test(t)) notas.push("Formato del título: «TABLA #.#. TÍTULO», todo en mayúsculas (número de progresión o propósito y número de tabla).");
+    if (negritas !== true) notas.push("El título de la tabla va en negritas.");
+    return notas;
+  }
+
+  var SEGEY = ["Fase 1", "Fase 2", "Fase 3", "Actividad diagnóstica", "Actividad de cierre", "Lista de cotejo",
+    "Evaluación de reflexión", "Repaso", "Actividad formativa"];
+
+  var INDICADORES = [
+    "La redacción y ortografía son correctas en el contenido.",
+    "Las actividades presentan congruencia en su contenido y persona verbal.",
+    "El contenido cuenta con una división de párrafos alineada al manual editorial.",
+    "Se incluyen todas las citas y referencias utilizadas en el contenido.",
+    "Las imágenes cuentan con su cita, referencia y enlace de origen.",
+    "La extensión de los ladillos cuenta con el número de caracteres establecido.",
+    "Las evaluaciones y rúbricas están redactadas en el tiempo verbal establecido.",
+    "Identificación adecuada de títulos y subtítulos.",
+    "Las instrucciones para diseño son claras.",
+    "Homologación del uso de términos técnicos dentro del texto.",
+    "Las políticas editoriales se respetan."
+  ];
+
   var API = {
-    CONFIG: CONFIG, C: C, CATEGORIAS: CATEGORIAS, REGLAS: REGLAS, RE: RE,
+    CONFIG: CONFIG, C: C, CATEGORIAS: CATEGORIAS, CATEGORIAS_EX: CATEGORIAS_EX, REGLAS: REGLAS, RE: RE,
+    EX: EX, marcasExactas: marcasExactas, notasTituloEjemplo: notasTituloEjemplo, revisarPaso: revisarPaso,
+    marcasEnunciado: marcasEnunciado, notasTituloTabla: notasTituloTabla, SEGEY: SEGEY, INDICADORES: INDICADORES,
+    marcaPrimeraPalabra: marcaPrimeraPalabra,
     CORRECCIONES_PALABRAS: CORRECCIONES_PALABRAS, CORRECCIONES_SIGNOS: CORRECCIONES_SIGNOS,
     RE_ARCHIVO: RE_ARCHIVO, todas: todas,
     textoLimpio: textoLimpio, tipoParrafo: tipoParrafo, cmAPuntos: cmAPuntos,

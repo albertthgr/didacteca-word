@@ -7,6 +7,7 @@
   var K_PERSONAL = "didacteca.lista.personal";
   var K_BASE = "didacteca.lista.baseEquipo";
   var K_CATS = "didacteca.categorias";
+  var K_EXACTAS = "didacteca.exactas";
   var LISTA_RESPALDO = "# Lista mínima (no se pudo cargar lista.txt)\n? julio: joule\n? julios: joules\n";
 
   var grupos = [];
@@ -65,7 +66,7 @@
   function pintarCategorias() {
     var guardadas = null;
     try { guardadas = JSON.parse(leerLS(K_CATS) || "null"); } catch (e) {}
-    $("cats").innerHTML = R.CATEGORIAS.map(function (c) {
+    $("cats").innerHTML = R.CATEGORIAS.concat(R.CATEGORIAS_EX).map(function (c) {
       var on = !guardadas || guardadas.indexOf(c) >= 0;
       return '<label><input type="checkbox" value="' + esc(c) + '"' + (on ? " checked" : "") + "> " + esc(c) + "</label>";
     }).join("");
@@ -106,7 +107,16 @@
     if (v.paginas === null) h += "Esta versión de Word no informa el número de páginas al complemento; consúltalo en la barra de estado (rango: " + c.PAG_MIN + " a " + c.PAG_MAX + ").<br>";
     else h += "Rango esperado: " + c.PAG_MIN + " a " + c.PAG_MAX + " páginas (incluye elementos para TI y Diseño, que no cuentan en la paginación).<br>";
     if (v.sinSegoe) h += "Usa «Aplicar formato de plantilla» en la pestaña Formato.";
-    return h + "</p>";
+    h += "</p>";
+    if (v.segey) {
+      h += '<h3 style="margin-top:10px">Estructura SEGEY · Pensamiento Matemático</h3><table>';
+      v.segey.forEach(function (s) {
+        h += "<tr><td>" + esc(s.item) + '</td><td class="n ' + (s.n ? "ok\">✓ " + s.n : "mal\">No encontrado") + "</td></tr>";
+      });
+      h += '</table><p class="nota" style="margin:6px 0 0">3 fases por Propósito. Fase 1: actividad diagnóstica. Fase 2: contenido – actividad – contenido. ' +
+        "Fase 3: actividad de cierre, lista de cotejo y evaluación de reflexión. Cada bloque cierra con repaso y actividad formativa (sin instrumento).</p>";
+    }
+    return h;
   }
 
   async function revisar() {
@@ -125,7 +135,7 @@
       }
       if (hacerCom) {
         var infM = {};
-        await M.comentar({ categorias: categoriasElegidas(), borrarPrevios: $("op-borrar").checked }, infM, avance);
+        await M.comentar({ categorias: categoriasElegidas(), borrarPrevios: $("op-borrar").checked, exactas: $("op-exactas").checked }, infM, avance);
         html += '<div class="bloque"><h3>Comentarios para revisión</h3>' + tabla(infM) + "</div>";
         $("reporte").innerHTML = html;
       }
@@ -447,6 +457,16 @@
     }
   }
 
+  function iniciarExactas() {
+    var guardado = leerLS(K_EXACTAS), nombre = "";
+    try { nombre = decodeURIComponent(((Office.context.document && Office.context.document.url) || "").split(/[\\/]/).pop()); } catch (e) {}
+    $("op-exactas").checked = guardado !== null ? guardado === "1" : /matem|exactas/i.test(nombre);
+    $("op-exactas").addEventListener("change", function () { guardarLS(K_EXACTAS, this.checked ? "1" : "0"); });
+    $("indicadores").innerHTML = R.INDICADORES.map(function (t) {
+      return '<label class="check" style="margin:4px 0;align-items:flex-start"><input type="checkbox" style="margin-top:2px"> ' + esc(t) + "</label>";
+    }).join("");
+  }
+
   function iniciar() {
     Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) {
       b.addEventListener("click", function () { cambiarPestana(b.dataset.tab); });
@@ -485,6 +505,7 @@
     });
 
     revisarVersion();
+    iniciarExactas();
     iniciarLista();
   }
 

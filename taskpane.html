@@ -131,12 +131,17 @@
       <label class="check sub"><input type="checkbox" id="op-cc" checked> Con control de cambios (recomendado)</label>
       <label class="check"><input type="checkbox" id="op-com" checked> Comentarios para revisión</label>
       <label class="check sub"><input type="checkbox" id="op-borrar" checked> Borrar antes los comentarios previos de Didacteca</label>
+      <label class="check sub"><input type="checkbox" id="op-exactas"> Incluir criterios de Exactas (Matemáticas)</label>
       <details class="sub"><summary>Reglas que se comentan</summary><div id="cats"></div></details>
       <label class="check"><input type="checkbox" id="op-ver" checked> Verificar nombre de archivo, extensión y tipografía</label>
       <button class="btn primario" id="btn-revisar">Revisar documento</button>
       <div id="avance" class="avance"></div>
       <div id="reporte"></div>
       <button class="btn chico ancho" id="btn-quitar-com">Quitar comentarios de Didacteca</button>
+      <details class="bloque" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Indicadores de calidad editorial</summary>
+        <p class="nota" style="margin:6px 0">Lista para revisión manual antes de entregar (no se guarda).</p>
+        <div id="indicadores"></div>
+      </details>
       <p class="nota">
         Las correcciones automáticas solo tocan casos sin ambigüedad: grafías de la pestaña Lista,
         términos históricos, abreviaturas, comillas, espacios y signos. Todo lo que requiere criterio
@@ -208,9 +213,12 @@
       <p class="nota" style="margin-top:6px">Si no hay texto seleccionado, se aplica al párrafo donde está el cursor.</p>
 
       <h2 class="sec">Insertar</h2>
+      <p class="nota" style="margin:0 0 6px">Exactas: aspa entre números (5 × 3), punto centrado entre unidades (kg · m²), paréntesis entre expresiones y sin signo entre variables (A = bh).</p>
       <div class="rejilla">
         <button class="btn chico" data-ins="—">Raya (—)</button>
         <button class="btn chico" data-ins="–">Guion medio (–)</button>
+        <button class="btn chico" data-ins="×">Aspa (×)</button>
+        <button class="btn chico" data-ins="·">Punto centrado (·)</button>
       </div>
     </section>
   </main>

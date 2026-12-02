@@ -1,4 +1,4 @@
-# Complemento Didacteca para Word · v1.1
+# Complemento Didacteca para Word · v1.2
 
 Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Reúne en un solo lugar lo que hacían las macros (`Didacteca_Macros.bas`) y la búsqueda de variantes, y funciona en Word para Windows, Mac y Word en la web.
 
@@ -29,6 +29,27 @@ Las reglas, los umbrales y los textos de los comentarios son los del módulo VBA
 - **Las líneas «Fuente:»** ya no se comentan; las macros generaban ahí falsos positivos («Tras dos puntos va minúscula»).
 - **Deshacer:** Ctrl+Z deshace por pasos, no toda la revisión de una vez. Con control de cambios activado, puedes rechazar las correcciones desde Revisar → Rechazar.
 - **Mayúsculas en DE y T1:** se convierten palabra por palabra para conservar cursivas y negritas internas.
+
+## Criterios de Exactas (Matemáticas)
+
+Se activan con **Incluir criterios de Exactas (Matemáticas)**, debajo de «Comentarios para revisión». La casilla se marca sola si el nombre del archivo contiene «Matem», y el panel recuerda tu elección. Fuente: *Matemáticas · Criterios editoriales* (nov. 2026).
+
+| Categoría | Qué revisa |
+| --- | --- |
+| **EX Números y operaciones** | Párrafo que inicia con número; «x» o «*» como multiplicación (debe ser ×); unidades unidas con punto o guion (debe ser ·); potencias con ^; m2, cm3, s2… sin superíndice. |
+| **EX Ecuaciones** | Fracciones con barra, √, ∫, Σ, lim tecleados como texto. Se omiten si el párrafo ya tiene un objeto de ecuación. |
+| **EX Ejemplos** | Título «Ejemplo #.#. Título» (máx. 20 palabras, sin punto final); enunciado impersonal e incisos A), B), C); «Solución» en negritas y cursivas; cada proceso numerado en primera persona del plural y terminado en (A), (D) o (R); que la solución tenga un resultado (R). En la solución no se aplica la regla de estilo impersonal del manual 10. |
+| **EX Tablas** | Título «TABLA #.#. TÍTULO» en mayúsculas y negritas (en actividades, sin título); títulos de columna en mayúsculas; «Fuente: elaboración propia.» o «Fuente: Apellido, año.» debajo de cada tabla. |
+
+Además:
+
+- **Verificación SEGEY:** si el archivo empieza con `SEGEY_`, el reporte indica si encontró Fase 1, 2 y 3, actividad diagnóstica, actividad de cierre, lista de cotejo, evaluación de reflexión, repaso y actividad formativa.
+- **Indicadores de calidad editorial:** lista de verificación manual al final de la pestaña Revisar.
+- **Formato → Insertar:** botones para aspa (×) y punto centrado (·).
+
+Siguen siendo revisión manual: si un procedimiento debe ir con o sin formato de ecuación (sumas, restas y ecuaciones lineales van sin formato), la numeración continua o independiente entre incisos, los verbos de resultado y las guías de referencias y fuentes sugeridas (están como códigos QR en la presentación).
+
+También se corrigió la clasificación: un título como «TABLA 1.1. TÍTULO EN MAYÚSCULAS» ya no se confunde con una instrucción DE.
 
 ## Qué hay en la carpeta
 
