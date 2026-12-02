@@ -612,10 +612,15 @@
    * APA: reemplazar enlaces por referencias
    * ========================================================================== */
   var RE_URL = /(https?:\/\/|www\.)[^\s<>"“”«»]+/g;
+  // Verde en cualquier tono (#00FF00, #00B050, #70AD47, #92D050…) o nombre de color con «green»
   function esVerde(c) {
     if (!c) return false;
     c = String(c).toUpperCase();
-    return c === "#00FF00" || c === "#008000" || c.indexOf("GREEN") >= 0;
+    if (c.indexOf("GREEN") >= 0) return true;
+    var m = /^#?([0-9A-F]{2})([0-9A-F]{2})([0-9A-F]{2})$/.exec(c);
+    if (!m) return false;
+    var r = parseInt(m[1], 16), g = parseInt(m[2], 16), b = parseInt(m[3], 16);
+    return g >= 90 && g > r + 30 && g > b + 30;
   }
 
   // Devuelve todos los enlaces del documento, en orden: [{pi, off, len, url, contexto, clave}]
@@ -641,9 +646,10 @@
       var grupo = cand.slice(i, i + LOTE), locs;
       try { locs = grupo.map(function (c) { return prepararLoc(c.p, c.txt, c.off, c.len); }); await ctx.sync(); }
       catch (e) { continue; }
-      var rs = grupo.map(function (c, j) { var r = resolverLoc(locs[j]); if (r) r.font.load("highlightColor"); return r; });
+      var rs = grupo.map(function (c, j) { var r = resolverLoc(locs[j]); if (r) r.font.load("highlightColor,color"); return r; });
       await ctx.sync();
-      grupo.forEach(function (c, j) { if (rs[j] && esVerde(rs[j].font.highlightColor)) verdes.push(c); });
+      // Verde = texto en color verde o resaltado en verde
+      grupo.forEach(function (c, j) { if (rs[j] && (esVerde(rs[j].font.color) || esVerde(rs[j].font.highlightColor))) verdes.push(c); });
     }
     return verdes;
   }

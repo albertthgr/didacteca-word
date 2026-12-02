@@ -514,7 +514,7 @@
 
   function pintarAPA(res) {
     apa.actual = res.actual;
-    var tipo = $("apa-verde").checked ? "resaltados en verde" : "en el documento";
+    var tipo = $("apa-verde").checked ? "en verde" : "en el documento";
     var est = res.pendientes + " por revisar de " + res.total + " enlace(s) " + tipo + " · " + apa.reemplazados + " reemplazado(s) · " + apa.omitidos.length + " omitido(s)";
     $("apa-estado").innerHTML = est;
     $("apa-actual").classList.toggle("oculto", !res.actual);
