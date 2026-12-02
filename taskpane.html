@@ -131,6 +131,11 @@
     .grupo .quitar { border: 0; background: none; color: var(--gris); cursor: pointer; font-size: 15px; padding: 0 4px; }
     .grupo .quitar:hover { color: var(--alerta); }
     .grupo .quitar.confirmar { color: #fff; background: var(--alerta); border-radius: 3px; font-size: 11px; }
+    .chips-cat { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 8px; }
+    .chip-cat { border: 1px solid var(--borde); background: #fff; color: var(--gris); border-radius: 12px; padding: 2px 9px; font: inherit; font-size: 11px; cursor: pointer; }
+    .chip-cat:hover { border-color: var(--verde); }
+    .chip-cat.activo { background: var(--verde-osc); border-color: var(--verde-osc); color: #fff; }
+    .chip-cat .n { opacity: .7; margin-left: 3px; }
     .seccion-lista { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--gris); margin: 10px 0 2px; }
   </style>
 </head>
@@ -218,6 +223,8 @@
         <input type="text" id="nueva-pref" placeholder="Ej. periodo">
         <label class="campo" for="nueva-var" style="margin-top:8px">Variante o variantes a revisar</label>
         <input type="text" id="nueva-var" placeholder="Ej. período (separa varias con comas)">
+        <label class="campo" style="margin-top:8px">Categoría</label>
+        <div id="chips-cat-form" class="chips-cat"></div>
         <label class="check" style="margin:10px 0"><input type="checkbox" id="nueva-auto" checked> Corregir automáticamente en la revisión</label>
         <p class="nota" style="margin:-4px 0 10px">Si la desmarcas, la palabra solo aparece en la pestaña Variantes para que decidas caso por caso.</p>
         <button class="btn primario" id="btn-agregar">Agregar a la lista</button>
@@ -226,6 +233,7 @@
 
       <div class="bloque">
         <h3>Palabras en la lista <span id="n-lista" style="font-weight:400;color:var(--gris)"></span></h3>
+        <div id="chips-cat-filtro" class="chips-cat"></div>
         <input type="text" id="filtro-lista" placeholder="Buscar en la lista…">
         <div id="lista-grupos" style="margin-top:8px;max-height:360px;overflow:auto"></div>
       </div>

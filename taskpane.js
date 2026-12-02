@@ -190,7 +190,7 @@
     var loc = R.parseLista(leerLS(K_LOCALES) || "").grupos;
     var vigentes = loc.filter(function (g) { return !g.variantes.every(function (v) { return enEquipo[claveVar(v)]; }); });
     if (vigentes.length !== loc.length) guardarLS(K_LOCALES, textoDeGrupos(vigentes));
-    vigentes.forEach(function (g) { g.origen = "local"; g.seccion = "Agregadas en esta computadora (en revisión)"; });
+    vigentes.forEach(function (g) { g.origen = "local"; g.seccion = CAT_LOCAL; });
     grupos = eq.concat(vigentes);
     $("editor").value = leerLS(K_LOCALES) || "";
     var manuales = grupos.filter(function (g) { return g.manual; }).length;
@@ -206,12 +206,40 @@
     }).join("\n") + (gs.length ? "\n" : "");
   }
 
+  var catFiltro = null, catNueva = null;
+  var CAT_LOCAL = "Agregadas en esta computadora (en revisión)";
+
+  function categorias() {
+    var orden = [], n = {};
+    grupos.forEach(function (g) { var c = g.seccion || "Sin categoría"; if (!(c in n)) { n[c] = 0; orden.push(c); } n[c]++; });
+    return orden.map(function (c) { return { nombre: c, n: n[c] }; });
+  }
+
+  function pintarChips() {
+    var cats = categorias();
+    if (catFiltro && !cats.some(function (c) { return c.nombre === catFiltro; })) catFiltro = null;
+    var h = '<button class="chip-cat' + (catFiltro ? "" : " activo") + '" data-cat="">Todas<span class="n">' + grupos.length + "</span></button>";
+    cats.forEach(function (c) {
+      h += '<button class="chip-cat' + (catFiltro === c.nombre ? " activo" : "") + '" data-cat="' + esc(c.nombre) + '">' +
+        esc(c.nombre.replace(/\s*\(.*?\)\s*$/, "")) + '<span class="n">' + c.n + "</span></button>";
+    });
+    $("chips-cat-filtro").innerHTML = h;
+    var deEquipo = cats.filter(function (c) { return c.nombre !== CAT_LOCAL && !/^LISTA DE VARIANTES|^Formato|^Singular|^La línea/i.test(c.nombre); });
+    if (catNueva && !deEquipo.some(function (c) { return c.nombre === catNueva; }) && catNueva !== "Otras") catNueva = null;
+    var f = deEquipo.map(function (c) {
+      return '<button class="chip-cat' + (catNueva === c.nombre ? " activo" : "") + '" data-cat="' + esc(c.nombre) + '">' + esc(c.nombre.replace(/\s*\(.*?\)\s*$/, "")) + "</button>";
+    }).join("") + '<button class="chip-cat' + (catNueva === "Otras" ? " activo" : "") + '" data-cat="Otras">Otras</button>';
+    $("chips-cat-form").innerHTML = f;
+  }
+
   function pintarLista() {
+    pintarChips();
     var filtro = R.normaliza($("filtro-lista").value || "");
     var html = "", seccion = null, n = 0;
     grupos.forEach(function (g, gi) {
       var todo = [g.preferida].concat(g.variantes).join(" ");
       if (filtro && R.normaliza(todo).indexOf(filtro) < 0) return;
+      if (catFiltro && (g.seccion || "Sin categoría") !== catFiltro) return;
       n++;
       if (g.seccion !== seccion) { seccion = g.seccion; html += '<div class="seccion-lista">' + esc(seccion || "Sin categoría") + "</div>"; }
       html += '<div class="grupo"><div class="txt"><strong>' + esc(g.preferida) + "</strong> ← " +
@@ -220,7 +248,7 @@
         (g.origen === "local" ? '<button class="quitar" data-gi="' + gi + '" title="Quitar de esta computadora">×</button>' : "") + "</div>";
     });
     $("lista-grupos").innerHTML = html || '<p class="nota" style="margin:6px 0">No hay coincidencias.</p>';
-    $("n-lista").textContent = "(" + (filtro ? n + " de " : "") + grupos.length + ")";
+    $("n-lista").textContent = "(" + (filtro || catFiltro ? n + " de " : "") + grupos.length + ")";
   }
 
   function guardarLocales(txt, aviso_) {
@@ -235,7 +263,8 @@
     if (!url) return { ok: false, sinHoja: true };
     try {
       var r = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ preferida: pref, variantes: vars.join(", "), automatica: automatica ? "Sí" : "No", agrego: leerLS(K_NOMBRE) || "" }) });
+        body: JSON.stringify({ preferida: pref, variantes: vars.join(", "), automatica: automatica ? "Sí" : "No", agrego: leerLS(K_NOMBRE) || "",
+          categoria: catNueva && catNueva !== "Otras" ? catNueva : "Agregadas en el panel" }) });
       return await r.json();
     } catch (e) { return { ok: false, red: true }; }
   }
@@ -774,6 +803,14 @@
     $("nueva-var").addEventListener("keydown", function (e) { if (e.key === "Enter") agregarPalabra(); });
     $("nueva-pref").addEventListener("keydown", function (e) { if (e.key === "Enter") $("nueva-var").focus(); });
     $("filtro-lista").addEventListener("input", pintarLista);
+    $("chips-cat-filtro").addEventListener("click", function (e) {
+      var b = e.target.closest(".chip-cat"); if (!b) return;
+      catFiltro = b.dataset.cat || null; pintarLista();
+    });
+    $("chips-cat-form").addEventListener("click", function (e) {
+      var b = e.target.closest(".chip-cat"); if (!b) return;
+      catNueva = catNueva === b.dataset.cat ? null : b.dataset.cat; pintarChips();
+    });
     $("lista-grupos").addEventListener("click", function (e) {
       var b = e.target.closest("button.quitar"); if (!b) return;
       conConfirmacion(b, "¿Quitar?", function () { quitarGrupo(+b.dataset.gi); });
