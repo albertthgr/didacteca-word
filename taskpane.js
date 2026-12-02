@@ -7,6 +7,7 @@
   var K_PERSONAL = "didacteca.lista.personal";
   var K_BASE = "didacteca.lista.baseEquipo";
   var K_EXACTAS = "didacteca.exactas";
+  var K_INGLES = "didacteca.ingles";
   var LISTA_RESPALDO = "# Lista mínima (no se pudo cargar lista.txt)\n? julio: joule\n? julios: joules\n";
 
   var grupos = [];
@@ -58,7 +59,7 @@
    * PESTAÑA REVISAR
    * ========================================================================== */
   // Se revisan siempre todas las categorías (generales y de Exactas).
-  function categoriasElegidas() { return R.CATEGORIAS.concat(R.CATEGORIAS_EX); }
+  function categoriasElegidas() { return R.CATEGORIAS.concat(R.CATEGORIAS_EX, R.CATEGORIAS_EN); }
 
   function tabla(inf) {
     var claves = Object.keys(inf);
@@ -130,13 +131,13 @@
     try {
       if (hacerCorr) {
         var infC = {};
-        await M.corregir(grupos, { controlCambios: $("op-cc").checked && hay14 }, infC, avance);
+        await M.corregir(grupos, { controlCambios: $("op-cc").checked && hay14, ingles: $("op-ingles").checked }, infC, avance);
         html += '<div class="bloque"><h3>Correcciones automáticas</h3>' + tabla(infC) + "</div>";
         $("reporte").innerHTML = html;
       }
       if (hacerCom) {
         var infM = {};
-        var opcM = { categorias: categoriasElegidas(), borrarPrevios: $("op-borrar").checked, exactas: $("op-exactas").checked, numeracion: $("op-num").checked };
+        var opcM = { categorias: categoriasElegidas(), borrarPrevios: $("op-borrar").checked, exactas: $("op-exactas").checked, numeracion: $("op-num").checked, ingles: $("op-ingles").checked };
         await M.comentar(opcM, infM, avance);
         html += '<div class="bloque"><h3>Comentarios para revisión</h3>' + tabla(infM) + "</div>";
         if (opcM.salidaNumeracion) html += '<div class="bloque"><h3>Numeración</h3>' + bloqueNumeracion(opcM.salidaNumeracion, infM["Numeración"] || 0) + "</div>";
@@ -510,6 +511,9 @@
     try { nombre = decodeURIComponent(((Office.context.document && Office.context.document.url) || "").split(/[\\/]/).pop()); } catch (e) {}
     $("op-exactas").checked = guardado !== null ? guardado === "1" : /matem|exactas/i.test(nombre);
     $("op-exactas").addEventListener("change", function () { guardarLS(K_EXACTAS, this.checked ? "1" : "0"); });
+    var gIng = leerLS(K_INGLES);
+    $("op-ingles").checked = gIng !== null ? gIng === "1" : /ingl[eé]s|english/i.test(nombre);
+    $("op-ingles").addEventListener("change", function () { guardarLS(K_INGLES, this.checked ? "1" : "0"); });
   }
 
   function iniciar() {

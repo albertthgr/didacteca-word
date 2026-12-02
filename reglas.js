@@ -40,10 +40,17 @@
     EXE: "EX Ecuaciones",
     EXJ: "EX Ejemplos",
     EXT: "EX Tablas",
-    NUM: "Numeración"
+    NUM: "Numeración",
+    ENP: "EN Puntuación",
+    ENM: "EN Mayúsculas",
+    ENN: "EN Números",
+    ENT: "EN Tipografía",
+    ENR: "EN Recursos",
+    ENE: "EN Extensión"
   };
   var CATEGORIAS = [C.PER, C.PUN, C.MAY, C.ACE, C.INC, C.PAR, C.NUM];
   var CATEGORIAS_EX = [C.EXN, C.EXE, C.EXJ, C.EXT];
+  var CATEGORIAS_EN = [C.ENP, C.ENM, C.ENN, C.ENT, C.ENR, C.ENE, C.NUM];
 
   /* ---------- Reglas para comentarios ---------- */
   var REGLAS = [];
@@ -548,10 +555,11 @@
     tabla: { T: "Tabla", art: "la", pl: "tablas" },
     ejemplo: { T: "Ejemplo", art: "el", pl: "ejemplos" }
   };
-  var RE_NUM_CAP = /^(Figura|Tabla|Ejemplo)\s+(\d+)(?:\.(\d+))?/i;
-  var RE_NUM_PROSA = /^(Figura|Tabla|Ejemplo)\s+\d+(\.\d+)?\s+(muestra|presenta|indica|resume|contiene|ilustra|se|es|son)\b/i;
+  var NUM_EN = { figure: "figura", table: "tabla", example: "ejemplo" };
+  var RE_NUM_CAP = /^(Figura|Tabla|Ejemplo|Figure|Table|Example)\s+(\d+)(?:\.(\d+))?/i;
+  var RE_NUM_PROSA = /^(Figura|Tabla|Ejemplo|Figure|Table|Example)\s+\d+(\.\d+)?\s+(muestra|presenta|indica|resume|contiene|ilustra|se|es|son|shows|presents|is|are|lists)\b/i;
   var RE_NUM_SEC = /^(?:T[1-4]\.?\s+)?(Progresión|Propósito|Unidad|Submódulo)\s+(\d+)\b/i;
-  var RE_NUM_REF = new RegExp("(^|[^" + L + "])(figura|tabla|ejemplo)s?\\s+(\\d+)\\.(\\d+)", "gi");
+  var RE_NUM_REF = new RegExp("(^|[^" + L + "])(figura|tabla|ejemplo|figure|table|example)s?\\s+(\\d+)\\.(\\d+)", "gi");
 
   function revisarNumeracion(pars, nombreArchivo) {
     var mf = /(Progresión|Propósito|Unidad|Submódulo)(\d+)/i.exec(nombreArchivo || "");
@@ -567,7 +575,7 @@
 
       var mc = RE_NUM_CAP.exec(t);
       if (mc && t.length < 300 && !RE_NUM_PROSA.test(t)) {
-        var k = mc[1].toLowerCase(), info = NUM_TIPOS[k];
+        var k = mc[1].toLowerCase(); k = NUM_EN[k] || k; var info = NUM_TIPOS[k];
         var a = +mc[2], b = mc[3] !== undefined ? +mc[3] : null;
         var etiqueta = b === null ? String(a) : a + "." + b;
         var off = p.txt.indexOf(mc[0]); if (off < 0) off = 0;
@@ -591,7 +599,8 @@
         return;
       }
       todas(RE_NUM_REF, p.txt).forEach(function (m) {
-        refs.push({ i: i, off: m.index + m[1].length, len: m[0].length - m[1].length, k: m[2].toLowerCase(), etiqueta: m[3] + "." + m[4] });
+        var kr = m[2].toLowerCase(); kr = NUM_EN[kr] || kr;
+        refs.push({ i: i, off: m.index + m[1].length, len: m[0].length - m[1].length, k: kr, etiqueta: m[3] + "." + m[4] });
       });
     });
 
@@ -616,11 +625,168 @@
     return true;
   }
 
+  /* ==========================================================================
+   * MODO INGLÉS (Inglés · Guía editorial)
+   * En este modo no se aplican las reglas del español.
+   * ========================================================================== */
+  var EN_STOP = /\b(the|and|of|to|in|is|are|with|for|your|you|this|that|a|an|it|on)\b/gi;
+  function esIngles(t) { return contar(EN_STOP, t) >= 3; }
+
+  var EN_EXCL_DIALOGO = "|example|note|answer|answers|source|fuente|nota|instructions|title|diseño|de|hint|tip|key|model|option|step|question|exercise|activity|actividad|ejemplo|reading|listening|writing|speaking|vocabulary|grammar|remember|vocabulario|link|enlace|audio|track|figure|table|figura|tabla|solution|warning|advertencia|correct|incorrect|correcto|incorrecto|sources|referencias|references|";
+  var EN_EXTRANJERISMOS = ["deja vu", "cafe", "cliche", "doppelganger", "per se", "status quo", "ad hoc", "vice versa", "faux pas", "bon appetit", "a la carte", "alter ego", "bona fide", "de facto", "in situ", "et al"];
+
+  var EN_REGLAS = [
+    { cat: C.ENN, re: /(^|[^\w.,:\/$#\-–—])(?<!(?:to|[–—]) ?)(?<!(?:page|unit|chapter|exercise|activity|figure|table|example|level|lesson|step|part|section|grade|number|track|audio|question|item|module|block|phase|fase|actividad|figura|tabla|ejemplo|no\.|p\.|pp\.) )([1-9]|10)(?![\w.,:%°\/\-–—]|\s?[–—]|\s?to\s+\d|\s?(?:%|°|cm|mm|km|kg|m|g|s|h|min|a\.m\.|p\.m\.|am|pm)\b)/gi, grupo: 2,
+      comentario: "Del uno al diez, con letra (Write four sentences), salvo que la naturaleza del texto exija cifras." },
+    { cat: C.ENN, re: /\b([1-9])(st|nd|rd|th)\b/g,
+      comentario: "Del primero al noveno, con letra (first, third, ninth). Desde el décimo, con cifras y sin superíndice (10th, 21st)." },
+    { cat: C.ENN, re: /(^|[^\d,.])(\d+,\d{1,2})(?![\d,])/g, grupo: 2,
+      comentario: "En inglés, el separador decimal es el punto y el de miles, la coma (3.5; 1,000)." },
+    { cat: C.ENN, re: /(^|[^\d.,])(\d{1,3}(?:\.\d{3})+)(?![\d.,])/g, grupo: 2,
+      comentario: "En inglés, el separador de miles es la coma y el decimal, el punto (1,000; 3.5)." },
+    { cat: C.ENP, re: /(\d|[ap]\.m\.)\s*[–—\-]\s*\d/g,
+      comentario: "Los rangos se expresan con to, no con guion: 5 to 10 lines; 6:00 a.m. to 6:00 p.m." },
+    { cat: C.ENP, re: /\s[–—]\s|[A-Za-z]—[A-Za-z]/g,
+      comentario: "En inglés, los guiones solo unen los elementos de palabras compuestas (a baker-owner). No uses raya ni guion medio en el texto." },
+    { cat: C.ENP, re: /\b[A-Za-z]+, (?:[A-Za-z]+ )?[A-Za-z]+( and| or) [A-Za-z]+/g, grupo: 1,
+      comentario: "Didacteca usa la coma de Oxford antes de la conjunción final: but, at, of, and in." },
+    { cat: C.ENP, re: /[“"][\w'\-]+[,.]?[”"]\s*,?\s*(?:and\s+|or\s+)?[“"][\w'\-]+/g,
+      comentario: "Las comillas no sirven para dar énfasis; su uso responde a una función sintáctica. Correcto: Write a paragraph with but, at, of, and in." },
+    { cat: C.ENP, re: /(^|[.!?]\s+)(Therefore|However|Moreover|Furthermore|Consequently|Nevertheless|Meanwhile|Finally|Additionally|In addition|For example|For instance|In conclusion|In fact|On the other hand|Firstly|Secondly|Lastly)(?=\s+[A-Za-z])/g, grupo: 2,
+      comentario: "Después de una palabra o frase introductoria va coma: Therefore, I plan to quit smoking." },
+    { cat: C.ENM, re: /(^|[^A-Za-z'])(monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|april|june|july|september|october|november|december|english|spanish|french|german|italian|portuguese|chinese|japanese|mexican|american|european|african|asian|british|latin american|christmas|easter|thanksgiving|halloween|independence day|bible|koran|quran|talmud|cold war|world war|great depression|arab spring)(?![A-Za-z])/g, grupo: 2, mayus: true,
+      comentario: "En inglés llevan mayúscula los días, meses, idiomas, nacionalidades y grupos étnicos, festividades, textos sagrados y periodos o acontecimientos históricos (Monday, English, Christmas, the Bible, Cold War)." }
+  ];
+
+  var RE_EN_DIALOGO = /^([A-Za-zÁÉÍÓÚáéíóúÑñ]+):\s+(\S)/;
+  var RE_EN_SUSCRIPCION = /(nytimes\.com|theguardian\.com|wsj\.com|washingtonpost\.com|ft\.com|economist\.com|newyorker\.com|bloomberg\.com|The New York Times|The Guardian|The Wall Street Journal|The Washington Post|Financial Times|The Economist)/;
+  var EN_MENORES = "|a|an|the|and|but|or|nor|for|so|yet|at|by|in|of|on|to|up|as|off|per|via|vs|";
+
+  function marcasIngles(txt, t, tipo) {
+    var out = [];
+    EN_REGLAS.forEach(function (r) {
+      todas(r.re, txt).forEach(function (m) {
+        var g = r.grupo ? m[r.grupo] : m[0];
+        if (!g) return;
+        var off = r.grupo ? m.index + m[0].indexOf(g, r.grupo === 1 ? 0 : m[1] ? m[1].length : 0) : m.index;
+        out.push({ off: off, len: g.length, cat: r.cat, comentario: r.comentario, mayus: !!r.mayus });
+      });
+    });
+    // Ordinales desde 10: sin superíndice (se comprueba el formato)
+    todas(/\b(\d{2,})(st|nd|rd|th)\b/g, txt).forEach(function (m) {
+      out.push({ off: m.index + m[1].length, len: m[2].length, cat: C.ENN, sup: "no",
+        comentario: "Los ordinales se escriben sin superíndice: 10th, 21st." });
+    });
+    // Diálogos
+    var md = RE_EN_DIALOGO.exec(t);
+    if (md && md[1].length <= 15 && EN_EXCL_DIALOGO.indexOf("|" + md[1].toLowerCase() + "|") < 0) {
+      var off0 = txt.indexOf(md[1]);
+      if (md[1] !== md[1].toUpperCase()) {
+        out.push({ off: off0, len: md[1].length, cat: C.ENR, comentario: "En los diálogos, el nombre del personaje va en altas y negritas: PETER: Hi, Laura." });
+      } else {
+        out.push({ off: off0, len: md[1].length, cat: C.ENR, negritas: true, comentario: "En los diálogos, el nombre del personaje va en negritas." });
+      }
+      if (md[2] !== md[2].toUpperCase()) out.push({ off: txt.indexOf(md[2], off0 + md[1].length), len: 1, cat: C.ENR, comentario: "Después de los dos puntos, el parlamento inicia con mayúscula." });
+    }
+    // Ejemplo: «Example» en negritas sin cursivas; el texto del ejemplo en cursivas
+    var me = /\bExample:\s*/.exec(txt);
+    if (me) {
+      out.push({ off: me.index, len: 7, cat: C.ENR, ejemplo: "palabra", comentario: "«Example» va en negritas y sin cursivas." });
+      var resto = txt.slice(me.index + me[0].length).replace(/\s+$/, "");
+      if (resto) out.push({ off: me.index + me[0].length, len: Math.min(resto.length, 200), cat: C.ENR, ejemplo: "texto", comentario: "El texto del ejemplo va en cursivas." });
+    }
+    // Extranjerismos en cursivas
+    EN_EXTRANJERISMOS.forEach(function (w) {
+      todas(new RegExp("(^|[^A-Za-z])(" + w.replace(/ /g, "\\s") + ")(?![A-Za-z])", "gi"), txt).forEach(function (m) {
+        out.push({ off: m.index + m[1].length, len: m[2].length, cat: C.ENT, cursiva: true, comentario: "Los extranjerismos van en cursivas y sin marcas diacríticas del idioma de origen (deja vu, cafe, cliche)." });
+      });
+    });
+    // Acentos del español en texto explicativo en inglés
+    if (tipo !== "TABLA" && !me && esIngles(t)) {
+      todas(/(^|[^A-Za-zÁÉÍÓÚáéíóúÑñü])([A-Za-z]*[ÁÉÍÓÚáéíóú][A-Za-zÁÉÍÓÚáéíóúñ]*)/g, txt).forEach(function (m) {
+        out.push({ off: m.index + m[1].length, len: m[2].length, cat: C.ENT,
+          comentario: "En contenidos explicativos y lecturas en inglés se prescinde de la acentuación gráfica del español (Mexico). Solo se usa en oraciones de ejemplo, tablas y figuras cuando evita ambigüedad." });
+      });
+    }
+    // Fuentes de suscripción
+    if (RE_EN_SUSCRIPCION.test(txt) && (/https?:\/\/|www\./.test(txt) || /\(\d{4}\)/.test(txt))) {
+      out.push(marcaPrimeraPalabra(txt, C.ENR, "Las lecturas no deben provenir de sitios con suscripción (The New York Times, The Guardian…)."));
+    }
+    return out;
+  }
+
+  // Título en inglés: mayúscula inicial salvo palabras menores fuera del inicio
+  function marcasTituloIngles(txt, t) {
+    var cuerpo = t.replace(RE.titulo, "").trim();
+    if (!cuerpo || cuerpo === cuerpo.toUpperCase() || contar(/\b(the|of|and|to|in|with|for|your|a|an|how|what|my)\b/gi, cuerpo) < 1) return [];
+    var palabras = cuerpo.split(/\s+/), mal = [];
+    palabras.forEach(function (w, i) {
+      var limpia = w.replace(/^[^A-Za-z]+|[^A-Za-z'\-]+$/g, "");
+      if (!limpia) return;
+      var menor = EN_MENORES.indexOf("|" + limpia.toLowerCase() + "|") >= 0;
+      var esMay = limpia.charAt(0) === limpia.charAt(0).toUpperCase();
+      var antes = i > 0 ? palabras[i - 1] : "";
+      var tras2p = /:$/.test(antes);
+      if (i === 0 || tras2p) { if (!esMay) mal.push(limpia); }
+      else if (menor) { if (esMay) mal.push(limpia); }
+      else if (!esMay) mal.push(limpia);
+    });
+    if (!mal.length) return [];
+    return [marcaPrimeraPalabra(txt, C.ENM, "Título en inglés: mayúscula inicial en cada palabra, salvo artículos, preposiciones y conjunciones de tres letras o menos fuera del inicio (The Art of Being a Shadow). Revisa: " + mal.join(", ") + ".")];
+  }
+
+  // Párrafo en inglés: solo extensión y oraciones largas
+  function marcasParrafoIngles(txt, t) {
+    var out = [];
+    if (t.length > 650) {
+      var n = Math.ceil(t.length / CONFIG.CARACTERES_POR_RENGLON);
+      if (n > CONFIG.MAX_RENGLONES) out.push(marcaPrimeraPalabra(txt, C.ENE, "Extensión saturada (≈" + n + " renglones): divide el párrafo y dosifica la información (lenguaje claro y sintético)."));
+    }
+    todas(RE.oracion, txt).forEach(function (m) {
+      var np = contar(RE.palabra, m[0]);
+      if (np > 45) {
+        var sTrim = m[0].trim(), off = m.index + (m[0].length - m[0].replace(/^\s+/, "").length);
+        out.push({ off: off, len: sTrim.length, cat: C.ENE, comentario: "Oración extensa (" + np + " palabras): usa oraciones de estructura sencilla." });
+      }
+    });
+    return out;
+  }
+
+  // Elemento de lista en inglés: sustantivos sin punto; oraciones completas con punto
+  function marcaVinetaIngles(txt, t) {
+    var c = t.replace(RE_VINETA_MANUAL, "").trim();
+    if (!c || !/[A-Za-z]{3,}/.test(c)) return null;
+    var palabras = contar(/\S+/g, c), conPunto = /\.["”')\]]*$/.test(c), cierre = /[.:;?!…,]["”')\]]*$/.test(c);
+    if (!cierre && palabras >= 5) return marcaPrimeraPalabra(txt, C.ENP, "En listas, las oraciones completas llevan punto final.");
+    if (conPunto && palabras <= 3) return marcaPrimeraPalabra(txt, C.ENP, "En listas, los sustantivos o grupos nominales van sin punto final.");
+    return null;
+  }
+
+  function pares2(txt) { return pares(txt); }
+  var EN_CORRECCIONES_PALABRAS = [
+    { cat: "EN Pronombre I", palabra: true, mayusculas: false, pares: pares2("i=I|i'm=I'm|i've=I've|i'll=I'll|i'd=I'd") },
+    { cat: "EN Extranjerismos sin diacríticos", palabra: true, mayusculas: true, pares: pares2(
+      "café=cafe|cafés=cafes|cliché=cliche|clichés=cliches|déjà vu=deja vu|déja vu=deja vu|doppelgänger=doppelganger|" +
+      "naïve=naive|façade=facade|fiancé=fiance|fiancée=fiancee|entrée=entree|protégé=protege|rôle=role|México=Mexico") }
+  ];
+  var EN_SIGNOS_FUERA = ["M4 Punto después de comillas de cierre", "M4 Rangos numéricos sin espacios"];
+  var EN_CORRECCIONES_SIGNOS = [
+    { cat: "EN Punto y coma dentro de las comillas", busca: CC + "[.,]", comodines: true,
+      cambiar: function (t) { return t.length === 2 && t.charAt(0) === CC ? t.charAt(1) + CC : t; } },
+    { cat: "EN Apóstrofe recto (U+0027)", busca: "[A-Za-z][’´′][A-Za-z]", comodines: true,
+      cambiar: function (t) { return t.length === 3 ? t.charAt(0) + "'" + t.charAt(2) : t; } },
+    { cat: "EN Signo de pesos sin espacio", busca: "$ [0-9]", comodines: true,
+      cambiar: function (t) { return /^\$ \d$/.test(t) ? "$" + t.charAt(2) : t; } }
+  ];
+
   var API = {
     CONFIG: CONFIG, C: C, CATEGORIAS: CATEGORIAS, CATEGORIAS_EX: CATEGORIAS_EX, REGLAS: REGLAS, RE: RE,
     EX: EX, marcasExactas: marcasExactas, notasTituloEjemplo: notasTituloEjemplo, revisarPaso: revisarPaso,
     marcasEnunciado: marcasEnunciado, notasTituloTabla: notasTituloTabla, SEGEY: SEGEY, INDICADORES: INDICADORES,
-    marcaPrimeraPalabra: marcaPrimeraPalabra, revisarNumeracion: revisarNumeracion, necesitaPunto: necesitaPunto, RE_VINETA_MANUAL: RE_VINETA_MANUAL,
+    marcaPrimeraPalabra: marcaPrimeraPalabra, revisarNumeracion: revisarNumeracion,
+    CATEGORIAS_EN: CATEGORIAS_EN, marcasIngles: marcasIngles, marcasTituloIngles: marcasTituloIngles, marcasParrafoIngles: marcasParrafoIngles,
+    marcaVinetaIngles: marcaVinetaIngles, EN_CORRECCIONES_PALABRAS: EN_CORRECCIONES_PALABRAS, EN_CORRECCIONES_SIGNOS: EN_CORRECCIONES_SIGNOS,
+    EN_SIGNOS_FUERA: EN_SIGNOS_FUERA, RE_EN_SUSCRIPCION: RE_EN_SUSCRIPCION, necesitaPunto: necesitaPunto, RE_VINETA_MANUAL: RE_VINETA_MANUAL,
     CORRECCIONES_PALABRAS: CORRECCIONES_PALABRAS, CORRECCIONES_SIGNOS: CORRECCIONES_SIGNOS,
     RE_ARCHIVO: RE_ARCHIVO, todas: todas,
     textoLimpio: textoLimpio, tipoParrafo: tipoParrafo, cmAPuntos: cmAPuntos,

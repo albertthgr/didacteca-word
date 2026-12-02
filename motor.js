@@ -49,7 +49,7 @@
     return pars.items.map(function (p, i) {
       var t = R.textoLimpio(p.text);
       var info = { figura: !!fig[i], enTabla: p.tableNestingLevel > 0, esLista: p.isListItem, sangriaIzq: p.leftIndent, negritas: p.font.bold };
-      return { p: p, txt: p.text, t: t, tipo: R.tipoParrafo(info, t, estado), negritas: p.font.bold, fuente: p.font.name, listString: listas[i] || "" };
+      return { p: p, txt: p.text, t: t, tipo: R.tipoParrafo(info, t, estado), negritas: p.font.bold, fuente: p.font.name, listString: listas[i] || "", esLista: p.isListItem };
     });
   }
 
@@ -135,7 +135,16 @@
       try {
         // 1. Lista de variantes (grafías del manual 5 y las que agregue el equipo)
         var tareas = [];
-        grupos.filter(function (g) { return !g.manual; }).forEach(function (g) {
+        if (opc.ingles) {
+          // Modo inglés: pronombre I y extranjerismos sin diacríticos (no se aplica la lista del español)
+          R.EN_CORRECCIONES_PALABRAS.forEach(function (grp) {
+            grp.pares.forEach(function (p) {
+              tareas.push({ de: p.de, a: p.a, palabra: grp.palabra, cat: grp.cat });
+              if (grp.mayusculas && R.capitalizar(p.de) !== p.de) tareas.push({ de: R.capitalizar(p.de), a: R.capitalizar(p.a), palabra: grp.palabra, cat: grp.cat });
+            });
+          });
+        }
+        if (!opc.ingles) grupos.filter(function (g) { return !g.manual; }).forEach(function (g) {
           var cat = "M5 " + (g.seccion || "Lista de variantes");
           g.variantes.forEach(function (v) {
             tareas.push({ de: v, a: g.preferida, palabra: true, cat: cat });
@@ -146,7 +155,7 @@
           });
         });
         // 2. Términos históricos y abreviaturas (M3)
-        R.CORRECCIONES_PALABRAS.forEach(function (grp) {
+        if (!opc.ingles) R.CORRECCIONES_PALABRAS.forEach(function (grp) {
           grp.pares.forEach(function (p) { tareas.push({ de: p.de, a: p.a, palabra: grp.palabra, cat: grp.cat }); });
         });
         avance("Corrigiendo grafías y abreviaturas…");
@@ -164,7 +173,8 @@
           });
           await ctx.sync();
         }
-        // 3. Punto final en viñetas (M4)
+        // 3. Punto final en viñetas (M4; en inglés depende de la estructura y se comenta)
+        if (!opc.ingles) {
         avance("Revisando viñetas…");
         var pars = doc.body.paragraphs;
         pars.load("items/text,items/isListItem");
@@ -178,10 +188,14 @@
         });
         await ctx.sync();
         sumar(inf, "M4 Punto final en viñetas", nv);
+        }
 
         // 4. Signos de puntuación y espacios (M1/M4), uno por uno
-        for (var k = 0; k < R.CORRECCIONES_SIGNOS.length; k++) {
-          var c = R.CORRECCIONES_SIGNOS[k];
+        var signos = opc.ingles
+          ? R.CORRECCIONES_SIGNOS.filter(function (c) { return R.EN_SIGNOS_FUERA.indexOf(c.cat) < 0; }).concat(R.EN_CORRECCIONES_SIGNOS)
+          : R.CORRECCIONES_SIGNOS;
+        for (var k = 0; k < signos.length; k++) {
+          var c = signos[k];
           avance("Corrigiendo: " + c.cat.replace(/^M\d\s/, "") + "…");
           try {
             var col = doc.body.search(c.busca, { matchWildcards: c.comodines, matchCase: true });
@@ -216,9 +230,10 @@
 
   // Borra los comentarios de Didacteca y quita el subrayado rojo que acompaña a los de mayúsculas.
   async function borrarLista(ctx, lst) {
-    var pref = R.CONFIG.ETIQUETA + " · " + R.C.MAY;
+    var prefs = [R.CONFIG.ETIQUETA + " · " + R.C.MAY, R.CONFIG.ETIQUETA + " · " + R.C.ENM];
     lst.forEach(function (c) {
-      if ((c.content || "").indexOf(pref) === 0) { try { c.getRange().font.underline = "None"; } catch (e) {} }
+      var cont = c.content || "";
+      if (prefs.some(function (p) { return cont.indexOf(p) === 0; })) { try { c.getRange().font.underline = "None"; } catch (e) {} }
       c.delete();
     });
     await ctx.sync();
@@ -252,7 +267,14 @@
       var ecuacion = {};    // índice de párrafo → marcas que se descartan si ya hay objeto de ecuación
       var tablas = [];      // corridas de párrafos de tabla
       var est = { enEjemplo: false, enSolucion: false, solX: null, tieneR: false, enActividad: false };
-      var tabla = null, prevNE = null, nTabla = 0;
+      var tabla = null, prevNE = null, nTabla = 0, ladillo = null;
+      function cerrarLadillo() {
+        var l = ladillo; ladillo = null;
+        if (!l || !l.primero) return;
+        if (l.chars < 400 || l.chars > 450) {
+          pend.push(enPrimeraPalabra(l.primero, C.ENE, "Los ladillos (subheads) tienen entre 400 y 450 caracteres; este tiene " + l.chars + "."));
+        }
+      }
 
       function cerrarEjemplo() {
         if (est.enSolucion && !est.tieneR && est.solX) {
@@ -306,12 +328,45 @@
           }
         }
         if (x.t) prevNE = x;
+
+        // ---- Modo inglés: ladillos (entre «DE: … LADILLO/SUBHEAD» y la siguiente instrucción DE:)
+        if (opc.ingles) {
+          if (x.tipo === "DE") {
+            if (ladillo) cerrarLadillo();
+            if (/LADILLO|SUBHEAD/i.test(x.t) && !/TERMINA|FIN/i.test(x.t)) ladillo = { primero: null, chars: 0, n: 0 };
+          } else if (ladillo && x.t) {
+            if (!ladillo.primero) ladillo.primero = x;
+            ladillo.chars += x.t.length + (ladillo.n ? 1 : 0); ladillo.n++;
+          }
+          if (x.tipo === "REFERENCIA" && R.RE_EN_SUSCRIPCION.test(x.txt)) {
+            pend.push(enPrimeraPalabra(x, C.ENR, "Las lecturas no deben provenir de sitios con suscripción (The New York Times, The Guardian…)."));
+          }
+        }
         if (NO_REVISAR.indexOf(x.tipo) >= 0) return;
 
-        // ---- Reglas generales (manuales 1 a 11)
-        var ms = R.marcasDeReglas(x.txt);
-        if (est.enSolucion) ms = ms.filter(function (m) { return m.cat !== C.RED; }); // la solución usa "nosotros"
-        if (x.tipo === "CUERPO") ms = ms.concat(R.marcasDeParrafo(x.txt, x.t));
+        var ms;
+        if (opc.ingles) {
+          // ---- Reglas de la guía editorial de Inglés (no se aplican las del español)
+          ms = [];
+          R.marcasIngles(x.txt, x.t, x.tipo).forEach(function (m) {
+            var tx = R.CONFIG.ETIQUETA + " · " + m.cat + "] " + m.comentario;
+            var f = null;
+            if (m.sup === "no") f = { props: ["superscript"], ok: function (ft) { return ft.superscript !== true; } };
+            else if (m.negritas) f = { props: ["bold"], ok: function (ft) { return ft.bold === true; } };
+            else if (m.ejemplo === "palabra") f = { props: ["bold", "italic"], ok: function (ft) { return ft.bold === true && ft.italic !== true; } };
+            else if (m.ejemplo === "texto" || m.cursiva) f = { props: ["italic"], ok: function (ft) { return ft.italic === true; } };
+            if (f) formato.push({ x: x, off: m.off, len: m.len, cat: m.cat, props: f.props, ok: f.ok, texto: tx });
+            else ms.push(m);
+          });
+          if (x.tipo === "CUERPO") ms = ms.concat(R.marcasParrafoIngles(x.txt, x.t));
+          if (x.tipo === "TITULO") ms = ms.concat(R.marcasTituloIngles(x.txt, x.t));
+          if (x.esLista || R.RE_VINETA_MANUAL.test(x.t)) { var mv = R.marcaVinetaIngles(x.txt, x.t); if (mv) ms.push(mv); }
+        } else {
+          // ---- Reglas generales (manuales 1 a 11)
+          ms = R.marcasDeReglas(x.txt);
+          if (est.enSolucion) ms = ms.filter(function (m) { return m.cat !== C.RED; }); // la solución usa "nosotros"
+          if (x.tipo === "CUERPO") ms = ms.concat(R.marcasDeParrafo(x.txt, x.t));
+        }
 
         // ---- Reglas de Exactas
         if (opc.exactas && ["CUERPO", "LISTA", "ENCABEZADO", "TABLA", "CITA", "PIE"].indexOf(x.tipo) >= 0) {
@@ -337,6 +392,7 @@
       });
       if (tabla) cerrarTabla(null);
       cerrarEjemplo();
+      if (ladillo) cerrarLadillo();
 
       // Numeración de figuras, tablas y ejemplos
       if (opc.numeracion) {

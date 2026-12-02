@@ -1,4 +1,4 @@
-# Complemento Didacteca para Word · v1.7
+# Complemento Didacteca para Word · v1.8
 
 Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Reúne en un solo lugar lo que hacían las macros (`Didacteca_Macros.bas`) y la búsqueda de variantes, y funciona en Word para Windows, Mac y Word en la web.
 
@@ -33,6 +33,27 @@ Las reglas, los umbrales y los textos de los comentarios son los del módulo VBA
 - **Deshacer:** Ctrl+Z deshace por pasos, no toda la revisión de una vez. Con control de cambios activado, puedes rechazar las correcciones desde Revisar → Rechazar.
 - **Sangría:** el formato de plantilla ya no modifica la sangría; cada párrafo conserva la que tiene.
 - **Mayúsculas en DE y T1:** se convierten palabra por palabra para conservar cursivas y negritas internas.
+
+## Modo inglés (materias de Inglés)
+
+Casilla **Modo inglés** al inicio de la pestaña Revisar. Se marca sola si el nombre del archivo contiene «Inglés» o «English», y el panel recuerda tu elección. Con el modo activo **no se aplican las reglas del español** (lista de variantes, abreviaturas como «a. m.», punto fuera de las comillas, mayúsculas del español, etc.) y en su lugar se aplica *Inglés · Guía editorial*:
+
+**Correcciones automáticas**
+- Punto y coma dentro de las comillas de cierre (“…unavailable.”).
+- Apóstrofe recto ' (U+0027) en lugar de ’, ´ o ′ (don't, Peter's).
+- Pronombre I en mayúscula (i, i'm, i've…).
+- Extranjerismos sin diacríticos del idioma de origen y Mexico sin tilde (cafe, cliche, deja vu, doppelganger).
+- Signo de pesos pegado a la cifra ($500).
+
+**Comentarios**
+- **EN Números:** del uno al diez con letra; ordinales del primero al noveno con letra y, desde 10th, sin superíndice; coma para miles y punto para decimales.
+- **EN Puntuación:** rangos con *to* (5 to 10), guiones solo en palabras compuestas, coma de Oxford, comillas usadas para énfasis, coma tras palabra introductoria (Therefore,), y en listas: oraciones completas con punto y grupos nominales sin punto.
+- **EN Mayúsculas** (con subrayado rojo): días, meses, idiomas, nacionalidades, festividades, textos sagrados y acontecimientos históricos en minúscula; títulos que no siguen el uso de mayúsculas del inglés (The Art of Being a Shadow).
+- **EN Tipografía:** extranjerismos en cursivas; acentos del español en texto explicativo en inglés.
+- **EN Recursos:** diálogos (PERSONAJE: en altas y negritas, parlamento con mayúscula), «Example» en negritas sin cursivas y el ejemplo en cursivas, lecturas de sitios con suscripción.
+- **EN Extensión:** párrafos saturados, oraciones de más de 45 palabras y ladillos fuera de 400 a 450 caracteres (el texto entre una instrucción «DE: … LADILLO» o «SUBHEAD» y la siguiente instrucción DE:).
+
+La numeración de figuras, tablas y ejemplos también reconoce *Figure*, *Table* y *Example*. Siguen siendo revisión manual: claridad de las instrucciones, cursivas en títulos de obras y publicaciones, negritas en estructuras gramaticales, títulos de audios y transcripción de puzzles.
 
 ## Numeración de figuras, tablas y ejemplos
 
