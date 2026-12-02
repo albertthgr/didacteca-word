@@ -172,13 +172,10 @@
   /* ==========================================================================
    * PESTAÑA LISTA
    * ========================================================================== */
-  // La lista efectiva = lista del equipo (hoja de Google o lista.txt) + palabras agregadas en esta computadora
-  // que todavía no aparecen en la del equipo (pendientes de aprobación).
+  // La lista efectiva = lista del equipo (lista.txt) + palabras agregadas en esta computadora
+  // que todavía no aparecen en la del equipo.
   var K_LOCALES = "didacteca.lista.locales";
-  var K_CACHE_HOJA = "didacteca.lista.cacheHoja";
-  var K_NOMBRE = "didacteca.nombre";
   var origenEquipo = "";
-  function hojaURL() { return (window.DIDACTECA_CONFIG && window.DIDACTECA_CONFIG.hojaURL) || ""; }
 
   function claveVar(v) { return String(v).trim().replace(/^!/, "").toLowerCase(); }
 
@@ -186,28 +183,31 @@
     var eq = R.parseLista(textoEquipo || LISTA_RESPALDO).grupos;
     var enEquipo = {};
     eq.forEach(function (g) { g.origen = "equipo"; g.variantes.forEach(function (v) { enEquipo[claveVar(v)] = true; }); });
-    // Las locales que ya aprobó la coordinación se quitan solas de la lista local
+    // Las palabras locales que ya se subieron a lista.txt se quitan solas de la lista local
     var loc = R.parseLista(leerLS(K_LOCALES) || "").grupos;
     var vigentes = loc.filter(function (g) { return !g.variantes.every(function (v) { return enEquipo[claveVar(v)]; }); });
     if (vigentes.length !== loc.length) guardarLS(K_LOCALES, textoDeGrupos(vigentes));
-    vigentes.forEach(function (g) { g.origen = "local"; g.seccion = CAT_LOCAL; });
+    vigentes.forEach(function (g) { g.origen = "local"; if (!g.seccion) g.seccion = CAT_LOCAL; });
     grupos = eq.concat(vigentes);
     $("editor").value = leerLS(K_LOCALES) || "";
     var manuales = grupos.filter(function (g) { return g.manual; }).length;
-    var est = eq.length + " del equipo (" + origenEquipo + ")" + (vigentes.length ? " · " + vigentes.length + " agregada(s) aquí, en revisión" : "") +
+    var est = eq.length + " del equipo (" + origenEquipo + ")" + (vigentes.length ? " · " + vigentes.length + " agregada(s) en esta computadora" : "") +
       " · " + (grupos.length - manuales) + " con corrección automática.";
     $("estado-lista").innerHTML = est;
     pintarLista();
   }
 
   function textoDeGrupos(gs) {
-    return gs.map(function (g) {
-      return (g.manual ? "? " : "") + g.preferida + ": " + g.variantes.map(function (v) { return (g.soloMin[v] ? "!" : "") + v; }).join(", ");
-    }).join("\n") + (gs.length ? "\n" : "");
+    var sec = null, out = [];
+    gs.forEach(function (g) {
+      if (g.seccion && g.seccion !== sec) { sec = g.seccion; out.push("# " + sec); }
+      out.push((g.manual ? "? " : "") + g.preferida + ": " + g.variantes.map(function (v) { return (g.soloMin[v] ? "!" : "") + v; }).join(", "));
+    });
+    return out.join("\n") + (out.length ? "\n" : "");
   }
 
   var catFiltro = null, catNueva = null;
-  var CAT_LOCAL = "Agregadas en esta computadora (en revisión)";
+  var CAT_LOCAL = "Agregadas en esta computadora";
 
   function categorias() {
     var orden = [], n = {};
@@ -244,7 +244,7 @@
       if (g.seccion !== seccion) { seccion = g.seccion; html += '<div class="seccion-lista">' + esc(seccion || "Sin categoría") + "</div>"; }
       html += '<div class="grupo"><div class="txt"><strong>' + esc(g.preferida) + "</strong> ← " +
         esc(g.variantes.map(function (v) { return v + (g.soloMin[v] ? " (minúscula)" : ""); }).join(", ")) + "</div>" +
-        '<span class="etq">' + (g.origen === "local" ? "en revisión" : (g.manual ? "manual" : "automática")) + "</span>" +
+        '<span class="etq">' + (g.origen === "local" ? "solo aquí" : (g.manual ? "manual" : "automática")) + "</span>" +
         (g.origen === "local" ? '<button class="quitar" data-gi="' + gi + '" title="Quitar de esta computadora">×</button>' : "") + "</div>";
     });
     $("lista-grupos").innerHTML = html || '<p class="nota" style="margin:6px 0">No hay coincidencias.</p>';
@@ -258,21 +258,7 @@
     resultados = []; pintar();
   }
 
-  async function enviarAHoja(pref, vars, automatica) {
-    var url = hojaURL();
-    if (!url) return { ok: false, sinHoja: true };
-    try {
-      var r = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ preferida: pref, variantes: vars.join(", "), automatica: automatica ? "Sí" : "No", agrego: leerLS(K_NOMBRE) || "",
-          categoria: catNueva && catNueva !== "Otras" ? catNueva : "Agregadas en el panel" }) });
-      return await r.json();
-    } catch (e) { return { ok: false, red: true }; }
-  }
-
-  async function agregarPalabra() {
-    var nombre = $("nombre-editor").value.trim();
-    if (hojaURL() && !nombre) { aviso("msg-agregar", "Escribe tu nombre para que la coordinación sepa quién propone la palabra.", true); $("nombre-editor").focus(); return; }
-    guardarLS(K_NOMBRE, nombre);
+  function agregarPalabra() {
     var pref = $("nueva-pref").value.trim().replace(/[:,#?!]/g, "");
     var vars = $("nueva-var").value.split(",").map(function (v) { return v.trim().replace(/[:#?!]/g, ""); })
       .filter(function (v) { return v && v.toLowerCase() !== pref.toLowerCase(); });
@@ -281,19 +267,11 @@
       return grupos.some(function (g) { return g.variantes.some(function (x) { return claveVar(x) === claveVar(v); }); });
     });
     if (repetidas.length) { aviso("msg-agregar", "Ya está en la lista: " + esc(repetidas.join(", ")) + ".", true); return; }
-    var auto = $("nueva-auto").checked;
-    ocupado(true);
-    aviso("msg-agregar", "Enviando…");
-    var r = await enviarAHoja(pref, vars, auto);
-    ocupado(false);
-    if (!r.ok && r.error) { aviso("msg-agregar", esc(r.error), true); return; }
-    var linea = (auto ? "" : "? ") + pref + ": " + vars.join(", ");
-    guardarLocales((leerLS(K_LOCALES) || "").replace(/\s*$/, "\n") + linea + "\n");
+    var linea = ($("nueva-auto").checked ? "" : "? ") + pref + ": " + vars.join(", ");
+    var cat = catNueva && catNueva !== "Otras" ? catNueva : CAT_LOCAL;
+    guardarLocales((leerLS(K_LOCALES) || "").replace(/\s*$/, "\n") + "# " + cat + "\n" + linea + "\n");
     $("nueva-pref").value = ""; $("nueva-var").value = "";
-    var desc = "<strong>" + esc(pref) + "</strong> ← " + esc(vars.join(", "));
-    if (r.ok) aviso("msg-agregar", "Enviada a la coordinación: " + desc + ". Ya se aplica en tu computadora; para el resto del equipo, cuando se apruebe en la hoja.");
-    else if (r.sinHoja) aviso("msg-agregar", "Agregada en esta computadora: " + desc + ".");
-    else aviso("msg-agregar", "No se pudo enviar a la hoja (sin conexión). Se guardó solo en esta computadora: " + desc + ".", true);
+    aviso("msg-agregar", "Agregada en esta computadora: <strong>" + esc(pref) + "</strong> ← " + esc(vars.join(", ")) + ".");
     $("nueva-pref").focus();
   }
 
@@ -302,37 +280,10 @@
     var resto = R.parseLista(leerLS(K_LOCALES) || "").grupos.filter(function (x) {
       return !(x.preferida === g.preferida && x.variantes.join(",") === g.variantes.join(","));
     });
-    guardarLocales(textoDeGrupos(resto), "Se quitó «" + esc(g.preferida) + "» de esta computadora." +
-      (hojaURL() ? " Si ya se envió a la hoja, la coordinación puede marcarla como «Rechazada»." : ""));
-  }
-
-  // Convierte las filas aprobadas de la hoja al formato de lista
-  function textoDeHoja(filas) {
-    var out = [], sec = null;
-    filas.filter(function (f) { return String(f.estado).trim().toLowerCase() === "aprobada"; }).forEach(function (f) {
-      var cat = String(f.categoria || "Sin categoría").trim();
-      if (cat !== sec) { sec = cat; out.push("", "# " + cat); }
-      var auto = !/^no$/i.test(String(f.automatica).trim());
-      out.push((auto ? "" : "? ") + String(f.preferida).trim().replace(/:/g, "") + ": " + String(f.variantes).trim());
-    });
-    return out.join("\n") + "\n";
+    guardarLocales(textoDeGrupos(resto), "Se quitó «" + esc(g.preferida) + "» de esta computadora.");
   }
 
   async function cargarEquipo() {
-    var url = hojaURL();
-    if (url) {
-      try {
-        var r = await fetch(url + (url.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now());
-        var j = await r.json();
-        if (j && j.ok && j.filas) {
-          textoEquipo = textoDeHoja(j.filas); origenEquipo = "hoja de Google";
-          guardarLS(K_CACHE_HOJA, textoEquipo);
-          return textoEquipo;
-        }
-      } catch (e) { /* se usa la copia guardada o lista.txt */ }
-      var cache = leerLS(K_CACHE_HOJA);
-      if (cache) { textoEquipo = cache; origenEquipo = "copia guardada de la hoja"; return cache; }
-    }
     try {
       var rt = await fetch("lista.txt", { cache: "no-store" });
       if (!rt.ok) throw new Error(rt.status);
@@ -342,8 +293,6 @@
   }
 
   async function iniciarLista() {
-    $("nombre-editor").value = leerLS(K_NOMBRE) || "";
-    $("fila-nombre").classList.toggle("oculto", !hojaURL());
     var equipo = await cargarEquipo();
     // Versiones anteriores guardaban una lista personal completa: se conservan solo las palabras que no están en la del equipo
     var personal = leerLS(K_PERSONAL);

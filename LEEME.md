@@ -1,4 +1,4 @@
-# Complemento Didacteca para Word · v2.2
+# Complemento Didacteca para Word · v2.3
 
 Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Reúne en un solo lugar lo que hacían las macros (`Didacteca_Macros.bas`) y la búsqueda de variantes, y funciona en Word para Windows, Mac y Word en la web.
 
@@ -103,9 +103,7 @@ Siguen siendo revisión manual: si un procedimiento debe ir con o sin formato de
 | `taskpane.html`, `taskpane.js` | El panel. |
 | `reglas.js` | Reglas, umbrales y textos de los comentarios. |
 | `motor.js` | Las operaciones sobre el documento. |
-| `lista.txt` | Respaldo de la lista de variantes (si la hoja no responde). |
-| `config.js` | Dirección de la hoja de Google (`hojaURL`). |
-| `apps-script/Codigo.gs` | Script que se pega en la hoja para que el panel lea y escriba en ella. |
+| `lista.txt` | Lista de variantes del equipo. |
 | `apa.js` | Generador de referencias APA. |
 | `commands.html`, `assets/` | Archivos técnicos e íconos. |
 
@@ -145,22 +143,9 @@ El botón **Didacteca** aparece en la pestaña **Inicio**.
 4. **Formato** → *Aplicar formato de plantilla y colores* cuando el texto esté limpio.
 5. Antes de entregar: **Revisar** → *Quitar comentarios de Didacteca*.
 
-## 4. Lista de variantes compartida (hoja de Google)
+## 4. Editar la lista de variantes
 
-La lista del equipo vive en la hoja **«Didacteca · Lista de variantes»** de Google Drive. Columnas: forma correcta, variantes, corrección automática (Sí/No), categoría, quién la agregó, fecha y **estado** (Aprobada / Pendiente / Rechazada).
-
-- El panel usa solo las filas **Aprobada**.
-- Lo que alguien agrega en la pestaña Lista se envía a la hoja como **Pendiente** y se aplica de inmediato en su computadora. Cuando la coordinación cambia el estado a *Aprobada*, todo el equipo la recibe al abrir el panel (o con *Actualizar lista*), y la copia local se quita sola.
-- Si la hoja no responde, el panel usa la última copia que descargó y, si no hay ninguna, `lista.txt`.
-
-**Conectar la hoja (una sola vez):**
-1. Abre la hoja → **Extensiones → Apps Script**.
-2. Borra lo que haya y pega el contenido de `apps-script/Codigo.gs`. Guarda.
-3. **Implementar → Nueva implementación** → engrane → **Aplicación web**. *Ejecutar como:* **Yo**. *Quién tiene acceso:* **Cualquier usuario**. **Implementar** y autoriza con tu cuenta.
-4. Copia la **URL de la aplicación web** (termina en `/exec`) y pégala en `config.js` (`hojaURL`).
-
-
-En la pestaña **Lista**: escribe la forma correcta y su variante, elige si se corrige automáticamente y pulsa *Agregar a la lista*. Abajo puedes buscar en la lista y quitar palabras con ×. El editor de texto sigue disponible en «Editar como texto (avanzado)».
+En la pestaña **Lista**: escribe la forma correcta y su variante, elige si se corrige automáticamente y pulsa *Agregar a la lista*. Los chips de categoría filtran la lista; puedes buscar y quitar con × las palabras que agregaste. Tus palabras también se editan en «Mis palabras como texto (avanzado)».
 
 Formato del archivo `lista.txt`:
 
@@ -174,7 +159,7 @@ júnior: !junior       ← solo en minúscula (no toca «Junior»)
 
 - Singular y plural van en líneas separadas.
 - **Lista del equipo:** edita `lista.txt` en GitHub (lápiz → *Commit changes*). Todos la reciben al abrir el panel.
-- **Lista personal:** pestaña *Lista* → *Guardar lista*. Solo aplica en esa computadora; si la del equipo cambia, el panel avisa.
+- **Palabras propias:** lo que agregas en la pestaña *Lista* se guarda solo en esa computadora y se suma a la lista del equipo, que se sigue actualizando. Cuando una palabra tuya se sube a `lista.txt`, la copia local se quita sola.
 
 ## Pendiente de validar
 

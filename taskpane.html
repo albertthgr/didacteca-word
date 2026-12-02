@@ -215,10 +215,6 @@
 
       <div class="bloque">
         <h3>Agregar una palabra</h3>
-        <div id="fila-nombre" class="oculto">
-          <label class="campo" for="nombre-editor">Tu nombre</label>
-          <input type="text" id="nombre-editor" placeholder="Para la coordinación" style="margin-bottom:8px">
-        </div>
         <label class="campo" for="nueva-pref">Forma correcta</label>
         <input type="text" id="nueva-pref" placeholder="Ej. periodo">
         <label class="campo" for="nueva-var" style="margin-top:8px">Variante o variantes a revisar</label>
@@ -253,10 +249,9 @@
       </details>
 
       <p class="nota">
-        Esta lista alimenta la pestaña Variantes y las correcciones automáticas de la revisión. La lista del equipo
-        vive en la hoja de Google «Didacteca · Lista de variantes». Lo que agregues aquí se envía a esa hoja como
-        <strong>pendiente</strong> y se aplica de inmediato en tu computadora; el resto del equipo lo recibe cuando la
-        coordinación lo marca como <strong>Aprobada</strong>.
+        Esta lista alimenta la pestaña Variantes y las correcciones automáticas de la revisión.
+        Lo que agregues aquí se guarda solo en esta computadora y sigues recibiendo las actualizaciones de la lista del equipo.
+        Para que todo el equipo tenga una palabra, hay que agregarla a <code>lista.txt</code> en GitHub.
       </p>
     </section>
 
@@ -323,7 +318,6 @@
       document.getElementById("aviso-version").innerHTML = '<div class="aviso error">Esta versión de Word es demasiado antigua para el panel. Se necesita Microsoft 365 o Word 2021 o posterior.</div>';
     }
   </script>
-  <script src="config.js"></script>
   <script src="reglas.js"></script>
   <script src="apa.js"></script>
   <script src="motor.js"></script>
