@@ -102,6 +102,14 @@
     .ancho { width: 100%; margin-top: 6px; }
     ul.nota { padding-left: 16px; margin: 0 0 10px; }
     nav button { font-size: 12px; }
+    .grupo { display: flex; align-items: center; gap: 6px; padding: 5px 2px; border-bottom: 1px solid var(--fondo); font-size: 12px; }
+    .grupo .txt { flex: 1; color: var(--gris); word-break: break-word; }
+    .grupo .txt strong { color: var(--azul); }
+    .grupo .etq { font-size: 10px; padding: 0 5px; border-radius: 8px; background: var(--fondo); color: var(--gris); white-space: nowrap; }
+    .grupo .quitar { border: 0; background: none; color: var(--gris); cursor: pointer; font-size: 15px; padding: 0 4px; }
+    .grupo .quitar:hover { color: var(--alerta); }
+    .grupo .quitar.confirmar { color: #fff; background: var(--alerta); border-radius: 3px; font-size: 11px; }
+    .seccion-lista { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--gris); margin: 10px 0 2px; }
   </style>
 </head>
 <body>
@@ -170,18 +178,40 @@
     <!-- LISTA -->
     <section id="panel-lista" class="oculto">
       <div id="aviso-lista"></div>
-      <label class="campo" for="editor">Una línea por grupo: <code>preferida: variante, variante</code></label>
-      <textarea id="editor" spellcheck="false"></textarea>
-      <div id="estado-lista" class="resumen"></div>
-      <div class="fila">
-        <button class="btn" id="btn-guardar" style="font-weight:600">Guardar lista</button>
-        <button class="btn" id="btn-restaurar">Usar lista del equipo</button>
+
+      <div class="bloque">
+        <h3>Agregar una palabra</h3>
+        <label class="campo" for="nueva-pref">Forma correcta</label>
+        <input type="text" id="nueva-pref" placeholder="Ej. periodo">
+        <label class="campo" for="nueva-var" style="margin-top:8px">Variante o variantes a revisar</label>
+        <input type="text" id="nueva-var" placeholder="Ej. período (separa varias con comas)">
+        <label class="check" style="margin:10px 0"><input type="checkbox" id="nueva-auto" checked> Corregir automáticamente en la revisión</label>
+        <p class="nota" style="margin:-4px 0 10px">Si la desmarcas, la palabra solo aparece en la pestaña Variantes para que decidas caso por caso.</p>
+        <button class="btn primario" id="btn-agregar">Agregar a la lista</button>
+        <div id="msg-agregar"></div>
       </div>
+
+      <div class="bloque">
+        <h3>Palabras en la lista <span id="n-lista" style="font-weight:400;color:var(--gris)"></span></h3>
+        <input type="text" id="filtro-lista" placeholder="Buscar en la lista…">
+        <div id="lista-grupos" style="margin-top:8px;max-height:360px;overflow:auto"></div>
+      </div>
+
+      <div id="estado-lista" class="resumen"></div>
+      <button class="btn ancho" id="btn-restaurar">Usar lista del equipo</button>
+
+      <details class="bloque" style="margin-top:10px">
+        <summary style="cursor:pointer;font-weight:600">Editar como texto (avanzado)</summary>
+        <p class="nota" style="margin:6px 0">Una línea por grupo: <code>preferida: variante, variante</code>.
+          <code>?</code> al inicio = solo revisión manual; <code>!</code> antes de una variante = solo en minúscula.</p>
+        <textarea id="editor" spellcheck="false"></textarea>
+        <button class="btn ancho" id="btn-guardar" style="font-weight:600">Guardar texto</button>
+      </details>
+
       <p class="nota">
         Esta lista alimenta la pestaña Variantes y las correcciones automáticas de la revisión.
-        <code>?</code> al inicio de una línea la deja solo para revisión manual; <code>!</code> antes de una
-        variante la corrige solo en minúscula. Los cambios que guardes aquí se aplican solo en esta computadora.
-        Para todo el equipo, la coordinación edita <code>lista.txt</code> en el sitio del complemento.
+        Lo que agregues aquí se guarda solo en esta computadora. Para que todo el equipo tenga la misma lista,
+        hay que actualizar <code>lista.txt</code> en GitHub.
       </p>
     </section>
 

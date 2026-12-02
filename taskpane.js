@@ -191,6 +191,58 @@
     var est = grupos.length + " grupos (" + (grupos.length - manuales) + " con corrección automática, " + manuales + " solo manual).";
     if (r.errores.length) est += ' <span style="color:var(--alerta)">Líneas ignoradas por formato: ' + r.errores.join(", ") + ".</span>";
     $("estado-lista").innerHTML = est;
+    pintarLista();
+  }
+
+  function pintarLista() {
+    var filtro = R.normaliza($("filtro-lista").value || "");
+    var html = "", seccion = null, n = 0;
+    grupos.forEach(function (g, gi) {
+      var todo = [g.preferida].concat(g.variantes).join(" ");
+      if (filtro && R.normaliza(todo).indexOf(filtro) < 0) return;
+      n++;
+      if (g.seccion !== seccion) { seccion = g.seccion; html += '<div class="seccion-lista">' + esc(seccion || "Sin categoría") + "</div>"; }
+      html += '<div class="grupo"><div class="txt"><strong>' + esc(g.preferida) + "</strong> ← " +
+        esc(g.variantes.map(function (v) { return v + (g.soloMin[v] ? " (minúscula)" : ""); }).join(", ")) + "</div>" +
+        '<span class="etq">' + (g.manual ? "manual" : "automática") + "</span>" +
+        '<button class="quitar" data-gi="' + gi + '" title="Quitar de la lista">×</button></div>';
+    });
+    $("lista-grupos").innerHTML = html || '<p class="nota" style="margin:6px 0">No hay coincidencias.</p>';
+    $("n-lista").textContent = "(" + (filtro ? n + " de " : "") + grupos.length + ")";
+  }
+
+  function guardarTexto(txt, aviso_) {
+    aplicarLista(txt);
+    guardarLS(K_PERSONAL, txt);
+    if (textoEquipo) guardarLS(K_BASE, textoEquipo);
+    if (aviso_) aviso("aviso-lista", aviso_);
+    resultados = []; pintar();
+  }
+
+  function agregarPalabra() {
+    var pref = $("nueva-pref").value.trim().replace(/[:,#?!]/g, "");
+    var vars = $("nueva-var").value.split(",").map(function (v) { return v.trim().replace(/[:#?!]/g, ""); })
+      .filter(function (v) { return v && v.toLowerCase() !== pref.toLowerCase(); });
+    if (!pref || !vars.length) { aviso("msg-agregar", "Escribe la forma correcta y al menos una variante distinta.", true); return; }
+    var repetidas = vars.filter(function (v) {
+      return grupos.some(function (g) { return g.variantes.some(function (x) { return x.toLowerCase() === v.toLowerCase(); }); });
+    });
+    if (repetidas.length) { aviso("msg-agregar", "Ya está en la lista: " + esc(repetidas.join(", ")) + ".", true); return; }
+    var linea = ($("nueva-auto").checked ? "" : "? ") + pref + ": " + vars.join(", ");
+    var txt = $("editor").value.replace(/\s*$/, "");
+    if (txt.indexOf("# Agregadas en el panel") < 0) txt += "\n\n# Agregadas en el panel";
+    txt += "\n" + linea + "\n";
+    guardarTexto(txt);
+    $("nueva-pref").value = ""; $("nueva-var").value = "";
+    aviso("msg-agregar", "Agregada: <strong>" + esc(pref) + "</strong> ← " + esc(vars.join(", ")) + ".");
+    $("nueva-pref").focus();
+  }
+
+  function quitarGrupo(gi) {
+    var g = grupos[gi]; if (!g) return;
+    var lineas = $("editor").value.split(/\r?\n/);
+    lineas.splice(g.linea, 1);
+    guardarTexto(lineas.join("\n"), "Se quitó «" + esc(g.preferida) + "» de la lista.");
   }
 
   function cargarEquipo() {
@@ -215,14 +267,7 @@
     });
   }
 
-  function guardarLista() {
-    var txt = $("editor").value;
-    aplicarLista(txt);
-    guardarLS(K_PERSONAL, txt);
-    if (textoEquipo) guardarLS(K_BASE, textoEquipo);
-    aviso("aviso-lista", "Lista guardada.");
-    resultados = []; pintar();
-  }
+  function guardarLista() { guardarTexto($("editor").value, "Lista guardada."); }
 
   function restaurarLista() {
     cargarEquipo().then(function (equipo) {
@@ -499,6 +544,14 @@
     });
 
     $("btn-guardar").addEventListener("click", guardarLista);
+    $("btn-agregar").addEventListener("click", agregarPalabra);
+    $("nueva-var").addEventListener("keydown", function (e) { if (e.key === "Enter") agregarPalabra(); });
+    $("nueva-pref").addEventListener("keydown", function (e) { if (e.key === "Enter") $("nueva-var").focus(); });
+    $("filtro-lista").addEventListener("input", pintarLista);
+    $("lista-grupos").addEventListener("click", function (e) {
+      var b = e.target.closest("button.quitar"); if (!b) return;
+      conConfirmacion(b, "¿Quitar?", function () { quitarGrupo(+b.dataset.gi); });
+    });
     $("btn-restaurar").addEventListener("click", function () {
       conConfirmacion(this, "Se perderán tus cambios. Clic para confirmar", restaurarLista);
     });

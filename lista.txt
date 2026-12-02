@@ -9,6 +9,15 @@
 ? julio: joule
 ? julios: joules
 
+# Símbolos de unidades
+kg: !kgs, !Kg, !Kgs, !KG
+km: !kms, !Km, !Kms, !KM
+m: !mts
+g: !grs
+h: !hrs
+min: !mins
+s: !segs
+
 # Tilde diacrítica y monosílabos
 este: éste
 esta: ésta
@@ -24,11 +33,17 @@ aquellos: aquéllos
 aquellas: aquéllas
 solo: sólo
 guion: guión
+ion: ión
+prion: prión
+truhan: truhán
 ti: tí
 fue: fué
+fui: fuí
 dio: dió
 vio: vió
-fui: fuí
+vi: ví
+da: dá
+o: ó
 
 # Grafías preferidas
 video: vídeo
@@ -43,13 +58,26 @@ futbol: fútbol
 beisbol: béisbol
 basquetbol: básquetbol
 amoníaco: amoniaco
+ícono: icono
+íconos: iconos
+júnior: !junior
+
+# Grafías en -ósfera
 biósfera: biosfera
 antropósfera: antroposfera
 estratósfera: estratosfera
 hidrósfera: hidrosfera
-ícono: icono
-íconos: iconos
-júnior: !junior
+litósfera: litosfera
+tropósfera: troposfera
+mesósfera: mesosfera
+termósfera: termosfera
+exósfera: exosfera
+ionósfera: ionosfera
+fotósfera: fotosfera
+cromósfera: cromosfera
+magnetósfera: magnetosfera
+criósfera: criosfera
+ecósfera: ecosfera
 
 # Náhuatl con tilde
 Tenochtitlán: Tenochtitlan
@@ -58,3 +86,143 @@ Cuauhtémoc: Cuauhtemoc
 Cuitláhuac: Cuitlahuac
 Aztlán: Aztlan
 Quetzalcóatl: Quetzalcoatl
+
+# Tildes omitidas frecuentes
+también: tambien
+además: ademas
+información: informacion
+educación: educacion
+evaluación: evaluacion
+solución: solucion
+función: funcion
+ecuación: ecuacion
+población: poblacion
+relación: relacion
+comunicación: comunicacion
+investigación: investigacion
+organización: organizacion
+situación: situacion
+explicación: explicacion
+característica: caracteristica
+características: caracteristicas
+análisis: analisis
+hipótesis: hipotesis
+síntesis: sintesis
+énfasis: enfasis
+matemáticas: matematicas
+matemático: matematico
+matemática: matematica
+física: fisica
+químico: quimico
+química: quimica
+biología: biologia
+geografía: geografia
+tecnología: tecnologia
+metodología: metodologia
+página: pagina
+páginas: paginas
+teléfono: telefono
+ángulo: angulo
+ángulos: angulos
+triángulo: triangulo
+triángulos: triangulos
+razón: razon
+país: pais
+países: paises
+día: dia
+días: dias
+técnica: tecnica
+técnicas: tecnicas
+jóvenes: jovenes
+exámenes: examenes
+orígenes: origenes
+imágenes: imagenes
+volúmenes: volumenes
+resúmenes: resumenes
+regímenes: regimenes
+
+# Tildes de más
+examen: exámen
+origen: orígen
+imagen: imágen
+volumen: volúmen
+resumen: resúmen
+crimen: crímen
+joven: jóven
+caracteres: carácteres
+régimen: regimen
+
+# Errores ortográficos frecuentes
+prever: preveer
+previendo: preveyendo
+infligir: inflingir
+infligido: inflingido
+exorbitante: exhorbitante
+espontáneo: expontáneo
+espontánea: expontánea
+excusa: escusa
+dentífrico: dentrífico
+meteorología: metereología
+meteorológico: metereológico
+tórax: torax, toráx
+contrarreloj: contrareloj
+garaje: garage
+a través: atravez, através, atraves, a travez
+a pesar: apesar
+a veces: aveces
+o sea: osea
+por favor: porfavor
+tal vez: talvez
+sin embargo: sinembargo
+ni siquiera: nisiquiera
+asimismo: asímismo
+de repente: derrepente
+haber: haver
+hubo: huvo
+iba: !iva
+íbamos: ivamos
+
+# Prefijos unidos (sin guion ni espacio)
+expresidente: ex presidente, ex-presidente
+expresidenta: ex presidenta, ex-presidenta
+exalumno: ex alumno, ex-alumno
+exalumna: ex alumna, ex-alumna
+exalumnos: ex alumnos, ex-alumnos
+exesposo: ex esposo
+antiinflamatorio: anti inflamatorio, anti-inflamatorio
+preescolar: pre escolar, pre-escolar
+posguerra: pos guerra, post guerra, postguerra
+posgrado: post grado, postgrado
+subdesarrollo: sub desarrollo, sub-desarrollo
+autoestima: auto estima
+multicultural: multi cultural
+interdisciplinario: inter disciplinario
+microorganismo: micro organismo
+macroeconomía: macro economía
+semicírculo: semi círculo
+
+# Grafías que la RAE admite con o sin tilde (revisión manual)
+? policiaco: policíaco
+? maniaco: maníaco
+? zodiaco: zodíaco
+? austriaco: austríaco
+? paradisiaco: paradisíaco
+? olimpiada: olimpíada
+? alveolo: alvéolo
+? omóplato: omoplato
+? chofer: chófer
+? coctel: cóctel
+? psicología: sicología
+? psicólogo: sicólogo
+
+# Lenguaje incluyente (revisión manual, manual 11)
+? personas con discapacidad: personas discapacitadas, discapacitados, minusválidos
+? persona con discapacidad: persona discapacitada
+? personas adultas mayores: ancianos, viejitos
+? persona en situación de calle: indigente, vagabundo
+? personas privadas de la libertad: presos, reos
+? lenguas originarias: dialectos
+? pueblos indígenas: indios
+? personas afrodescendientes: personas de color
+? el alumnado: los alumnos
+? el profesorado: los profesores

@@ -42,7 +42,7 @@
     EXT: "EX Tablas",
     NUM: "Numeración"
   };
-  var CATEGORIAS = [C.PER, C.PUN, C.MAY, C.ACE, C.INC, C.RED, C.PAR, C.NUM];
+  var CATEGORIAS = [C.PER, C.PUN, C.MAY, C.ACE, C.INC, C.PAR, C.NUM];
   var CATEGORIAS_EX = [C.EXN, C.EXE, C.EXJ, C.EXT];
 
   /* ---------- Reglas para comentarios ---------- */
@@ -95,7 +95,7 @@
     "Guion entre espacios: si es un inciso o acotación, usa rayas; si une palabras, escribe el guion sin espacios.");
   regla(C.PUN, M_NORMAL, "(anti|pre|pro|post|pos|sub|super|ultra|semi|multi|inter|auto|micro|macro|mini|neo|pseudo|seudo|extra|contra|ex)-[a-záéíóúñ]{3,}",
     "El prefijo unido a una palabra común se escribe sin guion (antiinflamatorio, expresidente).", false);
-  regla(C.PUN, M_CRUDO, ":\\s[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+",
+  regla(C.MAY, M_CRUDO, ":\\s[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+",
     "Tras dos puntos va minúscula, salvo cita textual, nombre propio o saludo de carta.", false);
   regla(C.PUN, M_CRUDO, "[^\\d\\s]:\\s[^.:]*[^\\d\\s]:\\s", "No se deben acumular dos pares de dos puntos en una sola oración.");
   regla(C.PUN, M_CRUDO, "(\\.\\.\\.|" + ELIPSIS + ")[" + L + "¿¡]",
@@ -139,6 +139,26 @@
   regla(C.MAY, M_FINAL, "(^|[^" + L + "])((?:No|no|Num|num)\\.\\s?\\d+|N[°º]\\s?\\d+)",
     "La abreviatura de número es “núm.”.", false);
 
+  // Mayúsculas: casos adicionales (manuales 2 y 3; RAE, Ortografía 2010)
+  // palabra en minúscula antes del término; se excluye «Nombre de/del …» y «5 de …» (Cinco de Mayo, América del Sur)
+  var PREV = "(^|[^" + L + "])([a-záéíóúñ]+,? )(?<!(?:[A-ZÁÉÍÓÚÑ0-9][" + L + "0-9]* )(?:de|del|de la) )";
+  regla(C.MAY, M_FINAL, PREV + "(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo|Enero|Febrero|Marzo|Abril|Mayo|Junio|Julio|Agosto|Septiembre|Setiembre|Octubre|Noviembre|Diciembre)(?![" + L + "])",
+    "Los días de la semana y los meses se escriben con minúscula, salvo que formen parte de un nombre propio (avenida Cinco de Mayo, Revolución de Octubre).", false);
+  regla(C.MAY, M_FINAL, PREV + "(Primavera|Verano|Otoño|Invierno)(?![" + L + "])",
+    "Las estaciones del año se escriben con minúscula.", false);
+  regla(C.MAY, M_FINAL, PREV + "(Norte|Sur|Este|Oeste|Oriente|Poniente|Noreste|Noroeste|Sureste|Suroeste|Septentrión|Mediodía)(?![" + L + "])",
+    "Los puntos cardinales van con minúscula cuando indican dirección (al norte, el sureste del país). Llevan mayúscula solo si forman parte de un nombre propio (América del Sur, Polo Norte).", false);
+  regla(C.MAY, M_FINAL, PREV + "(Mexicanos?|Mexicanas?|Españoles|Española?s?|Ingleses|Inglesa?s?|Franceses|Francesa?s?|Alemanes|Alemana?s?|Italianos?|Italianas?|Europeos?|Europeas?|Americanos?|Americanas?|Latinoamericanos?|Latinoamericanas?|Africanos?|Africanas?|Asiáticos?|Asiáticas?|Indígenas?|Mexicas?|Aztecas?|Olmecas?|Toltecas?|Zapotecos?|Zapotecas?|Mixtecos?|Mixtecas?|Purépechas?|Tarascos?|Otomíes|Huastecos?|Totonacas?|Chichimecas?|Náhuatl|Inglés|Francés|Alemán|Portugués|Latín|Griego)(?![" + L + "])",
+    "Los gentilicios, los nombres de pueblos y los nombres de lenguas se escriben con minúscula (los mexicas, la cultura olmeca, el náhuatl). Excepción: nombre de asignatura (la materia de Español).", false);
+  regla(C.MAY, M_FINAL, PREV + "(Gerente|Juez|Jueza|Magistrado|Magistrada|Fiscal|Embajador|Embajadora|Canciller|Arzobispo|Sacerdote|Ingeniero|Ingeniera|Arquitecto|Arquitecta|Supervisor|Supervisora|Inspector|Inspectora|Tesorero|Tesorera|Regidor|Regidora|Síndico|Síndica|Comandante|Sargento|Almirante|Virrey|Virreina|Faraón|Zar|Sultán|Califa|Pontífice|Abad|Abadesa)(?![" + L + "])",
+    "Los cargos, títulos y profesiones se escriben con minúscula (el gobernador, la jueza, el virrey). Las abreviaturas sí llevan mayúscula (Ing., Arq.).", false);
+  regla(C.MAY, M_FINAL, "(^|[^" + L + "])(la |de la |de |en |el |del )(Informática|Estadística|Pedagogía|Medicina|Ingeniería|Arquitectura|Álgebra|Aritmética|Geometría|Trigonometría|Botánica|Zoología|Genética|Anatomía|Fisiología|Ciencias Naturales|Ciencias Sociales)(?![" + L + "])",
+    "Las disciplinas van con minúscula; solo llevan mayúscula como asignatura o estudio reglado (profesor de Matemáticas, licenciatura en Física).", false);
+  regla(C.MAY, M_FINAL, PREV + "(Simbolismo|Constructivismo|Minimalismo|Existencialismo|Racionalismo|Empirismo|Idealismo|Materialismo|Estructuralismo|Funcionalismo|Conductismo|Neoliberalismo|Liberalismo|Socialismo|Comunismo|Capitalismo|Feminismo|Nacionalismo|Colonialismo|Imperialismo)(?![" + L + "])",
+    "Las corrientes, doctrinas e ideologías se escriben con minúscula (el liberalismo, el conductismo, el capitalismo).", false);
+  regla(C.MAY, M_FINAL, PREV + "(Ley|Reglamento|Constitución|Tratado|Decreto|Acuerdo|Código)(?= (de|del|para|sobre)\\s[a-záéíóúñ])",
+    "Revisa: si es una mención genérica, va en minúscula (la ley de la oferta y la demanda); el nombre oficial de una ley o documento lleva mayúscula en las palabras significativas (Ley General de Educación).", false);
+
   // M5 Acentuación
   regla(C.ACE, M_NORMAL, "mas", "“Mas” sin tilde es conjunción adversativa (equivale a “pero”). Si indica cantidad, escribe “más”.");
   regla(C.ACE, M_NORMAL, "si mism[oa]s?", "Pronombre: “sí mismo” lleva tilde.");
@@ -176,11 +196,6 @@
       "viejill[oa]s?|prostitutas?|presos?|convict[oa]s?|gord[oa]s?|gordit[oa]s?";
   regla(C.INC, M_NORMAL, s,
     "Expresión estigmatizante: usa “trabajadoras y trabajadores del hogar”, “persona en situación de calle”, “personas adultas mayores”, “persona privada de la libertad”, “persona con sobrepeso u obesidad”.");
-
-  // M10 Redacción y estilo impersonal
-  regla(C.RED, M_NORMAL, "usted", "En recomendaciones e instrucciones usa la segunda persona del singular (tú), no “usted”.");
-  regla(C.RED, M_NORMAL, "podemos|debemos|observamos|analizamos|veremos|revisaremos|estudiaremos|hemos visto|conoceremos|aprenderemos|nos ayuda(n|ron)?",
-    "Estilo impersonal: prefiere construcciones con “se” (se observa), pasivas o nominalizaciones.");
 
   /* ---------- Correcciones automáticas fijas (M3) ---------- */
   // Las grafías del manual 5 viven en lista.txt (pestaña Lista) y se aplican desde ahí.
@@ -284,7 +299,7 @@
         if (r.modo === M_NORMAL) { off = m.index + m[1].length; len = m[0].length - m[1].length; }
         else if (r.modo === M_CRUDO) { off = m.index; len = m[0].length; }
         else { var ult = m[m.length - 1] || ""; len = ult.length; off = m.index + m[0].length - len; }
-        if (len > 0) out.push({ off: off, len: len, cat: r.cat, comentario: r.comentario });
+        if (len > 0) out.push({ off: off, len: len, cat: r.cat, comentario: r.comentario, mayus: r.cat === C.MAY });
       });
     });
     return out;
@@ -386,7 +401,7 @@
         if (sm) soloMin[v] = true;
       });
       if (!pref || !vars.length) { errores.push(i + 1); return; }
-      out.push({ preferida: pref, variantes: vars, soloMin: soloMin, manual: manual, seccion: seccion });
+      out.push({ preferida: pref, variantes: vars, soloMin: soloMin, manual: manual, seccion: seccion, linea: i });
     });
     return { grupos: out, errores: errores };
   }
@@ -588,11 +603,24 @@
     return { resumen: resumen, marcas: marcas };
   }
 
+  /* ---------- Punto final en viñetas ----------
+   * Devuelve true si el elemento de lista es una frase u oración sin punto final.
+   * No toca los que terminan en . : ; ? ! … ni los que solo contienen cifras o fórmulas. */
+  var RE_VINETA_MANUAL = /^[•◦▪●]\s+/;
+  function necesitaPunto(t) {
+    var c = t.replace(RE_VINETA_MANUAL, "").trim();
+    if (!c) return false;
+    if (/[.:;?!…]["”»’)\]]*$/.test(c)) return false;
+    if (/[,]$/.test(c)) return false;
+    if (!(new RegExp("[" + L + "]{3,}")).test(c)) return false;   // solo cifras o expresiones
+    return true;
+  }
+
   var API = {
     CONFIG: CONFIG, C: C, CATEGORIAS: CATEGORIAS, CATEGORIAS_EX: CATEGORIAS_EX, REGLAS: REGLAS, RE: RE,
     EX: EX, marcasExactas: marcasExactas, notasTituloEjemplo: notasTituloEjemplo, revisarPaso: revisarPaso,
     marcasEnunciado: marcasEnunciado, notasTituloTabla: notasTituloTabla, SEGEY: SEGEY, INDICADORES: INDICADORES,
-    marcaPrimeraPalabra: marcaPrimeraPalabra, revisarNumeracion: revisarNumeracion,
+    marcaPrimeraPalabra: marcaPrimeraPalabra, revisarNumeracion: revisarNumeracion, necesitaPunto: necesitaPunto, RE_VINETA_MANUAL: RE_VINETA_MANUAL,
     CORRECCIONES_PALABRAS: CORRECCIONES_PALABRAS, CORRECCIONES_SIGNOS: CORRECCIONES_SIGNOS,
     RE_ARCHIVO: RE_ARCHIVO, todas: todas,
     textoLimpio: textoLimpio, tipoParrafo: tipoParrafo, cmAPuntos: cmAPuntos,

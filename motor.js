@@ -9,6 +9,7 @@
   var R = global.DidactecaReglas;
   var LOTE = 120;
   var COLOR = { amarillo: "#FFFF00", morado: "#800080", verde: "#00FF00", turquesa: "#00FFFF" };
+  var SUBRAYADO = "#FF0000";
   var NO_REVISAR = ["VACIO", "FIGURA", "DE", "REFERENCIA", "FUENTE"];
 
   function soporta(set, ver) {
@@ -163,7 +164,22 @@
           });
           await ctx.sync();
         }
-        // 3. Signos de puntuación y espacios (M1/M4), uno por uno
+        // 3. Punto final en viñetas (M4)
+        avance("Revisando viñetas…");
+        var pars = doc.body.paragraphs;
+        pars.load("items/text,items/isListItem");
+        await ctx.sync();
+        var nv = 0;
+        pars.items.forEach(function (p) {
+          var t = R.textoLimpio(p.text);
+          var esVineta = p.isListItem || R.RE_VINETA_MANUAL.test(t);
+          if (!esVineta || /^DE\s*:/.test(t) || /\s$/.test(p.text.replace(/\r$/, ""))) return;
+          if (R.necesitaPunto(t)) { p.insertText(".", "End"); nv++; }
+        });
+        await ctx.sync();
+        sumar(inf, "M4 Punto final en viñetas", nv);
+
+        // 4. Signos de puntuación y espacios (M1/M4), uno por uno
         for (var k = 0; k < R.CORRECCIONES_SIGNOS.length; k++) {
           var c = R.CORRECCIONES_SIGNOS[k];
           avance("Corrigiendo: " + c.cat.replace(/^M\d\s/, "") + "…");
@@ -198,17 +214,26 @@
     return cs.items.filter(function (c) { return (c.content || "").indexOf(R.CONFIG.ETIQUETA) === 0; });
   }
 
+  // Borra los comentarios de Didacteca y quita el subrayado rojo que acompaña a los de mayúsculas.
+  async function borrarLista(ctx, lst) {
+    var pref = R.CONFIG.ETIQUETA + " · " + R.C.MAY;
+    lst.forEach(function (c) {
+      if ((c.content || "").indexOf(pref) === 0) { try { c.getRange().font.underline = "None"; } catch (e) {} }
+      c.delete();
+    });
+    await ctx.sync();
+  }
+
   async function borrarComentarios() {
     return Word.run(async function (ctx) {
       var lst = await contarDidacteca(ctx);
-      lst.forEach(function (c) { c.delete(); });
-      await ctx.sync();
+      await borrarLista(ctx, lst);
       return lst.length;
     });
   }
 
   function marca(x, m) {
-    return { x: x, off: m.off, len: m.len, cat: m.cat, texto: R.CONFIG.ETIQUETA + " · " + m.cat + "] " + m.comentario };
+    return { x: x, off: m.off, len: m.len, cat: m.cat, mayus: !!m.mayus, texto: R.CONFIG.ETIQUETA + " · " + m.cat + "] " + m.comentario };
   }
   function enPrimeraPalabra(x, cat, comentario) { return marca(x, R.marcaPrimeraPalabra(x.txt, cat, comentario)); }
 
@@ -216,8 +241,7 @@
     await Word.run(async function (ctx) {
       if (opc.borrarPrevios) {
         var previos = await contarDidacteca(ctx);
-        previos.forEach(function (c) { c.delete(); });
-        await ctx.sync();
+        await borrarLista(ctx, previos);
         if (previos.length) inf["(comentarios previos borrados)"] = previos.length;
       }
       avance("Leyendo el documento…");
@@ -356,7 +380,11 @@
 
       pend = pend.filter(function (it) { return opc.categorias.indexOf(it.cat) >= 0; });
       formato = formato.filter(function (it) { return opc.categorias.indexOf(it.cat) >= 0; });
-      await enLotes(ctx, pend, function (r, it) { r.insertComment(it.texto); }, inf, avance, "Comentando");
+      var colorSub = soporta("WordApiDesktop", "1.3");
+      await enLotes(ctx, pend, function (r, it) {
+        r.insertComment(it.texto);
+        if (it.mayus) { r.font.underline = "Wave"; if (colorSub) r.font.underlineColor = SUBRAYADO; }
+      }, inf, avance, "Comentando");
       if (formato.length) await segunFormato(ctx, formato, inf, avance);
     });
   }
