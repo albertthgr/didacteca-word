@@ -471,12 +471,117 @@
     });
   }
 
+
+  /* ==========================================================================
+   * PESTAÑA APA
+   * ========================================================================== */
+  var apa = { actual: null, omitidos: [], hechos: [], reemplazados: 0 };
+  var GENERADOR_APA = "https://www.mybib.com/es/herramientas/generador-citas-apa";
+
+  function abrirURL(url) {
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    try { if (Office.context.ui && Office.context.ui.openBrowserWindow) { Office.context.ui.openBrowserWindow(url); return; } } catch (e) {}
+    window.open(url, "_blank");
+  }
+
+  function copiarTexto(t) {
+    var ok = false, ta = document.createElement("textarea");
+    ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+    if (!ok && navigator.clipboard) { navigator.clipboard.writeText(t).catch(function () {}); ok = true; }
+    return ok;
+  }
+
+  // Deja solo texto y cursivas (y negritas) del contenido pegado
+  function limpiarReferencia(nodo) {
+    function rec(n) {
+      if (n.nodeType === 3) return esc(n.nodeValue.replace(/\s+/g, " "));
+      if (n.nodeType !== 1) return "";
+      var dentro = Array.prototype.map.call(n.childNodes, rec).join("");
+      var tag = n.nodeName.toLowerCase(), st = n.getAttribute("style") || "";
+      var cursiva = tag === "i" || tag === "em" || /font-style:\s*italic/i.test(st);
+      var negrita = tag === "b" || tag === "strong" || /font-weight:\s*(bold|[6-9]00)/i.test(st);
+      if (cursiva) dentro = "<i>" + dentro + "</i>";
+      if (negrita) dentro = "<b>" + dentro + "</b>";
+      if (/^(p|div|br|li)$/.test(tag)) dentro += " ";
+      return dentro;
+    }
+    var html = Array.prototype.map.call(nodo.childNodes, rec).join("").replace(/\s+/g, " ").trim();
+    return { html: html, texto: (nodo.innerText || nodo.textContent || "").replace(/\s+/g, " ").trim() };
+  }
+
+  function pintarAPA(res) {
+    apa.actual = res.actual;
+    var tipo = $("apa-verde").checked ? "resaltados en verde" : "en el documento";
+    var est = res.pendientes + " por revisar de " + res.total + " enlace(s) " + tipo + " · " + apa.reemplazados + " reemplazado(s) · " + apa.omitidos.length + " omitido(s)";
+    $("apa-estado").innerHTML = est;
+    $("apa-actual").classList.toggle("oculto", !res.actual);
+    if (!res.actual) {
+      aviso("apa-msg", res.total ? "No quedan enlaces por revisar (los omitidos se pueden retomar con «Volver a empezar»)." : "No se encontraron enlaces " + tipo + ".");
+      $("apa-siguiente").textContent = "Buscar enlaces";
+      return;
+    }
+    aviso("apa-msg", "");
+    $("apa-siguiente").textContent = "Siguiente enlace";
+    $("apa-url").textContent = res.actual.url;
+    $("apa-contexto").textContent = res.actual.contexto;
+    $("apa-ref").innerHTML = "";
+  }
+
+  async function apaSiguiente() {
+    ocupado(true);
+    try { pintarAPA(await M.siguienteEnlace($("apa-verde").checked, apa.omitidos.concat(apa.hechos))); }
+    catch (e) { console.error(e); aviso("apa-msg", "Ocurrió un error: " + textoError(e), true); }
+    finally { ocupado(false); }
+  }
+
+  async function apaReemplazar() {
+    if (!apa.actual) return;
+    var ref = limpiarReferencia($("apa-ref"));
+    if (!ref.texto) { aviso("apa-msg", "Pega la referencia en APA antes de reemplazar.", true); return; }
+    ocupado(true);
+    try {
+      await M.reemplazarEnlace(apa.actual, ref.html, ref.texto);
+      apa.reemplazados++;
+      // Los enlaces que trae la propia referencia ya no se vuelven a proponer
+      var pi = apa.actual.pi;
+      (ref.texto.match(/(https?:\/\/|www\.)[^\s<>"“”«»]+/g) || []).forEach(function (u) {
+        apa.hechos.push(pi + "|" + u.replace(/[.,;:)\]}»”’]+$/, ""));
+      });
+      pintarAPA(await M.siguienteEnlace($("apa-verde").checked, apa.omitidos.concat(apa.hechos)));
+      if (apa.actual) aviso("apa-msg", "Enlace reemplazado. Sigue el próximo.");
+    } catch (e) { console.error(e); aviso("apa-msg", "Ocurrió un error: " + textoError(e), true); }
+    finally { ocupado(false); }
+  }
+
+  function iniciarAPA() {
+    $("apa-siguiente").addEventListener("click", apaSiguiente);
+    $("apa-reemplazar").addEventListener("click", apaReemplazar);
+    $("apa-omitir").addEventListener("click", function () {
+      if (apa.actual) apa.omitidos.push(apa.actual.clave);
+      apaSiguiente();
+    });
+    $("apa-reiniciar").addEventListener("click", function () { apa.omitidos = []; apa.reemplazados = 0; apaSiguiente(); });
+    $("apa-copiar").addEventListener("click", function () {
+      if (apa.actual) aviso("apa-msg", copiarTexto(apa.actual.url) ? "Enlace copiado." : "No se pudo copiar; selecciónalo y usa Ctrl+C.", false);
+    });
+    $("apa-abrir").addEventListener("click", function () { if (apa.actual) abrirURL(apa.actual.url); });
+    $("apa-generador").addEventListener("click", function () {
+      if (apa.actual) copiarTexto(apa.actual.url);
+      abrirURL(GENERADOR_APA);
+      aviso("apa-msg", "Se copió el enlace: pégalo en el generador, copia la referencia y pégala abajo.");
+    });
+    $("apa-verde").addEventListener("change", function () { apa.omitidos = []; });
+  }
+
   /* ==========================================================================
    * INICIO
    * ========================================================================== */
   function cambiarPestana(cual) {
     Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) { b.classList.toggle("activo", b.dataset.tab === cual); });
-    ["revisar", "variantes", "lista", "formato"].forEach(function (t) { $("panel-" + t).classList.toggle("oculto", t !== cual); });
+    ["revisar", "variantes", "lista", "formato", "apa"].forEach(function (t) { $("panel-" + t).classList.toggle("oculto", t !== cual); });
   }
 
   function revisarVersion() {
@@ -494,6 +599,13 @@
     }
   }
 
+  function aplicarModoIngles() {
+    var on = $("op-ingles").checked;
+    document.body.classList.toggle("modo-ingles", on);
+    $("estado-ingles").textContent = on ? "Activado" : "Desactivado";
+    $("subtitulo").textContent = on ? "Coordinación de Edición · Modo inglés" : "Coordinación de Edición";
+  }
+
   function iniciarExactas() {
     var guardado = leerLS(K_EXACTAS), nombre = "";
     try { nombre = decodeURIComponent(((Office.context.document && Office.context.document.url) || "").split(/[\\/]/).pop()); } catch (e) {}
@@ -501,7 +613,8 @@
     $("op-exactas").addEventListener("change", function () { guardarLS(K_EXACTAS, this.checked ? "1" : "0"); });
     var gIng = leerLS(K_INGLES);
     $("op-ingles").checked = gIng !== null ? gIng === "1" : /ingl[eé]s|english/i.test(nombre);
-    $("op-ingles").addEventListener("change", function () { guardarLS(K_INGLES, this.checked ? "1" : "0"); });
+    aplicarModoIngles();
+    $("op-ingles").addEventListener("change", function () { guardarLS(K_INGLES, this.checked ? "1" : "0"); aplicarModoIngles(); });
   }
 
   function iniciar() {
@@ -549,6 +662,7 @@
     });
 
     revisarVersion();
+    iniciarAPA();
     iniciarExactas();
     iniciarLista();
   }

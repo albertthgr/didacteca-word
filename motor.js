@@ -607,10 +607,95 @@
     });
   }
 
+
+  /* ==========================================================================
+   * APA: reemplazar enlaces por referencias
+   * ========================================================================== */
+  var RE_URL = /(https?:\/\/|www\.)[^\s<>"“”«»]+/g;
+  function esVerde(c) {
+    if (!c) return false;
+    c = String(c).toUpperCase();
+    return c === "#00FF00" || c === "#008000" || c.indexOf("GREEN") >= 0;
+  }
+
+  // Devuelve todos los enlaces del documento, en orden: [{pi, off, len, url, contexto, clave}]
+  async function enlacesEn(ctx, soloVerde) {
+    var pars = ctx.document.body.paragraphs;
+    pars.load("items/text");
+    await ctx.sync();
+    var cand = [];
+    pars.items.forEach(function (p, pi) {
+      var txt = p.text, vistos = {};
+      R.todas(RE_URL, txt).forEach(function (m) {
+        var url = m[0].replace(/[.,;:)\]}»”’]+$/, "");
+        vistos[url] = (vistos[url] || 0) + 1;
+        var a = Math.max(0, m.index - 60), b = Math.min(txt.length, m.index + url.length + 60);
+        cand.push({ p: p, pi: pi, txt: txt, off: m.index, len: url.length, url: url,
+          contexto: (a > 0 ? "…" : "") + txt.slice(a, b) + (b < txt.length ? "…" : ""),
+          clave: pi + "|" + url + "|" + vistos[url] });
+      });
+    });
+    if (!soloVerde || !cand.length) return cand;
+    var verdes = [];
+    for (var i = 0; i < cand.length; i += LOTE) {
+      var grupo = cand.slice(i, i + LOTE), locs;
+      try { locs = grupo.map(function (c) { return prepararLoc(c.p, c.txt, c.off, c.len); }); await ctx.sync(); }
+      catch (e) { continue; }
+      var rs = grupo.map(function (c, j) { var r = resolverLoc(locs[j]); if (r) r.font.load("highlightColor"); return r; });
+      await ctx.sync();
+      grupo.forEach(function (c, j) { if (rs[j] && esVerde(rs[j].font.highlightColor)) verdes.push(c); });
+    }
+    return verdes;
+  }
+
+  async function ubicarEnlace(ctx, e) {
+    var pars = ctx.document.body.paragraphs;
+    pars.load("items/text");
+    await ctx.sync();
+    var p = pars.items[e.pi];
+    if (!p || p.text.substr(e.off, e.len) !== e.url) throw new Error("El enlace ya no está en esa posición. Pulsa «Siguiente enlace».");
+    var loc = prepararLoc(p, p.text, e.off, e.len);
+    await ctx.sync();
+    var r = resolverLoc(loc);
+    if (!r) throw new Error("No se pudo ubicar el enlace en el documento.");
+    return r;
+  }
+
+  // Lista los enlaces y selecciona el primero que no se haya omitido.
+  async function siguienteEnlace(soloVerde, omitidos) {
+    return Word.run(async function (ctx) {
+      var lst = await enlacesEn(ctx, soloVerde);
+      var pend = lst.filter(function (e) { return omitidos.indexOf(e.clave) < 0 && omitidos.indexOf(e.pi + "|" + e.url) < 0; });
+      var actual = pend[0] || null;
+      if (actual) { var r = await ubicarEnlace(ctx, actual); r.select(); await ctx.sync(); }
+      return { total: lst.length, pendientes: pend.length, actual: actual ? { pi: actual.pi, off: actual.off, len: actual.len, url: actual.url, contexto: actual.contexto, clave: actual.clave } : null };
+    });
+  }
+
+  // Reemplaza el enlace por la referencia (HTML con cursivas) y conserva fuente, tamaño y resaltado.
+  async function reemplazarEnlace(e, html, texto) {
+    await Word.run(async function (ctx) {
+      var r = await ubicarEnlace(ctx, e);
+      r.font.load("name,size,highlightColor,color");
+      await ctx.sync();
+      var f = { name: r.font.name, size: r.font.size, hl: r.font.highlightColor, color: r.font.color };
+      var nuevo;
+      try { nuevo = r.insertHtml(html, "Replace"); await ctx.sync(); }
+      catch (err) { nuevo = r.insertText(texto, "Replace"); await ctx.sync(); }
+      if (f.name) nuevo.font.name = f.name;
+      if (f.size) nuevo.font.size = f.size;
+      if (f.color) nuevo.font.color = f.color;
+      nuevo.font.highlightColor = f.hl || null;
+      nuevo.select("End");
+      await ctx.sync();
+    });
+  }
+
   global.DidactecaMotor = {
     soporta: soporta, corregir: corregir, comentar: comentar, borrarComentarios: borrarComentarios,
     contarComentarios: function () { return Word.run(async function (ctx) { return (await contarDidacteca(ctx)).length; }); },
     formato: formato, colores: colores, verificar: verificar, seleccion: seleccion, insertar: insertar,
+    siguienteEnlace: siguienteEnlace, reemplazarEnlace: reemplazarEnlace,
     clave: clave
   };
 })(typeof window !== "undefined" ? window : globalThis);

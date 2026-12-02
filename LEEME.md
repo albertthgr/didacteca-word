@@ -1,4 +1,4 @@
-# Complemento Didacteca para Word · v1.9
+# Complemento Didacteca para Word · v2.0
 
 Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Reúne en un solo lugar lo que hacían las macros (`Didacteca_Macros.bas`) y la búsqueda de variantes, y funciona en Word para Windows, Mac y Word en la web.
 
@@ -36,7 +36,7 @@ Las reglas, los umbrales y los textos de los comentarios son los del módulo VBA
 
 ## Modo inglés (materias de Inglés)
 
-Casilla **Modo inglés** al inicio de la pestaña Revisar. Se marca sola si el nombre del archivo contiene «Inglés» o «English», y el panel recuerda tu elección. Con el modo activo **no se aplican las reglas del español** (lista de variantes, abreviaturas como «a. m.», punto fuera de las comillas, mayúsculas del español, etc.) y en su lugar se aplica *Inglés · Guía editorial*:
+Interruptor **Modo inglés** al inicio de la pestaña Revisar; cuando está activo, el panel cambia a tonos azules. Se marca sola si el nombre del archivo contiene «Inglés» o «English», y el panel recuerda tu elección. Con el modo activo **no se aplican las reglas del español** (lista de variantes, abreviaturas como «a. m.», punto fuera de las comillas, mayúsculas del español, etc.) y en su lugar se aplica *Inglés · Guía editorial*:
 
 **Correcciones automáticas**
 - Punto y coma dentro de las comillas de cierre (“…unavailable.”).
@@ -54,6 +54,17 @@ Casilla **Modo inglés** al inicio de la pestaña Revisar. Se marca sola si el n
 - **EN Extensión:** párrafos saturados, oraciones de más de 45 palabras y ladillos fuera de 400 a 450 caracteres (el texto entre una instrucción «DE: … LADILLO» o «SUBHEAD» y la siguiente instrucción DE:).
 
 La numeración de figuras, tablas y ejemplos también reconoce *Figure*, *Table* y *Example*. Siguen siendo revisión manual: claridad de las instrucciones, cursivas en títulos de obras y publicaciones, negritas en estructuras gramaticales, títulos de audios y transcripción de puzzles.
+
+## Pestaña APA: enlaces → referencias
+
+Recorre los enlaces del documento (por defecto, solo los resaltados en verde) uno por uno:
+
+1. **Buscar enlaces** selecciona el primero en el documento y lo muestra en el panel.
+2. **Copiar enlace y abrir MyBib (APA)** copia la URL y abre el generador de MyBib; pega ahí la URL y copia la referencia que genera. También puedes solo copiar o abrir el enlace.
+3. Pega la referencia en el recuadro (se conservan las cursivas) y pulsa **Reemplazar**: el enlace se cambia por la referencia, con la misma fuente y el resaltado verde. Con control de cambios activado, el cambio queda marcado.
+4. **Omitir** deja el enlace como está y pasa al siguiente. **Volver a empezar** retoma los omitidos.
+
+Los enlaces que trae la propia referencia no se vuelven a proponer.
 
 ## Numeración de figuras, tablas y ejemplos
 
