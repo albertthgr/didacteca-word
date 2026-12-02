@@ -2,7 +2,7 @@
 <!--
   Complemento Didacteca para Word.
   ANTES DE INSTALAR: reemplaza todas las apariciones de
-  https://USUARIO.github.io/didacteca-word
+  https://albertthgr.github.io/didacteca-word
   por la dirección donde publicaste la carpeta (ver LEEME.md).
 -->
 <OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
@@ -11,14 +11,14 @@
            xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
            xsi:type="TaskPaneApp">
   <Id>578e98d9-5766-4d0d-9d89-b77574515ebf</Id>
-  <Version>1.1.0.0</Version>
+  <Version>1.2.0.0</Version>
   <ProviderName>Didacteca</ProviderName>
   <DefaultLocale>es-MX</DefaultLocale>
   <DisplayName DefaultValue="Didacteca"/>
   <Description DefaultValue="Revisión editorial de Didacteca: correcciones automáticas, comentarios con las reglas de los manuales, formato de plantilla y unificación de variantes."/>
-  <IconUrl DefaultValue="https://USUARIO.github.io/didacteca-word/assets/icon-32.png"/>
-  <HighResolutionIconUrl DefaultValue="https://USUARIO.github.io/didacteca-word/assets/icon-64.png"/>
-  <SupportUrl DefaultValue="https://USUARIO.github.io/didacteca-word/"/>
+  <IconUrl DefaultValue="https://albertthgr.github.io/didacteca-word/assets/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://albertthgr.github.io/didacteca-word/assets/icon-64.png"/>
+  <SupportUrl DefaultValue="https://albertthgr.github.io/didacteca-word/"/>
   <Hosts>
     <Host Name="Document"/>
   </Hosts>
@@ -28,7 +28,7 @@
     </Sets>
   </Requirements>
   <DefaultSettings>
-    <SourceLocation DefaultValue="https://USUARIO.github.io/didacteca-word/taskpane.html"/>
+    <SourceLocation DefaultValue="https://albertthgr.github.io/didacteca-word/taskpane.html"/>
   </DefaultSettings>
   <Permissions>ReadWriteDocument</Permissions>
 
@@ -75,14 +75,14 @@
     </Hosts>
     <Resources>
       <bt:Images>
-        <bt:Image id="Icon.16" DefaultValue="https://USUARIO.github.io/didacteca-word/assets/icon-16.png"/>
-        <bt:Image id="Icon.32" DefaultValue="https://USUARIO.github.io/didacteca-word/assets/icon-32.png"/>
-        <bt:Image id="Icon.80" DefaultValue="https://USUARIO.github.io/didacteca-word/assets/icon-80.png"/>
+        <bt:Image id="Icon.16" DefaultValue="https://albertthgr.github.io/didacteca-word/assets/icon-16.png"/>
+        <bt:Image id="Icon.32" DefaultValue="https://albertthgr.github.io/didacteca-word/assets/icon-32.png"/>
+        <bt:Image id="Icon.80" DefaultValue="https://albertthgr.github.io/didacteca-word/assets/icon-80.png"/>
       </bt:Images>
       <bt:Urls>
-        <bt:Url id="Commands.Url" DefaultValue="https://USUARIO.github.io/didacteca-word/commands.html"/>
-        <bt:Url id="Taskpane.Url" DefaultValue="https://USUARIO.github.io/didacteca-word/taskpane.html"/>
-        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://USUARIO.github.io/didacteca-word/"/>
+        <bt:Url id="Commands.Url" DefaultValue="https://albertthgr.github.io/didacteca-word/commands.html"/>
+        <bt:Url id="Taskpane.Url" DefaultValue="https://albertthgr.github.io/didacteca-word/taskpane.html"/>
+        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://albertthgr.github.io/didacteca-word/"/>
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="GetStarted.Title" DefaultValue="Didacteca está listo"/>
