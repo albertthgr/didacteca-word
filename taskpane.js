@@ -776,6 +776,11 @@
 
   function iniciarAPA() {
     $("btn-doc-refs").addEventListener("click", generarDocReferencias);
+    $("btn-info-cache").addEventListener("click", function () {
+      var abrir = $("info-cache").classList.contains("oculto");
+      $("info-cache").classList.toggle("oculto", !abrir);
+      this.setAttribute("aria-expanded", abrir ? "true" : "false");
+    });
     $("apa-siguiente").addEventListener("click", apaSiguiente);
     $("apa-reemplazar").addEventListener("click", apaReemplazar);
     $("apa-generar").addEventListener("click", apaGenerar);

@@ -261,7 +261,12 @@
     body.modo-ciencias #btn-revisar.procesando:disabled { background: var(--verde-boton); border-color: var(--verde-boton); }
     /* Aviso de caché al pie */
     .pie-cache { margin: 18px 12px 14px; padding: 9px 11px; border: 1px dashed var(--borde); border-radius: 8px; font-size: 11px; color: var(--gris); line-height: 1.45; }
-    .pie-cache summary { cursor: pointer; font-weight: 600; color: var(--azul); }
+    .pie-cache .pie-fila { display: flex; align-items: center; gap: 8px; }
+    .pie-cache .pie-fila span { flex: 1; }
+    .pie-cache .btn-info { flex: 0 0 auto; width: 26px; height: 26px; padding: 0; border: none; background: transparent; color: var(--azul); cursor: pointer; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+    .pie-cache .btn-info:hover, .pie-cache .btn-info[aria-expanded="true"] { background: var(--verde-claro); }
+    .pie-cache .btn-info .ic { width: 18px; height: 18px; }
+    #info-cache { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--borde); }
     .pie-cache code { display: block; margin: 5px 0; padding: 5px 7px; background: #fff; border: 1px solid var(--borde); border-radius: 5px; font-size: 11px; user-select: all; word-break: break-all; }
   </style>
 </head>
@@ -285,6 +290,7 @@
     <symbol id="i-anterior" viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></symbol>
     <symbol id="i-omitir" viewBox="0 0 16 16"><path d="M3 3l5 5-5 5"/><path d="M9 3l5 5-5 5"/></symbol>
     <symbol id="i-reemplazar" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8"/></symbol>
+    <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2V11.5M6.8 11.5h2.4M6.9 7.2H8"/><circle cx="8" cy="4.7" r=".6" fill="currentColor"/></symbol>
     <symbol id="i-cita" viewBox="0 0 16 16"><path d="M3 7.5h3.5V12H3zM3 7.5C3 5 4 3.8 6 3.5"/><path d="M9.5 7.5H13V12H9.5zM9.5 7.5c0-2.5 1-3.7 3-4"/></symbol>
   </svg>
   <header>
@@ -583,12 +589,19 @@
 
     </section>
   </main>
-  <details class="pie-cache">
-    <summary>¿No ves los últimos cambios del panel?</summary>
-    Cierra Word por completo y borra el contenido de esta carpeta (no la carpeta), luego vuelve a abrirlo:
-    <code>%LOCALAPPDATA%\Microsoft\Office\16.0\Wef</code>
-    En Windows: tecla Windows + R, pega la ruta y Enter. En Mac: <code>~/Library/Containers/com.microsoft.Word/Data/Library/Caches</code> En Word en la web: borra la caché del navegador.
-  </details>
+  <div class="pie-cache">
+    <div class="pie-fila">
+      <span>Actualiza el panel de vez en cuando para tener la última versión.</span>
+      <button type="button" class="btn-info" id="btn-info-cache" aria-expanded="false" aria-controls="info-cache" title="Cómo actualizar el panel"><svg class="ic"><use href="#i-info"/></svg></button>
+    </div>
+    <div id="info-cache" class="oculto">
+      Cierra Word por completo, borra el contenido de esta carpeta (no la carpeta) y vuelve a abrirlo:
+      <code>%LOCALAPPDATA%\Microsoft\Office\16.0\Wef</code>
+      En Windows: tecla Windows + R, pega la ruta y Enter. En Mac:
+      <code>~/Library/Containers/com.microsoft.Word/Data/Library/Caches</code>
+      En Word en la web: borra la caché del navegador.
+    </div>
+  </div>
 
   <script>
     // Comprobación de navegador: el panel necesita un Word reciente.
