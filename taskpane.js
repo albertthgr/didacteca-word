@@ -729,7 +729,48 @@
     finally { ocupado(false); }
   }
 
+  /* Documento de referencias (v3.1) */
+  function nombreDocumento() {
+    var n = "";
+    try { n = decodeURIComponent(((Office.context.document && Office.context.document.url) || "").split(/[\\/]/).pop()); } catch (e) {}
+    return n;
+  }
+  async function generarDocReferencias() {
+    ocupado(true);
+    var res = $("doc-refs-res");
+    res.innerHTML = '<p class="nota">Juntando las referencias…</p>';
+    try {
+      var archivo = nombreDocumento();
+      var d = await M.datosReferencias(archivo);
+      if (!d.total) { res.innerHTML = '<p class="nota" style="margin:6px 0 0"><span class="mal">No se encontraron referencias.</span> Se buscan en la sección de referencias y en las líneas «Fuente:» con autor y año o con enlace.</p>'; return; }
+      var agr = $("ref-agrupacion").value.trim() || d.agrupacion.texto;
+      var D = window.DidactecaReferencias;
+      var bytes = D.crearDocx({ titulo: "Referencias", agrupacion: agr, apartados: d.apartados });
+      var b64 = D.base64(bytes);
+      var nombre = (archivo.replace(/\.docx?$/i, "") || "Documento") + "_Referencias.docx";
+      var h = "<table>";
+      d.apartados.forEach(function (a) { h += "<tr><td>" + esc(a.titulo.charAt(0) + a.titulo.slice(1).toLowerCase()) + '</td><td class="n">' + a.entradas.length + "</td></tr>"; });
+      h += "</table>";
+      h += '<p class="nota" style="margin:6px 0 0">Agrupación: <strong>' + esc(agr) + "</strong>" + (d.agrupacion.origen === "archivo" && !$("ref-agrupacion").value.trim() ? " (tomada del nombre del archivo)" : "") + ".";
+      if (d.omitidas.elaboracion) h += " Se omitieron " + d.omitidas.elaboracion + " «Elaboración propia».";
+      if (d.omitidas.sinDatos) h += " Se omitieron " + d.omitidas.sinDatos + " fuente(s) sin año ni enlace.";
+      h += " Revisa la clasificación: el panel la deduce (si lleva volumen o DOI, hemerográfica; si lleva URL, digital; si no, bibliográfica).</p>";
+      var url = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }));
+      h += '<p class="nota" style="margin:6px 0 0"><a href="' + url + '" download="' + esc(nombre) + '">Descargar ' + esc(nombre) + "</a></p>";
+      var abierto = false;
+      if (Office.context.requirements.isSetSupported("WordApi", "1.3")) {
+        try { await Word.run(async function (ctx) { ctx.application.createDocument(b64).open(); await ctx.sync(); }); abierto = true; } catch (e) { console.error(e); }
+      }
+      res.innerHTML = (abierto ? '<p class="nota" style="margin:6px 0"><span class="ok">Se abrió el documento de referencias en una ventana nueva.</span> Guárdalo como «' + esc(nombre) + "».</p>" :
+        '<p class="nota" style="margin:6px 0">Esta versión de Word no deja abrir un documento nuevo desde el panel: descárgalo con el enlace.</p>') + h;
+    } catch (e) {
+      console.error(e);
+      res.innerHTML = '<div class="aviso error">No se pudo generar el documento: ' + textoError(e) + "</div>";
+    } finally { ocupado(false); }
+  }
+
   function iniciarAPA() {
+    $("btn-doc-refs").addEventListener("click", generarDocReferencias);
     $("apa-siguiente").addEventListener("click", apaSiguiente);
     $("apa-reemplazar").addEventListener("click", apaReemplazar);
     $("apa-generar").addEventListener("click", apaGenerar);

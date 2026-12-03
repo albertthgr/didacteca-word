@@ -1126,8 +1126,112 @@
     return [[antes ? antes.index : ini, txt.length]];
   }
 
+  /* ==========================================================================
+   * DOCUMENTO DE REFERENCIAS (v3.1)
+   * Plantilla del equipo: Referencias › Propósito Formativo N › BIBLIOGRÁFICAS,
+   * DIGITALES, HEMEROGRÁFICAS, FIGURAS, TABLAS. Alfabético en las tres primeras;
+   * figuras y tablas con su número («1.8. ») en orden numérico.
+   * ========================================================================== */
+  var APARTADOS = [["BIB", "BIBLIOGRÁFICAS"], ["DIG", "DIGITALES"], ["HEM", "HEMEROGRÁFICAS"], ["FIG", "FIGURAS"], ["TAB", "TABLAS"]];
+  var RE_AGRUPACION = /^\W*(pr[oó]p[oó]sitos?\s+formativos?|progresi[oó]n(?:\s+de\s+aprendizaje)?|unidad|subm[oó]dulo)\s+(\d+|[IVXL]+)\b/i;
+
+  function nombreAgrupacion(tipo, n) {
+    var k = normaliza(tipo).replace(/\s+de\s+aprendizaje$/, "");
+    var nom = /^proposito/.test(k) ? "Propósito Formativo" : /^progresion/.test(k) ? "Progresión" : /^unidad/.test(k) ? "Unidad" : "Submódulo";
+    return nom + " " + n;
+  }
+  // Primer título de la primera página («PROPÓSITO FORMATIVO 1»); si no, el nombre del archivo
+  function identificarAgrupacion(pars, nombreArchivo) {
+    var vistos = 0;
+    for (var i = 0; i < pars.length && vistos < 15; i++) {
+      var t = pars[i].t || "";
+      if (!t) continue;
+      vistos++;
+      var m = RE_AGRUPACION.exec(t);
+      if (m && t.length < 80) return { texto: nombreAgrupacion(m[1], m[2]), n: m[2], origen: "documento" };
+    }
+    var a = String(nombreArchivo || "");
+    var f = /(Progresi[oó]n|Prop[oó]sito|Unidad|Subm[oó]dulo)[\s_-]*(\d+)/i.exec(a) || (/(?:^|[_\s-])PF[\s_-]*(\d+)(?=[_\s.-]|$)/i.exec(a) ? ["", "Propósito", /(?:^|[_\s-])PF[\s_-]*(\d+)/i.exec(a)[1]] : null);
+    if (f) return { texto: nombreAgrupacion(f[1], f[2]), n: f[2], origen: "archivo" };
+    return { texto: "Propósito Formativo [N]", n: null, origen: "" };
+  }
+
+  // Apartado de una referencia de la sección de referencias (94 % de acierto con la base del equipo)
+  function clasificarReferencia(t) {
+    if (/,\s*\d+\s*\(\d+[^)]*\)|\bvol\.|\bnúm\.|\bRevista\b|\bJournal\b|\bGaceta\b|\bperiódico\b|\bnewspaper\b|\bMagazine\b/i.test(t)) return "HEM";
+    if (/https?:\/\/|www\./i.test(t) && !/https?:\/\/(dx\.)?doi\.org/i.test(t)) return "DIG";
+    if (/doi\.org/i.test(t)) return "HEM";
+    return "BIB";
+  }
+
+  function claveOrden(t) { return normaliza(String(t).replace(/^[\s\d.]+/, "")).replace(/[^a-z0-9 ]+/g, ""); }
+
+  /* pars: [{t, txt, tipo, enTabla}] → { agrupacion, entradas: [{i, apartado, quitar, numero}], omitidas }
+   *  - i: párrafo de origen; quitar: caracteres del inicio que no van («Fuente: »);
+   *  - numero: «1.8» en figuras y tablas. */
+  function recolectarReferencias(pars, nombreArchivo) {
+    var ag = identificarAgrupacion(pars, nombreArchivo);
+    var n = ag.n || "1", cont = { FIG: 0, TAB: 0 }, ultimo = null, imagenUsada = -1, entradas = [], omitidas = { elaboracion: 0, sinDatos: 0 }, vistas = {};
+    pars.forEach(function (p, i) {
+      var t = p.t || "";
+      if (!t) return;
+      var cap = RE_NUM_CAP.exec(t);
+      if (cap && t.length < 300 && !RE_NUM_PROSA.test(t)) {
+        var k = cap[1].toLowerCase(); k = NUM_EN[k] || k;
+        if (k === "figura" || k === "tabla") ultimo = { ap: k === "tabla" ? "TAB" : "FIG", num: cap[3] !== undefined ? cap[2] + "." + cap[3] : null, i: i };
+        return;
+      }
+      if (p.tipo === "REFERENCIA") {
+        if (vistas[claveOrden(t)]) return;
+        vistas[claveOrden(t)] = true;
+        entradas.push({ i: i, apartado: clasificarReferencia(t), quitar: 0 });
+        return;
+      }
+      var mf = /^\s*Fuentes?\s*[:.]\s*/i.exec(p.txt || "");
+      var esFuente = p.tipo === "FUENTE" || mf;
+      var esFicha = p.tipo === "FICHA";
+      if (!esFuente && !esFicha) return;
+      var cuerpo = mf ? (p.txt || "").slice(mf[0].length) : (p.txt || "");
+      // Figura: hay una imagen en los 6 párrafos anteriores, un pie «Figura» cerca o la referencia es de una imagen.
+      // Tabla: pie «Tabla» cerca. Si no, es la fuente de un texto y va con las demás referencias.
+      var cerca = ultimo && i - ultimo.i <= 12;
+      var hayImagen = false;
+      for (var j = Math.max(imagenUsada + 1, i - 6); j < i; j++) if (pars[j].tipo === "FIGURA") hayImagen = true;   // cada imagen, una sola fuente
+      var ap = cerca ? ultimo.ap : (hayImagen || /\[(imagen|fotograf[ií]a|ilustraci[oó]n|infograf[ií]a|mapa|pintura|esquema|diagrama|gr[aá]fica)\]/i.test(cuerpo) ? "FIG" : null);
+      var numero = null;
+      if (ap) { cont[ap]++; numero = cerca && ultimo.num ? ultimo.num : n + "." + cont[ap]; if (hayImagen) imagenUsada = i - 1; }
+      ultimo = null;
+      if (/^\s*elaboraci[oó]n propia/i.test(cuerpo)) { omitidas.elaboracion++; return; }
+      if (!/\(\s*(\d{4}|s\.\s?f\.|n\.\s?d\.)/.test(cuerpo) && !/https?:\/\//.test(cuerpo)) { omitidas.sinDatos++; return; }
+      if (!ap) {
+        if (vistas[claveOrden(cuerpo)]) return;
+        vistas[claveOrden(cuerpo)] = true;
+        ap = clasificarReferencia(cuerpo);
+      }
+      entradas.push({ i: i, apartado: ap, quitar: mf ? mf[0].length : 0, numero: numero });
+    });
+    return { agrupacion: ag, entradas: entradas, omitidas: omitidas };
+  }
+
+  // entradas con texto → apartados ordenados según la plantilla
+  function ordenarApartados(entradas) {
+    var out = [];
+    APARTADOS.forEach(function (a) {
+      var l = entradas.filter(function (e) { return e.apartado === a[0]; });
+      if (!l.length) return;
+      if (a[0] === "FIG" || a[0] === "TAB") l.sort(function (x, y) {
+        var px = String(x.numero || "0.0").split(".").map(Number), py = String(y.numero || "0.0").split(".").map(Number);
+        return px[0] - py[0] || (px[1] || 0) - (py[1] || 0);
+      });
+      else l.sort(function (x, y) { return claveOrden(x.texto).localeCompare(claveOrden(y.texto), "es"); });
+      out.push({ clave: a[0], titulo: a[1], entradas: l });
+    });
+    return out;
+  }
+
   var API = {
-    revisarListaRefs: revisarListaRefs, zonasDE: zonasDE,
+    revisarListaRefs: revisarListaRefs, zonasDE: zonasDE, identificarAgrupacion: identificarAgrupacion, clasificarReferencia: clasificarReferencia,
+    recolectarReferencias: recolectarReferencias, ordenarApartados: ordenarApartados, APARTADOS: APARTADOS,
     CONFIG: CONFIG, C: C, CATEGORIAS: CATEGORIAS, CATEGORIAS_EX: CATEGORIAS_EX, REGLAS: REGLAS, RE: RE,
     EX: EX, marcasExactas: marcasExactas, notasTituloEjemplo: notasTituloEjemplo, revisarPaso: revisarPaso,
     marcasEnunciado: marcasEnunciado, notasTituloTabla: notasTituloTabla, SEGEY: SEGEY, INDICADORES: INDICADORES,

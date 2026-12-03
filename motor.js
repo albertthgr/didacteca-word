@@ -889,7 +889,29 @@
     });
   }
 
+  // Documento de referencias (v3.1): junta las referencias del manuscrito con su formato (cursivas)
+  async function datosReferencias(nombreArchivo) {
+    return Word.run(async function (ctx) {
+      var ps = await cargarParrafos(ctx);
+      var r = R.recolectarReferencias(ps, nombreArchivo);
+      var D = global.DidactecaReferencias;
+      var htmls = r.entradas.map(function (e) { return ps[e.i].p.getHtml(); });
+      var conHtml = true;
+      try { await ctx.sync(); } catch (e) { conHtml = false; }
+      r.entradas.forEach(function (e, k) {
+        var tr = conHtml ? D.tramosDeHtml(htmls[k].value) : [];
+        if (!tr.length) tr = [{ t: ps[e.i].txt, i: false }];
+        if (e.quitar) tr = D.recortarInicio(tr, /^\s*Fuentes?\s*[:.]\s*/i);
+        if (e.numero) tr = D.recortarInicio(tr, /^\s*(Figura|Tabla)?\s*\d+\.\d+\.?\s+/i);
+        e.tramos = tr;
+        e.texto = tr.map(function (x) { return x.t; }).join("");
+      });
+      return { agrupacion: r.agrupacion, apartados: R.ordenarApartados(r.entradas), omitidas: r.omitidas, total: r.entradas.length };
+    });
+  }
+
   global.DidactecaMotor = {
+    datosReferencias: datosReferencias,
     soporta: soporta, corregir: corregir, comentar: comentar, borrarComentarios: borrarComentarios,
     contarComentarios: function () { return Word.run(async function (ctx) { return (await contarDidacteca(ctx)).length; }); },
     formato: formato, colores: colores, verificar: verificar, seleccion: seleccion, insertar: insertar,

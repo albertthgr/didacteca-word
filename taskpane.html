@@ -526,6 +526,15 @@
       <div id="apa-msg"></div>
       <button class="btn chico ancho" id="apa-reiniciar">Volver a empezar (incluye los omitidos)</button>
 
+      <div class="bloque" style="margin-top:12px">
+        <h3>Documento de referencias</h3>
+        <p class="nota" style="margin:0 0 8px">Junta las referencias del manuscrito (sección de referencias y líneas «Fuente:») y abre un documento nuevo con la plantilla del equipo: Bibliográficas, Digitales, Hemerográficas, Figuras y Tablas.</p>
+        <label class="campo" for="ref-agrupacion">Propósito o progresión (vacío = se toma de la primera página)</label>
+        <input type="text" id="ref-agrupacion" placeholder="Propósito Formativo 1" style="width:100%;box-sizing:border-box;margin-bottom:8px">
+        <button class="btn ancho" id="btn-doc-refs"><svg class="ic"><use href="#i-lista"/></svg><span>Generar documento de referencias</span></button>
+        <div id="doc-refs-res"></div>
+      </div>
+
     </section>
   </main>
 
@@ -538,6 +547,7 @@
   <script src="reglas.js"></script>
   <script src="ortografia.js"></script>
   <script src="apa.js"></script>
+  <script src="referencias.js"></script>
   <script src="motor.js"></script>
   <script src="taskpane.js"></script>
 </body>

@@ -100,6 +100,18 @@ Si la página no da autor o fecha, el panel lo avisa; si no se pudo leer, deja u
 
 **Completar datos (v3.1):** en páginas web e imágenes, debajo de la referencia aparece el desplegable «Completar datos» con Autor, Fecha, Título, Descripción y Sitio, ya llenos con lo que dio la página. Se abre solo cuando falta algo (los campos vacíos se marcan en amarillo) y la referencia se vuelve a armar mientras escribes, con el estilo de la casa. Si la fecha queda vacía se escribe (s.f.); si una imagen no tiene autor, va el sitio. Artículos de revista, libros y notas de periódico no lo muestran, para no perder su formato. Escribir en el formulario reemplaza lo que se haya editado a mano en el recuadro.
 
+
+## Documento de referencias (v3.1)
+
+Botón **«Generar documento de referencias»** en la pestaña **APA**. Junta las referencias del manuscrito y abre un documento nuevo con la plantilla del equipo (si la versión de Word no lo permite, ofrece descargarlo como `Nombre_Referencias.docx`):
+
+- **Plantilla:** carta, márgenes de 3 cm, Segoe UI 12, interlineado sencillo y 8 pt después. «Referencias» (16 pt, negritas) › «Propósito Formativo N» o «Progresión N» (14 pt, negritas) › BIBLIOGRÁFICAS, DIGITALES, HEMEROGRÁFICAS, FIGURAS, TABLAS (12 pt, negritas; solo los que tienen entradas). Entradas con sangría francesa de 1.27 cm, alineadas a la izquierda, con sus cursivas.
+- **Propósito o progresión:** el primer título de la primera página («PROPÓSITO FORMATIVO 1», «Progresión 3», aun con erratas); si no está, el nombre del archivo (Propósito1, PF1). Se puede escribir a mano en el panel.
+- **Qué entra:** la sección de referencias y las líneas «Fuente:» con autor y año o con enlace. «Elaboración propia» no entra.
+- **Figuras y tablas:** una «Fuente:» va a Figuras si hay una imagen justo antes (cada imagen cuenta una vez), un pie «Figura» cerca o si la referencia es de una imagen ([Imagen], [Fotografía]…); va a Tablas si hay un pie «Tabla» cerca. Llevan el número del pie o, si no hay, el de su orden («5.1.», «5.2.»…), en orden numérico.
+- **Las demás:** volumen y número o DOI → Hemerográficas; URL → Digitales; sin URL → Bibliográficas (94 % de acierto con las listas del equipo). Orden alfabético y sin repetidas.
+- El documento se arma tal como están las referencias en el manuscrito: conviene pasar antes la pestaña APA para que estén completas.
+
 ## Numeración de figuras, tablas y ejemplos
 
 Casilla **Revisar numeración de figuras, tablas y ejemplos**, debajo de «Comentarios para revisión». Revisa los pies y títulos que empiezan con «Figura», «Tabla» o «Ejemplo» y deja comentarios «Numeración» cuando:
@@ -139,6 +151,7 @@ Siguen siendo revisión manual: si un procedimiento debe ir con o sin formato de
 | `motor.js` | Las operaciones sobre el documento. |
 | `lista.txt` | Lista de variantes del equipo. |
 | `apa.js` | Generador de referencias APA. |
+| `referencias.js` | Documento de referencias: lee las cursivas del HTML de Word y arma el .docx con la plantilla (sin bibliotecas). |
 | `ortografia.js`, `diccionarios/` | Revisor ortográfico y diccionarios (español de México e inglés). |
 | `aceptadas.txt` | Palabras que el revisor ortográfico acepta para todo el equipo. |
 | `commands.html`, `assets/` | Archivos técnicos e íconos. |
