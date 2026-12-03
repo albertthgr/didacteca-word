@@ -103,6 +103,7 @@ Si la página no da autor o fecha, el panel lo avisa; si no se pudo leer, deja u
 - **URL limpia:** se quitan los parámetros de rastreo (trackingId, fromView, utm…, uselang) y los enlaces de Commons quedan en la forma /wiki/File:….
 - **Sitios conocidos:** el dominio se traduce al nombre correcto (Shutterstock, Wikimedia Commons, Freepik, Magnific, Pexels, PxHere, Pixabay, Unsplash, Pixnio, DeviantArt, Flickr, Rawpixel, Adobe Stock, iStock, Vecteezy, World History Encyclopedia, Khan Academy, Gobierno de México, RAE, INEGI, UNAM, YouTube).
 - **Bancos de imágenes:** se tratan siempre como imagen. El título se limpia (sin nombre del sitio, medidas, identificadores ni «Fotos gratis»); si la página solo trae etiquetas, deja [Título] (no se puede reemplazar hasta escribirlo) y muestra las etiquetas como pista. En DeviantArt el autor y el título se separan de «Título por Autor en DeviantArt». Si el sitio no es conocido, se quita «www.» y el lema del sitio («Sitio - Lema» → «Sitio»). En Shutterstock el título se toma de la dirección y viene en inglés: el panel pide traducirlo. En Freepik, Magnific, Pexels y Pixabay, si la página no responde, el título se toma de la dirección y hay que revisar los acentos.
+- **Enlace directo a un archivo de imagen** (.jpg, .png, .gif…): si es de upload.wikimedia.org se cambia por la página del archivo en Commons; si no, el panel deja la plantilla con [Autor], [Título] y [Sitio] y pide buscar la página donde se publicó la imagen.
 - **Autores de Commons:** se quitan «traducido por…», «trabajo propio», signos sueltos y paréntesis, y el nombre se invierte a «Apellido, I.».
 
 ## Formato de la lista de referencias
@@ -117,6 +118,7 @@ Botón **«Revisar lista de referencias»** en la pestaña **APA** (v3.1). Revis
 - Dos o más espacios seguidos.
 - Dominio en lugar del nombre del sitio («www.deviantart.com.», «pxhere.com.»).
 - Título copiado de la página: «Imagen gratis», «Fotos gratis», medidas («2048x1365») o «por… en DeviantArt».
+- Enlace directo al archivo de la imagen en lugar de la página.
 - URL con parámetros de rastreo, URL partida por un espacio y enlaces de búsqueda de Shutterstock.
 
 ## Numeración de figuras, tablas y ejemplos

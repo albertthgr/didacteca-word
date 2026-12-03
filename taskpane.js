@@ -704,7 +704,7 @@
     var ref = limpiarReferencia($("apa-ref"));
     if (!ref.texto) { aviso("apa-msg", "Pega la referencia en APA antes de reemplazar.", true); return; }
     // Filtro (v3.0): no se reemplaza un enlace por una plantilla sin completar
-    if (/\[(Autor|Título|Author|Title)\]/.test(ref.texto)) { aviso("apa-msg", "La referencia tiene datos sin completar ([Autor], [Título]). Complétalos o pulsa «Omitir».", true); return; }
+    if (/\[(Autor|Título|Author|Title|Sitio|Site)\]/.test(ref.texto)) { aviso("apa-msg", "La referencia tiene datos sin completar ([Autor], [Título], [Sitio]). Complétalos o pulsa «Omitir».", true); return; }
     ocupado(true);
     try {
       await M.reemplazarEnlace(apa.actual, ref.html, ref.texto);

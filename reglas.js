@@ -1102,7 +1102,13 @@
         todas(/https?:\/\/\s+\S|https?:\/\/[\w.-]*\.\s+(?:org|com|mx|es|net|gob)\b/g, url).forEach(function (m) {
           marca(i, urlIni + m.index, m[0].length, "La URL está partida por un espacio.");
         });
-        if (/shutterstock\.com\/\w*\/?search\//i.test(url)) marca(i, urlIni, Math.min(url.length, 40), "Es un enlace de búsqueda: usa el enlace de la imagen.");
+        if (/^\S+\.(jpe?g|png|gif|webp|bmp|avif)(?:[?#]\S*)?\s*$/i.test(url) && !/\/wiki\/(File|Archivo|Imagen|Image):/i.test(url)) {
+          var ua = /\S+/.exec(url);
+          marca(i, urlIni, ua[0].length, /upload\.wikimedia\.org/i.test(url) ?
+            "El enlace va al archivo de la imagen: usa el de su página en Wikimedia Commons (commons.wikimedia.org/wiki/File:…)." :
+            "El enlace va directo al archivo de la imagen: usa el de la página donde se publicó.");
+        }
+                if (/shutterstock\.com\/\w*\/?search\//i.test(url)) marca(i, urlIni, Math.min(url.length, 40), "Es un enlace de búsqueda: usa el enlace de la imagen.");
       }
     });
     return marcas;

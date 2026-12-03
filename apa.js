@@ -227,6 +227,14 @@
     return { texto: partes.join(" ").replace(/\.\./g, "."), html: html.join(" ").replace(/\.\./g, ".") };
   }
 
+  /* ---------- Enlace directo a un archivo de imagen ---------- */
+  var RE_ARCHIVO_IMG = /\.(jpe?g|png|gif|webp|svg|bmp|tiff?|avif)(?:[?#].*)?$/i;
+  // upload.wikimedia.org/wikipedia/commons/(thumb/)a/ab/Nombre.jpg(/800px-…) → página del archivo en Commons
+  function paginaCommons(url) {
+    var m = /upload\.wikimedia\.org\/wikipedia\/(?:commons|[a-z]{2,3})\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^\/?#]+)/i.exec(url);
+    return m ? "https://commons.wikimedia.org/wiki/File:" + m[1] : null;
+  }
+
   /* ---------- Wikimedia Commons ---------- */
   function archivoCommons(url) {
     var m = /commons\.wikimedia\.org\/wiki\/(File:[^?#]+)/i.exec(url) || /wikipedia\.org\/wiki\/.*#\/media\/(File:[^?#]+)/i.exec(url);
@@ -286,6 +294,18 @@
     idioma = idioma === "en" ? "en" : "es";
     var original = url;
     url = limpiarURL(url);
+    var pc = paginaCommons(url);
+    if (pc) url = pc;
+    else if (RE_ARCHIVO_IMG.test(url) && !archivoCommons(url)) {
+      // Un archivo suelto no trae autor, título ni sitio: plantilla y aviso
+      var e = idioma === "en" ? ["[Author]", "[Title]", "[Image]", "[Site]"] : ["[Autor]", "[Título]", "[" + TXT.es.imagen + "]", "[Sitio]"];
+      return {
+        texto: e[0] + " (" + TXT[idioma].sf + "). " + e[1] + " " + e[2] + ". " + e[3] + ". " + url,
+        html: esc(e[0]) + " (" + esc(TXT[idioma].sf) + "). <i>" + esc(e[1]) + "</i> " + esc(e[2]) + ". " + esc(e[3]) + ". " + esc(url),
+        url: url,
+        aviso: "El enlace va directo a un archivo de imagen, no a una página: no trae autor, título ni sitio. Busca la página donde se publicó la imagen (la entrada del blog, la ficha del banco de imágenes) y usa ese enlace, o completa los datos entre corchetes."
+      };
+    }
     var archivo = archivoCommons(url), item = null, avisos = [];
     var sit = sitioDe(url);
     if (sit && sit.nombre === "Shutterstock" && /\/search\//i.test(url)) avisos.push("Es un enlace de búsqueda de Shutterstock: usa el enlace de la imagen.");
