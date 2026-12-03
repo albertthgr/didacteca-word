@@ -199,6 +199,15 @@
     .btn-icono:disabled { opacity: .5; cursor: default; transform: none; box-shadow: none; }
     .btn-icono:focus-visible { outline: 2px solid var(--verde); outline-offset: 2px; }
     .ico-accion { width: 40px; height: 40px; }
+    /* Colores de la marca (logo): verde #72C19F y azul marino #24244E */
+    :root { --marca-verde: #72C19F; --marca-azul: #24244E; }
+    body.modo-ingles { --marca-verde: #7EB0E6; --marca-azul: #1E3A64; }
+    svg.ic { width: 15px; height: 15px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    nav button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 7px; }
+    nav button svg.ic { width: 17px; height: 17px; }
+    nav button.activo svg.ic { color: var(--marca-verde); stroke-width: 1.7; }
+    .btn, .segmentos button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn.ancho, .btn.primario { display: flex; }
     .accion-txt { font-size: 11.5px; color: var(--gris); line-height: 1.3; max-width: 130px; }
     details.desplegable-lista .check { align-items: center; margin: 10px 0; font-size: 12.5px; color: var(--azul); }
     .subgrupo { margin: 8px 0 4px; }
@@ -229,6 +238,27 @@
   </style>
 </head>
 <body>
+  <!-- Íconos (v3.0): trazo del color del texto; colores de marca en los íconos grandes -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="i-revisar" viewBox="0 0 16 16"><path d="M4 1.5h5.5L13 5v9.5H4z"/><path d="M9.5 1.5V5H13"/><path d="M6.2 9.6l1.6 1.6 3-3.2"/></symbol>
+    <symbol id="i-palabras" viewBox="0 0 16 16"><path d="M1.5 12.5L4.5 4l3 8.5"/><path d="M2.6 9.5h3.8"/><path d="M10 12.5V7.8a2 2 0 0 1 4 0v4.7"/><path d="M10 10h4"/></symbol>
+    <symbol id="i-formato" viewBox="0 0 16 16"><path d="M10.5 1.5l4 4-6.5 6.5-4-4z"/><path d="M4 8L2 10.2c-.8.8-.8 2.2 0 3s2.2.8 3 0L7.5 11"/></symbol>
+    <symbol id="i-apa" viewBox="0 0 16 16"><path d="M2.5 2.5h4.5a2 2 0 0 1 2 2v9a1.5 1.5 0 0 0-1.5-1.5h-5z"/><path d="M13.5 2.5H9a2 2 0 0 0-2 2v9A1.5 1.5 0 0 1 8.5 12h5z"/></symbol>
+    <symbol id="i-buscar" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4l3.6 3.6"/></symbol>
+    <symbol id="i-orto" viewBox="0 0 16 16"><path d="M1.5 9.5L3.8 3l2.3 6.5"/><path d="M2.3 7.3h3"/><path d="M8 3.5v6h1.8a1.6 1.6 0 0 0 0-3.2H8"/><path d="M8.5 13l2 2 4-4.5"/></symbol>
+    <symbol id="i-variantes" viewBox="0 0 16 16"><path d="M2 5h10l-2.5-2.5"/><path d="M14 11H4l2.5 2.5"/></symbol>
+    <symbol id="i-mas" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+    <symbol id="i-lista" viewBox="0 0 16 16"><path d="M5.5 4h8M5.5 8h8M5.5 12h8"/><path d="M2.5 4h.01M2.5 8h.01M2.5 12h.01"/></symbol>
+    <symbol id="i-actualizar" viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2v3h-3"/></symbol>
+    <symbol id="i-borrar" viewBox="0 0 16 16"><path d="M2.5 4h11"/><path d="M6 4V2.5h4V4"/><path d="M4 4l.7 9.5h6.6L12 4"/></symbol>
+    <symbol id="i-quitar-com" viewBox="0 0 16 16"><path d="M2 3h12v8H7l-3 2.5V11H2z"/><path d="M6.3 5.3l3.4 3.4M9.7 5.3L6.3 8.7"/></symbol>
+    <symbol id="i-enlace" viewBox="0 0 16 16"><path d="M6.5 9.5a3 3 0 0 0 4.2 0l2.3-2.3a3 3 0 0 0-4.2-4.2l-.8.8"/><path d="M9.5 6.5a3 3 0 0 0-4.2 0L3 8.8a3 3 0 0 0 4.2 4.2l.8-.8"/></symbol>
+    <symbol id="i-generar" viewBox="0 0 16 16"><path d="M8 1.5l1.5 4 4 1.5-4 1.5L8 12.5l-1.5-4-4-1.5 4-1.5z"/><path d="M13 11.5v3M11.5 13h3"/></symbol>
+    <symbol id="i-anterior" viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></symbol>
+    <symbol id="i-omitir" viewBox="0 0 16 16"><path d="M3 3l5 5-5 5"/><path d="M9 3l5 5-5 5"/></symbol>
+    <symbol id="i-reemplazar" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8"/></symbol>
+    <symbol id="i-cita" viewBox="0 0 16 16"><path d="M3 7.5h3.5V12H3zM3 7.5C3 5 4 3.8 6 3.5"/><path d="M9.5 7.5H13V12H9.5zM9.5 7.5c0-2.5 1-3.7 3-4"/></symbol>
+  </svg>
   <header>
     <img src="assets/icon-64.png" alt="">
     <div>
@@ -238,10 +268,10 @@
   </header>
 
   <nav>
-    <button data-tab="revisar" class="activo">Revisar</button>
-    <button data-tab="variantes">Palabras</button>
-    <button data-tab="formato">Formato</button>
-    <button data-tab="apa">APA</button>
+    <button data-tab="revisar" class="activo"><svg class="ic"><use href="#i-revisar"/></svg><span>Revisar</span></button>
+    <button data-tab="variantes"><svg class="ic"><use href="#i-palabras"/></svg><span>Palabras</span></button>
+    <button data-tab="formato"><svg class="ic"><use href="#i-formato"/></svg><span>Formato</span></button>
+    <button data-tab="apa"><svg class="ic"><use href="#i-apa"/></svg><span>APA</span></button>
   </nav>
 
   <main>
@@ -265,11 +295,11 @@
         <div class="cuerpo">
           <div class="acciones">
             <div class="accion">
-              <button class="btn-icono" id="btn-colores" title="Colores" aria-label="Colores"><svg class="ico-accion" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="grad-gota" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7B5EA7"/><stop offset=".35" stop-color="#E0457B"/><stop offset=".7" stop-color="#F5A623"/><stop offset="1" stop-color="#F7E04B"/></linearGradient></defs><path d="M24 4C24 4 10 20.5 10 30a14 14 0 0 0 28 0C38 20.5 24 4 24 4z" fill="url(#grad-gota)"/><path d="M17.5 29.5a6.5 6.5 0 0 0 4 6" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2.5" stroke-linecap="round"/></svg></button>
+              <button class="btn-icono" id="btn-colores" title="Colores" aria-label="Colores"><svg class="ico-accion" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="grad-gota" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--marca-verde)"/><stop offset="1" style="stop-color:var(--marca-azul)"/></linearGradient></defs><path d="M24 4C24 4 10 20.5 10 30a14 14 0 0 0 28 0C38 20.5 24 4 24 4z" fill="url(#grad-gota)"/><path d="M17.5 29.5a6.5 6.5 0 0 0 4 6" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2.5" stroke-linecap="round"/></svg></button>
               <span class="accion-txt">Código de colores</span>
             </div>
             <div class="accion">
-              <button class="btn-icono" id="btn-verificar" title="Verificar" aria-label="Verificar"><svg class="ico-accion" viewBox="0 0 48 48" aria-hidden="true"><path d="M24.00 6.50 Q30.41 0.06 32.75 8.84 Q41.52 6.48 39.16 15.25 Q47.94 17.59 41.50 24.00 Q47.94 30.41 39.16 32.75 Q41.52 41.52 32.75 39.16 Q30.41 47.94 24.00 41.50 Q17.59 47.94 15.25 39.16 Q6.48 41.52 8.84 32.75 Q0.06 30.41 6.50 24.00 Q0.06 17.59 8.84 15.25 Q6.48 6.48 15.25 8.84 Q17.59 0.06 24.00 6.50 Z" fill="var(--verde-boton)"/><path d="M15.5 24.5l6 6 11-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button class="btn-icono" id="btn-verificar" title="Verificar" aria-label="Verificar"><svg class="ico-accion" viewBox="0 0 48 48" aria-hidden="true"><path d="M24.00 6.50 Q30.41 0.06 32.75 8.84 Q41.52 6.48 39.16 15.25 Q47.94 17.59 41.50 24.00 Q47.94 30.41 39.16 32.75 Q41.52 41.52 32.75 39.16 Q30.41 47.94 24.00 41.50 Q17.59 47.94 15.25 39.16 Q6.48 41.52 8.84 32.75 Q0.06 30.41 6.50 24.00 Q0.06 17.59 8.84 15.25 Q6.48 6.48 15.25 8.84 Q17.59 0.06 24.00 6.50 Z" style="fill:var(--marca-verde)"/><path d="M15.5 24.5l6 6 11-12" fill="none" style="stroke:var(--marca-azul)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
               <span class="accion-txt">Tipografía y longitud de renglones</span>
             </div>
           </div>
@@ -300,7 +330,7 @@
       </button>
       <div id="avance" class="avance"></div>
       <div id="reporte"></div>
-      <button class="btn chico ancho" id="btn-quitar-com">Quitar comentarios de Didacteca</button>
+      <button class="btn chico ancho" id="btn-quitar-com"><svg class="ic"><use href="#i-quitar-com"/></svg><span>Quitar comentarios de Didacteca</span></button>
       <p class="nota">
         Las correcciones automáticas solo tocan casos sin ambigüedad: grafías de la lista de variantes (pestaña Palabras),
         términos históricos, abreviaturas, comillas, espacios y signos. Todo lo que requiere criterio
@@ -312,13 +342,13 @@
     <!-- VARIANTES -->
     <section id="panel-variantes" class="oculto">
       <div class="segmentos">
-        <button id="seg-orto" class="activo">Ortografía</button>
-        <button id="seg-variantes">Variantes</button>
+        <button id="seg-orto" class="activo"><svg class="ic"><use href="#i-orto"/></svg><span>Ortografía</span></button>
+        <button id="seg-variantes"><svg class="ic"><use href="#i-variantes"/></svg><span>Variantes</span></button>
       </div>
       <div id="vista-orto">
         <p class="nota" style="margin-top:0">Busca las palabras que no están en el diccionario (español o inglés, según el modo).
           No se revisan nombres propios, siglas ni instrucciones para Diseño.</p>
-        <button class="btn primario" id="btn-orto">Revisar ortografía</button>
+        <button class="btn primario" id="btn-orto"><svg class="ic"><use href="#i-orto"/></svg><span>Revisar ortografía</span></button>
         <div id="orto-estado" class="resumen"></div>
         <div id="orto-lista"></div>
         <p class="nota">Las palabras que aceptes se guardan en esta computadora. Para todo el equipo, hay que agregarlas a <code>aceptadas.txt</code> en GitHub.</p>
@@ -327,7 +357,7 @@
       <label class="campo" for="palabra">Palabra (opcional)</label>
       <input type="text" id="palabra" placeholder="Ej. joules. Vacío = toda la lista">
       <label class="check"><input type="checkbox" id="solo-seleccion"> Buscar solo en el texto seleccionado</label>
-      <button class="btn primario" id="btn-buscar">Buscar variantes</button>
+      <button class="btn primario" id="btn-buscar"><svg class="ic"><use href="#i-buscar"/></svg><span>Buscar variantes</span></button>
 
       <div id="mensaje"></div>
       <div id="resumen" class="resumen"></div>
@@ -359,7 +389,7 @@
         <select id="sel-cat-form" class="campo-sel"></select>
         <label class="check" style="margin:10px 0"><input type="checkbox" id="nueva-auto" checked> Corregir automáticamente en la revisión</label>
         <p class="nota" style="margin:-4px 0 10px">Si la desmarcas, la palabra solo aparece en la búsqueda de variantes para que decidas caso por caso.</p>
-        <button class="btn primario" id="btn-agregar">Agregar a la lista</button>
+        <button class="btn primario" id="btn-agregar"><svg class="ic"><use href="#i-mas"/></svg><span>Agregar a la lista</span></button>
         <div id="msg-agregar"></div>
         </div>
       </details>
@@ -375,8 +405,8 @@
 
       <div id="estado-lista" class="resumen"></div>
       <div class="fila">
-        <button class="btn" id="btn-actualizar-lista" style="flex:1">Actualizar lista</button>
-        <button class="btn" id="btn-restaurar" style="flex:1">Quitar las mías</button>
+        <button class="btn" id="btn-actualizar-lista" style="flex:1"><svg class="ic"><use href="#i-actualizar"/></svg><span>Actualizar lista</span></button>
+        <button class="btn" id="btn-restaurar" style="flex:1"><svg class="ic"><use href="#i-borrar"/></svg><span>Quitar las mías</span></button>
       </div>
 
       <details class="bloque oculto" style="margin-top:10px">   <!-- oculto en v3.0 -->
@@ -425,20 +455,20 @@
       <p class="nota" style="margin-top:0">Recorre los enlaces del documento uno por uno para cambiarlos por su referencia en APA 7.
         Pulsa <strong>Generar referencia</strong>, revísala y pulsa <strong>Reemplazar</strong>.</p>
       <label class="check"><input type="checkbox" id="apa-verde" checked> Solo enlaces en verde (texto o resaltado)</label>
-      <button class="btn primario" id="apa-siguiente">Buscar enlaces</button>
+      <button class="btn primario" id="apa-siguiente"><svg class="ic"><use href="#i-enlace"/></svg><span>Buscar enlaces</span></button>
       <div id="apa-estado" class="resumen"></div>
 
       <div id="apa-actual" class="bloque oculto">
         <h3>Enlace actual</h3>
         <div id="apa-url" style="font-family:Consolas,monospace;font-size:12px;word-break:break-all;color:var(--azul)"></div>
         <div id="apa-contexto" class="nota" style="margin:6px 0 8px;word-break:break-all"></div>
-        <button class="btn ancho" id="apa-generar" style="font-weight:600">Generar referencia</button>
+        <button class="btn ancho" id="apa-generar" style="font-weight:600"><svg class="ic"><use href="#i-generar"/></svg><span>Generar referencia</span></button>
         <label class="campo" style="margin-top:12px">Referencia en APA (puedes editarla antes de reemplazar)</label>
         <div id="apa-ref" contenteditable="true" class="apa-ref"></div>
         <div class="fila" style="margin-top:8px">
-          <button class="btn" id="apa-anterior" style="flex:1">Anterior</button>
-          <button class="btn" id="apa-omitir" style="flex:1">Omitir</button>
-          <button class="btn primario" id="apa-reemplazar" style="flex:1.4;width:auto">Reemplazar</button>
+          <button class="btn" id="apa-anterior" style="flex:1"><svg class="ic"><use href="#i-anterior"/></svg><span>Anterior</span></button>
+          <button class="btn" id="apa-omitir" style="flex:1"><svg class="ic"><use href="#i-omitir"/></svg><span>Omitir</span></button>
+          <button class="btn primario" id="apa-reemplazar" style="flex:1.4;width:auto"><svg class="ic"><use href="#i-reemplazar"/></svg><span>Reemplazar</span></button>
         </div>
       </div>
       <div id="apa-msg"></div>
@@ -447,7 +477,7 @@
       <div class="bloque" style="margin-top:12px">
         <h3>Citas y referencias huérfanas</h3>
         <p class="nota" style="margin:0 0 8px">Compara las citas del texto con la sección de referencias (primer apellido y año) y deja un comentario «Citas y referencias» en cada cita sin referencia y en cada referencia sin citar. Antes borra los comentarios de una búsqueda anterior.</p>
-        <button class="btn ancho" id="btn-huerfanas">Buscar citas y referencias huérfanas</button>
+        <button class="btn ancho" id="btn-huerfanas"><svg class="ic"><use href="#i-cita"/></svg><span>Buscar citas y referencias huérfanas</span></button>
         <div id="huerfanas-res"></div>
       </div>
     </section>

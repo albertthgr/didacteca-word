@@ -67,16 +67,19 @@
   function textoError(e) { return esc(e && e.message ? e.message : e); }
 
   // Botón que pide un segundo clic (Word no permite ventanas de confirmación).
+  // Cambia el texto de un botón sin borrar su ícono (v3.0)
+  function textoBoton(b, t) { var sp = b.querySelector("span"); if (sp && b.querySelector("svg")) sp.textContent = t; else b.textContent = t; }
+
   function conConfirmacion(boton, textoConfirmar, accion) {
-    if (boton.dataset.armado === "1") { boton.dataset.armado = ""; boton.textContent = boton.dataset.original; boton.classList.remove("confirmar"); accion(); return; }
-    boton.dataset.original = boton.textContent;
+    if (boton.dataset.armado === "1") { boton.dataset.armado = ""; boton.innerHTML = boton.dataset.original; boton.classList.remove("confirmar"); accion(); return; }
+    boton.dataset.original = boton.innerHTML;
     boton.dataset.armado = "1";
-    boton.textContent = textoConfirmar;
+    textoBoton(boton, textoConfirmar);
     boton.classList.add("confirmar");
     setTimeout(function () {
       if (boton.dataset.armado !== "1") return;
       boton.dataset.armado = "";
-      boton.textContent = boton.dataset.original;
+      boton.innerHTML = boton.dataset.original;
       boton.classList.remove("confirmar");
     }, 4000);
   }
@@ -660,14 +663,14 @@
     $("apa-actual").classList.toggle("oculto", !res.actual);
     if (!res.actual) {
       aviso("apa-msg", res.total ? "No quedan enlaces por revisar (los omitidos se pueden retomar con «Volver a empezar»)." : "No se encontraron enlaces " + tipo + ".");
-      $("apa-siguiente").textContent = "Buscar enlaces";
+      textoBoton($("apa-siguiente"), "Buscar enlaces");
       return;
     }
     aviso("apa-msg", "");
     if (apa.historial[apa.historial.length - 1] !== res.actual.clave) apa.historial.push(res.actual.clave);
     $("apa-anterior").dataset.fijo = apa.historial.length < 2 ? "1" : "";
     $("apa-anterior").disabled = apa.historial.length < 2;
-    $("apa-siguiente").textContent = "Siguiente enlace";
+    textoBoton($("apa-siguiente"), "Siguiente enlace");
     $("apa-url").textContent = res.actual.url;
     $("apa-contexto").textContent = res.actual.contexto;
     $("apa-ref").innerHTML = "";
@@ -704,13 +707,13 @@
   async function apaGenerar() {
     if (!apa.actual) return;
     var b = $("apa-generar");
-    b.disabled = true; b.textContent = "Generando…";
+    b.disabled = true; textoBoton(b, "Generando…");
     try {
       var r = await window.DidactecaAPA.generar(apa.actual.url, $("op-ingles").checked ? "en" : "es");
       $("apa-ref").innerHTML = r.html;
       aviso("apa-msg", r.aviso ? esc(r.aviso) : "Referencia generada. Revísala y pulsa «Reemplazar».", !!r.aviso);
     } catch (e) { console.error(e); aviso("apa-msg", "No se pudo generar la referencia: " + textoError(e), true); }
-    finally { b.disabled = false; b.textContent = "Generar referencia"; }
+    finally { b.disabled = false; textoBoton(b, "Generar referencia"); }
   }
 
   async function apaAnterior() {
