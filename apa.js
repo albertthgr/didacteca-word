@@ -11,12 +11,13 @@
     en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
   };
   var TXT = {
-    es: { sf: "s.f.", y: "y", foto: "Fotografía", imagen: "Imagen", ed: "ed." },
+    es: { sf: "s.f.", y: "&", foto: "Fotografía", imagen: "Imagen", ed: "ed." },   // estilo de la casa: (s.f.), «&», [Imagen]
     en: { sf: "n.d.", y: "&", foto: "Photograph", imagen: "Image", ed: "ed." }
   };
 
   function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }
   function limpio(s) { return String(s || "").replace(/\s+/g, " ").trim(); }
+  function conPunto(s) { s = limpio(s); return /[.]$/.test(s) ? s : s + "."; }
   function sinPunto(s) { return limpio(s).replace(/[.\s]+$/, ""); }
   function quitarHtml(s) { var d = document.createElement("div"); d.innerHTML = s || ""; return limpio(d.textContent); }
 
@@ -43,6 +44,99 @@
     if (n.length === 1) return n[0];
     if (idioma === "en") return n.slice(0, -1).join(", ") + ", & " + n[n.length - 1];
     return n.slice(0, -1).join(", ") + " " + y + " " + n[n.length - 1];
+  }
+
+  /* ---------- limpieza (v3.0) ---------- */
+  // Nombres de sitios conocidos por dominio
+  var SITIOS = [
+    [/(^|\.)shutterstock\.com$/, "Shutterstock", true],
+    [/(^|\.)commons\.wikimedia\.org$|(^|\.)upload\.wikimedia\.org$/, "Wikimedia Commons", true],
+    [/(^|\.)freepik\.[a-z.]+$/, "Freepik", true],
+    [/(^|\.)magnific\.com$/, "Magnific", true],
+    [/(^|\.)pexels\.com$/, "Pexels", true],
+    [/(^|\.)pxhere\.com$/, "PxHere", true],
+    [/(^|\.)pixabay\.com$/, "Pixabay", true],
+    [/(^|\.)unsplash\.com$/, "Unsplash", true],
+    [/(^|\.)worldhistory\.org$/, "World History Encyclopedia"],
+    [/(^|\.)khanacademy\.org$/, "Khan Academy"],
+    [/(^|\.)gob\.mx$/, "Gobierno de México"],
+    [/(^|\.)dle\.rae\.es$|(^|\.)rae\.es$/, "Real Academia Española"],
+    [/(^|\.)inegi\.org\.mx$/, "Instituto Nacional de Estadística y Geografía"],
+    [/(^|\.)unam\.mx$/, "Universidad Nacional Autónoma de México"],
+    [/(^|\.)youtube\.com$|(^|\.)youtu\.be$/, "YouTube"],
+    [/(^|\.)wikipedia\.org$/, "Wikipedia"]
+  ];
+  function sitioDe(url) {
+    var d = dominioDe(url);
+    for (var i = 0; i < SITIOS.length; i++) if (SITIOS[i][0].test(d)) return { nombre: SITIOS[i][1], banco: !!SITIOS[i][2] };
+    return null;
+  }
+
+  // Quita parámetros de rastreo y deja los enlaces de Commons en su forma corta
+  function limpiarURL(url) {
+    url = limpio(url);
+    try {
+      var u = new URL(url);
+      var t = /[?&]title=(File:[^&]+)/i.exec(u.search);
+      if (/commons\.wikimedia\.org$/.test(u.hostname) && t) return "https://commons.wikimedia.org/wiki/" + t[1];
+      ["trackingId", "fromView", "uselang", "fbclid", "gclid", "cnvx", "igsh", "si", "ref", "ref_src", "page", "position", "uuid", "query", "image_type"].forEach(function (k) {
+        if (k === "page" && !/fromView/.test(u.href) && !/freepik|magnific/.test(u.hostname)) return;
+        u.searchParams.delete(k);
+      });
+      Array.from(u.searchParams.keys()).forEach(function (k) { if (/^utm_/.test(k)) u.searchParams.delete(k); });
+      if (/^#(fromView|:~:text|position|query)/.test(u.hash)) u.hash = "";
+      var s = u.toString().replace(/\?$/, "");
+      return s;
+    } catch (e) { return url.replace(/[?&](trackingId|fromView|utm_\w+)=[^&#]*/g, "").replace(/#(fromView|:~:text).*$/, ""); }
+  }
+
+  // «A. Pérez, traducido por B. López (2010) ¡¡??» → «A. Pérez»
+  function limpiarNombre(n) {
+    n = limpio(n)
+      .replace(/^(User|Usuario|Usuaria)\s*:\s*/i, "")
+      .replace(/[,;]?\s*\b(traducid[oa]|traducción|traduccion|translated|translation|adaptad[oa]|adaptación|adapted|modificad[oa]|modified|vectori[sz]ad[oa]|vectori[sz]ed|derivative work|obra derivada|derivad[oa]|based on|basad[oa] en|own work|trabajo propio|edited|editad[oa])\b.*$/i, "")
+      .replace(/\s*\([^)]*\)/g, "")
+      .replace(/[¡!¿?*#_|]+/g, "")
+      .replace(/\s{2,}/g, " ")
+      .replace(/[\s,.;:\-–]+$/, "");
+    if (/[A-ZÁÉÍÓÚÑ]$/.test(n) && /\s[A-ZÁÉÍÓÚÑ]$/.test(n)) n += ".";
+    return limpio(n);
+  }
+
+  function capital(s) { s = limpio(s); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+
+  // Título de una página de banco de imágenes sin el sitio, medidas, identificadores ni etiquetas
+  var BASURA_TITULO = /^(fotos?|im[aá]genes|vectores|vector|ilustraci[oó]n(es)?|psd)\s+(gratis|premium|de stock)$|^(gratis|premium|free|royalty[- ]free|stock (photo|vector|illustration|image)s?|[\d\s]+|\d{2,5}\s?[x×]\s?\d{2,5}|descarga gratuita|download free)$/i;
+  function limpiarTitulo(t, sitio) {
+    t = limpio(t);
+    if (!t) return { titulo: "", etiquetas: false };
+    var partes = t.split(/\s+[|\-–—]\s+|\s+[|\-–—]\s*$|^\s*[|\-–—]\s+/).map(limpio).filter(function (x) {
+      if (!x) return false;
+      if (sitio && x.toLowerCase().replace(/\.com$/, "") === sitio.toLowerCase()) return false;
+      if (/^(shutterstock|freepik|magnific|pexels|pxhere|pixabay|unsplash|wikimedia commons)(\.com)?$/i.test(x)) return false;
+      return !BASURA_TITULO.test(x);
+    });
+    t = partes.length ? partes[0] : "";
+    t = t.replace(/^(fotos?|im[aá]genes|vectores?)\s+(gratis|premium)\s*:\s*/i, "")
+      .replace(/\s*[:\-–]?\s*(foto|fotografía|imagen|ilustración|vector|vídeo|video)\s+(de\s+)?(stock|gratis|premium)\b.*$/i, "")
+      .replace(/\s+(stock\s+(photo|vector|illustration|image)|royalty[- ]free|free\s+(photo|vector)).*$/i, "")
+      .replace(/\s*\d{2,5}\s?[x×]\s?\d{2,5}\b/g, "")
+      .replace(/\s+\d{5,}\b/g, "")
+      .replace(/[\s,:;\-–]+$/, "");
+    // Lista de etiquetas («casa, árbol, río, cielo, …»): se toma la última y se avisa
+    var items = t.split(/\s*,\s*/);
+    var etiquetas = items.length >= 4 && items.every(function (x) { return x.split(/\s+/).length <= 3; });
+    if (etiquetas) t = items[items.length - 1];
+    return { titulo: capital(t), etiquetas: etiquetas };
+  }
+
+  // Título tomado de la dirección de un banco de imágenes (sin acentos; Shutterstock, en inglés)
+  function tituloDeURL(url) {
+    var m = /shutterstock\.com\/(?:[a-z-]+\/)?image-[a-z-]+\/([a-z0-9-]+?)-\d{5,}/i.exec(url) ||
+            /(?:freepik\.[a-z.]+|magnific\.com)\/(?:[a-z]{2}\/)?[a-z-]+\/([a-z0-9-]+?)_\d+\.htm/i.exec(url) ||
+            /pexels\.com\/(?:[a-z-]+\/)?(?:foto|photo|video)\/([a-z0-9-]+?)-\d+\/?$/i.exec(url) ||
+            /pixabay\.com\/(?:[a-z]{2}\/)?(?:photos|illustrations|vectors|fotos|ilustraciones|vectores)\/([a-z0-9-]+?)-\d+\/?$/i.exec(url);
+    return m ? capital(m[1].replace(/-/g, " ")) : "";
   }
 
   /* ---------- fechas ---------- */
@@ -88,7 +182,7 @@
     if (tipo === "journalArticle") {
       var rev = limpio(item.publicationTitle);
       var vol = limpio(item.volume), num = limpio(item.issue), pag = limpio(item.pages).replace(/-/g, "–");
-      if (aut) push(aut + " " + f + ".");
+      if (aut) push(conPunto(aut) + " " + f + ".");
       push(titulo + ".");
       if (!aut) { partes.splice(0, 0); }
       var r = rev, rh = "<i>" + esc(rev) + "</i>";
@@ -100,23 +194,25 @@
     } else if (tipo === "book" || tipo === "report" || tipo === "thesis") {
       var ed = limpio(item.edition), edit = limpio(item.publisher || item.institution || item.university);
       var tt = titulo + (ed && !/^1/.test(ed) ? " (" + ed.replace(/\D+$/, "") + ".ª " + TXT[idioma].ed + ")" : "");
-      if (aut) { push(aut + " " + f + "."); push(tt + ".", "<i>" + esc(titulo) + "</i>" + esc(tt.slice(titulo.length)) + "."); }
+      if (aut) { push(conPunto(aut) + " " + f + "."); push(tt + ".", "<i>" + esc(titulo) + "</i>" + esc(tt.slice(titulo.length)) + "."); }
       else { push(tt + ".", "<i>" + esc(titulo) + "</i>" + esc(tt.slice(titulo.length)) + "."); push(f + "."); }
       if (edit && edit !== aut) push(sinPunto(edit) + ".");
     } else if (tipo === "artwork") {
-      var tipoImg = item.medium || TXT[idioma].foto;
+      // Estilo de la casa: siempre [Imagen]; sin autor, el sitio va como autor (y se repite después)
+      var tipoImg = idioma === "es" ? TXT.es.imagen : (item.medium || TXT.en.imagen);
       var ti = titulo + " [" + tipoImg + "]";
-      if (aut) { push(aut + " " + f + "."); push(ti + ".", "<i>" + esc(titulo) + "</i> [" + esc(tipoImg) + "]."); }
+      var quien = aut || sinPunto(sitio);
+      if (quien) { push(conPunto(quien) + " " + f + "."); push(ti + ".", "<i>" + esc(titulo) + "</i> [" + esc(tipoImg) + "]."); }
       else { push(ti + ".", "<i>" + esc(titulo) + "</i> [" + esc(tipoImg) + "]."); push(f + "."); }
       if (sitio) push(sinPunto(sitio) + ".");
     } else if (tipo === "newspaperArticle" || tipo === "magazineArticle") {
       var per = limpio(item.publicationTitle || sitio);
-      if (aut) { push(aut + " " + f + "."); push(titulo + "."); }
+      if (aut) { push(conPunto(aut) + " " + f + "."); push(titulo + "."); }
       else { push(titulo + "."); push(f + "."); }
       if (per) push(per + ".", "<i>" + esc(per) + "</i>.");
     } else {
       // Página web, entrada de blog y demás
-      if (aut) { push(aut + " " + f + "."); push(titulo + ".", "<i>" + esc(titulo) + "</i>."); }
+      if (aut) { push(conPunto(aut) + " " + f + "."); push(titulo + ".", "<i>" + esc(titulo) + "</i>."); }
       else { push(titulo + ".", "<i>" + esc(titulo) + "</i>."); push(f + "."); }
       if (sitio && sitio !== aut && sinPunto(sitio) !== sinPunto(titulo)) push(sinPunto(sitio) + ".");
     }
@@ -150,15 +246,15 @@
     var md = (p.imageinfo && p.imageinfo[0] && p.imageinfo[0].extmetadata) || {};
     var val = function (k) { return md[k] ? quitarHtml(md[k].value) : ""; };
     var nombre = archivo.replace(/^File:/i, "").replace(/\.[a-z0-9]+$/i, "").replace(/_/g, " ");
-    var artista = val("Artist");
-    if (/^unknown|^desconocid/i.test(artista)) artista = "";
+    var artista = limpiarNombre(val("Artist"));
+    if (/^unknown|^desconocid|^anonymous|^an[oó]nimo/i.test(artista)) artista = "";
     return {
       itemType: "artwork",
       title: val("ObjectName") || nombre,
-      creators: artista ? [comoPersona(artista.replace(/\s*\(.*?\)\s*$/, ""))] : [],
+      creators: artista ? [comoPersona(artista)] : [],
       date: val("DateTimeOriginal") || val("DateTime"),
       websiteTitle: "Wikimedia Commons",
-      medium: TXT[idioma].foto,
+      medium: TXT[idioma].imagen,
       url: url
     };
   }
@@ -181,29 +277,58 @@
 
   async function generar(url, idioma) {
     idioma = idioma === "en" ? "en" : "es";
-    var archivo = archivoCommons(url), item = null, aviso = "";
+    var original = url;
+    url = limpiarURL(url);
+    var archivo = archivoCommons(url), item = null, avisos = [];
+    var sit = sitioDe(url);
+    if (sit && sit.nombre === "Shutterstock" && /\/search\//i.test(url)) avisos.push("Es un enlace de búsqueda de Shutterstock: usa el enlace de la imagen.");
     try {
       item = archivo ? await datosCommons(url, archivo, idioma) : await datosCitoid(url, idioma);
     } catch (e) {
       if (archivo) { try { item = await datosCitoid(url, idioma); } catch (e2) {} }
     }
+    // Bancos de imágenes: imagen con el nombre correcto del sitio y un título limpio
+    if (sit && sit.banco && !archivo) {
+      var deURL = tituloDeURL(url);
+      var lt = limpiarTitulo(item ? item.title : "", sit.nombre);
+      var titulo = lt.titulo;
+      if (sit.nombre === "Shutterstock" && deURL) { titulo = deURL; avisos.push("El título viene en inglés: tradúcelo al español."); }
+      else if (!titulo && deURL) { titulo = deURL; avisos.push("El título se tomó de la dirección: revisa los acentos."); }
+      else if (lt.etiquetas) avisos.push("La página solo trae etiquetas: escribe un título descriptivo de la imagen.");
+      if (titulo) {
+        var cre = ((item && item.creators) || []).map(function (c) { return c.name ? comoPersona(limpiarNombre(c.name)) : c; })
+          .filter(function (c) { return !(c.name && c.name.toLowerCase() === sit.nombre.toLowerCase()); });
+        item = { itemType: "artwork", title: titulo, creators: cre, date: item && item.date, websiteTitle: sit.nombre, url: url };
+      }
+    } else if (item && sit) {
+      if (!item.websiteTitle || /\.[a-z]{2,4}$/i.test(item.websiteTitle)) item.websiteTitle = sit.nombre;
+      if (item.title) item.title = limpiarTitulo(item.title, sit.nombre).titulo || item.title;
+    }
+    if (item && item.creators) item.creators = item.creators.map(function (c) { return c.name ? { name: limpiarNombre(c.name), creatorType: c.creatorType } : c; });
+    if (item) item.url = url;
     if (!item) {
       // Sin datos: plantilla para completar
       var corch = idioma === "en" ? ["[Author]", "[Title]"] : ["[Autor]", "[Título]"];
       var f = "(" + TXT[idioma].sf + ")";
+      var nom = sit ? sit.nombre : dominioDe(url);
+      var desc = sit && sit.banco ? " [" + TXT[idioma].imagen + "]" : "";
       return {
-        texto: corch[0] + " " + f + ". " + corch[1] + ". " + dominioDe(url) + ". " + url,
-        html: esc(corch[0]) + " " + esc(f) + ". <i>" + esc(corch[1]) + "</i>. " + esc(dominioDe(url)) + ". " + esc(url),
-        aviso: "No se pudieron obtener los datos del enlace. Completa lo que está entre corchetes antes de reemplazar."
+        texto: (sit && sit.banco ? nom + "." : corch[0]) + " " + f + ". " + corch[1] + desc + ". " + nom + ". " + url,
+        html: esc(sit && sit.banco ? nom + "." : corch[0]) + " " + esc(f) + ". <i>" + esc(corch[1]) + "</i>" + esc(desc) + ". " + esc(nom) + ". " + esc(url),
+        url: url,
+        aviso: "No se pudieron obtener los datos del enlace. Completa lo que está entre corchetes antes de reemplazar." + (avisos.length ? " " + avisos.join(" ") : "")
       };
     }
     var out = formatear(item, idioma);
     var faltan = [];
-    if (!autores(item.creators, idioma)) faltan.push(idioma === "en" ? "autor" : "autor");
+    if (!autores(item.creators, idioma)) faltan.push("autor");
     if (!partesFecha(item.date)) faltan.push("fecha");
-    out.aviso = faltan.length ? "Revisa la referencia: no se encontró " + faltan.join(" ni ") + " en la página." : "";
+    if (faltan.length) avisos.unshift("Revisa la referencia: no se encontró " + faltan.join(" ni ") + " en la página.");
+    if (url !== limpio(original)) avisos.push("Se quitaron los parámetros de rastreo de la URL.");
+    out.aviso = avisos.join(" ");
+    out.url = url;
     return out;
   }
 
-  global.DidactecaAPA = { generar: generar, formatear: formatear, autores: autores, fecha: fecha, comoPersona: comoPersona };
+  global.DidactecaAPA = { generar: generar, formatear: formatear, limpiarURL: limpiarURL, limpiarNombre: limpiarNombre, limpiarTitulo: limpiarTitulo, tituloDeURL: tituloDeURL, sitioDe: sitioDe, autores: autores, fecha: fecha, comoPersona: comoPersona };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -163,6 +163,25 @@
     } finally { ocupado(false); }
   }
 
+  async function revisarListaRefs() {
+    ocupado(true);
+    $("lista-refs-res").innerHTML = '<p class="nota">Revisando…</p>';
+    try {
+      var r = await M.revisarListaRefs();
+      var h;
+      if (!r.referencias) h = '<p class="nota" style="margin:0"><span class="mal">No se encontró la sección de referencias</span> ni fichas de figuras.</p>';
+      else {
+        h = "<table><tr><td>Referencias y fichas revisadas</td><td class=\"n\">" + r.referencias + "</td></tr>" +
+          "<tr><td>Comentarios</td><td class=\"n " + (r.comentados ? "mal" : "ok") + "\">" + r.comentados + "</td></tr></table>";
+        if (r.noUbicados) h += '<p class="nota" style="margin:6px 0 0">' + r.noUbicados + " caso(s) no se pudieron ubicar en el texto.</p>";
+      }
+      $("lista-refs-res").innerHTML = h;
+    } catch (e) {
+      console.error(e);
+      $("lista-refs-res").innerHTML = '<div class="aviso error">No se pudo completar la revisión: ' + esc(e.message || String(e)) + "</div>";
+    } finally { ocupado(false); }
+  }
+
   // Formato (v3.0): acciones que se ejecutan con un clic
   async function aplicarColores() {
     var avance = function (t) { $("avance").textContent = t; };
@@ -872,6 +891,7 @@
     $("op-exactas").checked = guardado !== null ? guardado === "1" : /matem|exactas/i.test(nombre);
     $("op-exactas").addEventListener("change", function () { guardarLS(K_EXACTAS, this.checked ? "1" : "0"); });
     $("btn-huerfanas").addEventListener("click", buscarHuerfanas);
+    $("btn-lista-refs").addEventListener("click", revisarListaRefs);
     var gIng = leerLS(K_INGLES);
     $("op-ingles").checked = gIng !== null ? gIng === "1" : /ingl[eé]s|english/i.test(nombre);
     aplicarModoIngles();

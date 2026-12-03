@@ -43,6 +43,7 @@
     NUM: "Numeración",
     ORT: "Ortografía",
     REF: "Citas y referencias",
+    LRF: "APA Lista de referencias",
     ENP: "EN Puntuación",
     ENM: "EN Mayúsculas",
     ENN: "EN Números",
@@ -1019,7 +1020,89 @@
     return { marcas: marcas, resumen: resumen };
   }
 
+
+  /* ==========================================================================
+   * REVISIÓN DE LA LISTA DE REFERENCIAS (APA, estilo de la casa)
+   * Solo comentarios. Estilo de la casa: (s.f.), «&» entre autores, [Imagen].
+   * ========================================================================== */
+  var SITIOS_TYPO = [
+    [/Wikipedia\s+Commons/g, "Wikimedia Commons"],
+    [/Shut+e?t?r+s?tock|Shuterstock|Shutterstok|Shuttestock|Shuttertsock/g, "Shutterstock", /^Shutterstock$/],
+    [/Wiki?meda\s+Commons|Wikimedia\s+Comons/g, "Wikimedia Commons"],
+    [/Freepick|Free\s?pik(?=[.\s])/g, "Freepik", /^Freepik$/],
+    [/Pexel(?=[.\s])|Pexles/g, "Pexels"],
+    [/Pixaby|Pixbay/g, "Pixabay"]
+  ];
+  var RE_RASTREO = /[?&#](?:trackingId|fromView|utm_[a-z]+|uselang|fbclid|gclid|cnvx)=|#:~:text=/;
+
+  // pars: [{t, txt, tipo}] → [{i, off, len, comentario}]
+  function revisarListaRefs(pars) {
+    var marcas = [];
+    function marca(i, off, len, c) { marcas.push({ i: i, off: off, len: Math.max(1, len), comentario: c }); }
+    pars.forEach(function (p, i) {
+      if (p.tipo !== "REFERENCIA" && p.tipo !== "FICHA") return;
+      var t = p.txt;
+      if (!t || !/\S/.test(t)) return;
+      var urlIni = t.search(/https?:\/\//); if (urlIni < 0) urlIni = t.length;
+      var anio = /\((\d{4}[a-z]?(?:,[^)]{0,30})?|s\.\s?f\.|n\.\s?d\.)\)/.exec(t);
+      // Nombres de sitios mal escritos
+      SITIOS_TYPO.forEach(function (st) {
+        todas(new RegExp(st[0].source, "g"), t.slice(0, urlIni)).forEach(function (m) {
+          if (st[2] && st[2].test(m[0])) return;
+          marca(i, m.index, m[0].length, "Nombre del sitio: se escribe «" + st[1] + "».");
+        });
+      });
+      // Sin fecha: estilo de la casa (s.f.)
+      todas(/\(s\.\s+f\.\)|\(n\.\s?d\.\)|\(sin fecha\)|\(S\.\s?f\.\)/g, t).forEach(function (m) {
+        marca(i, m.index, m[0].length, "Sin fecha: escribe «(s.f.)».");
+      });
+      if (anio) {
+        var aut = t.slice(0, anio.index);
+        // « y » entre autores → «&»
+        todas(/([A-ZÁÉÍÓÚÑ]\.)\s+y\s+(?=[A-ZÁÉÍÓÚÑ][a-záéíóúñ'\-]+,)/g, aut).forEach(function (m) {
+          var o = m.index + m[1].length;
+          marca(i, o, m[0].length - m[1].length, "Entre el penúltimo y el último autor va «&», no «y».");
+        });
+        // Autor sin punto antes del año: «Autor (2021)»
+        if (/[A-Za-záéíóúñÁÉÍÓÚÑ0-9)]\s*$/.test(aut) && aut.trim() && !/\.\s*$/.test(aut) && !/^[\d.\s]+$/.test(aut)) {
+          var fin = aut.replace(/\s+$/, "").length, ini = aut.slice(0, fin).search(/\S+$/);
+          marca(i, ini, fin - ini, "Falta el punto después del autor: «Autor. (año).»");
+        }
+        // Falta el punto después del año
+        var tras = anio.index + anio[0].length;
+        if (/^\s+[A-ZÁÉÍÓÚÑ¿¡"«*]/.test(t.slice(tras))) marca(i, anio.index, anio[0].length, "Falta el punto después de la fecha: «(año).»");
+      }
+      // Punto antes del corchete: «Título. [Imagen]»
+      todas(/[A-Za-záéíóúñÁÉÍÓÚÑ0-9)»"]\.\s*\[[^\]]{2,30}\]/g, t.slice(0, urlIni)).forEach(function (m) {
+        var o = m.index + 1;
+        marca(i, o, m[0].length - 1, "Quita el punto antes del corchete: «Título [Imagen].»");
+      });
+      // Descripción en minúscula
+      todas(/\[(imagen|fotografía|ilustración|infografía|video|vídeo|mapa|gráfica|pintura)\]/g, t).forEach(function (m) {
+        marca(i, m.index, m[0].length, "La descripción va con mayúscula inicial: «[" + m[1].charAt(0).toUpperCase() + m[1].slice(1) + "]».");
+      });
+      // Dobles espacios (se marca la palabra anterior, los espacios y la siguiente)
+      todas(/\S+( {2,})\S+/g, t.slice(0, urlIni)).forEach(function (m) {
+        marca(i, m.index, m[0].length, "Hay dos o más espacios seguidos.");
+      });
+      // URL
+      var url = t.slice(urlIni);
+      if (url) {
+        if (RE_RASTREO.test(url)) {
+          var u = /\S+/.exec(url);
+          marca(i, urlIni, u ? u[0].length : 8, "Quita los parámetros de rastreo de la URL (trackingId, fromView, utm…): deja solo la dirección de la página.");
+        }
+        todas(/https?:\/\/\s+\S|https?:\/\/[\w.-]*\.\s+(?:org|com|mx|es|net|gob)\b/g, url).forEach(function (m) {
+          marca(i, urlIni + m.index, m[0].length, "La URL está partida por un espacio.");
+        });
+        if (/shutterstock\.com\/\w*\/?search\//i.test(url)) marca(i, urlIni, Math.min(url.length, 40), "Es un enlace de búsqueda: usa el enlace de la imagen.");
+      }
+    });
+    return marcas;
+  }
+
   var API = {
+    revisarListaRefs: revisarListaRefs,
     CONFIG: CONFIG, C: C, CATEGORIAS: CATEGORIAS, CATEGORIAS_EX: CATEGORIAS_EX, REGLAS: REGLAS, RE: RE,
     EX: EX, marcasExactas: marcasExactas, notasTituloEjemplo: notasTituloEjemplo, revisarPaso: revisarPaso,
     marcasEnunciado: marcasEnunciado, notasTituloTabla: notasTituloTabla, SEGEY: SEGEY, INDICADORES: INDICADORES,

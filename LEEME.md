@@ -1,4 +1,4 @@
-# Complemento Didacteca para Word · v3.0
+# Complemento Didacteca para Word · v3.1
 
 Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Reúne en un solo lugar lo que hacían las macros (`Didacteca_Macros.bas`) y la búsqueda de variantes, y funciona en Word para Windows, Mac y Word en la web.
 
@@ -87,7 +87,7 @@ La numeración de figuras, tablas y ejemplos también reconoce *Figure*, *Table*
 
 ## Pestaña APA: enlaces → referencias
 
-- **Filtro:** no se proponen los enlaces que ya van dentro de una referencia («Apellido, I. (año). Título. … URL»); el reporte los cuenta aparte. Si no se obtienen datos, la plantilla con [Autor] y [Título] no se puede reemplazar hasta completarla. Sin fecha se escribe «s.f.».
+- **Filtro:** no se proponen los enlaces que ya van dentro de una referencia («Apellido, I. (año). Título. … URL»); el reporte los cuenta aparte. Si no se obtienen datos, la plantilla con [Autor] y [Título] no se puede reemplazar hasta completarla. Sin fecha se escribe «(s.f.)».
 
 Recorre los enlaces del documento (por defecto, los que están en verde, ya sea el texto o el resaltado) uno por uno:
 
@@ -97,6 +97,25 @@ Recorre los enlaces del documento (por defecto, los que están en verde, ya sea 
 4. **Omitir** pasa al siguiente sin cambiar nada; **Anterior** regresa al enlace previo; **Volver a empezar** retoma los omitidos.
 
 Si la página no da autor o fecha, el panel lo avisa; si no se pudo leer, deja una plantilla con [Autor] y [Título] para completar. Los títulos se copian como vienen de la página: revisa que estén en formato de oración.
+
+**Estilo de la casa (v3.1):** «(s.f.)», «&» antes del último autor y «[Imagen]» en todas las imágenes, con el título en cursiva y el sitio en redondas. Si la imagen no tiene autor, el sitio va como autor y se repite al final: «Freepik. (s.f.). *Título* [Imagen]. Freepik. URL».
+
+- **URL limpia:** se quitan los parámetros de rastreo (trackingId, fromView, utm…, uselang) y los enlaces de Commons quedan en la forma /wiki/File:….
+- **Sitios conocidos:** el dominio se traduce al nombre correcto (Shutterstock, Wikimedia Commons, Freepik, Magnific, Pexels, PxHere, Pixabay, Unsplash, World History Encyclopedia, Khan Academy, Gobierno de México, RAE, INEGI, UNAM, YouTube).
+- **Bancos de imágenes:** se tratan siempre como imagen. El título se limpia (sin nombre del sitio, medidas, identificadores ni «Fotos gratis»); si la página solo trae etiquetas, el panel pide un título descriptivo. En Shutterstock el título se toma de la dirección y viene en inglés: el panel pide traducirlo. En Freepik, Magnific, Pexels y Pixabay, si la página no responde, el título se toma de la dirección y hay que revisar los acentos.
+- **Autores de Commons:** se quitan «traducido por…», «trabajo propio», signos sueltos y paréntesis, y el nombre se invierte a «Apellido, I.».
+
+## Formato de la lista de referencias
+
+Botón **«Revisar lista de referencias»** en la pestaña **APA** (v3.1). Revisa los párrafos de la sección de referencias y las fichas de figuras, y deja un comentario «APA Lista de referencias» en cada caso (solo comenta; no cambia el texto). Borra antes los comentarios de una revisión anterior.
+
+- Nombre del sitio mal escrito («Wikipedia Commons» → «Wikimedia Commons», errores en Shutterstock, Freepik, Pexels, Pixabay).
+- Sin fecha distinta de «(s.f.)»: «(s. f.)», «(n.d.)», «(sin fecha)».
+- « y » entre autores en lugar de «&».
+- Falta el punto después del autor o después de la fecha.
+- Punto antes del corchete («Título. [Imagen]» → «Título [Imagen].») y descripción en minúscula.
+- Dos o más espacios seguidos.
+- URL con parámetros de rastreo, URL partida por un espacio y enlaces de búsqueda de Shutterstock.
 
 ## Numeración de figuras, tablas y ejemplos
 
