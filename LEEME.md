@@ -228,7 +228,7 @@ júnior: !junior       ← solo en minúscula (no toca «Junior»)
 Word guarda una copia del panel. Cierra Word por completo, borra el **contenido** de esta carpeta y vuelve a abrirlo (al pie del panel, el botón ⓘ junto a «Actualiza el panel de vez en cuando…» muestra estos pasos):
 
 - Windows: `%LOCALAPPDATA%\Microsoft\Office\16.0\Wef` (tecla Windows + R, pega la ruta y Enter).
-- Mac: `~/Library/Containers/com.microsoft.Word/Data/Library/Caches`.
+- Después, abre Word y vuelve a activar el complemento: **Complementos > + Complementos > Carpeta compartida > Didacteca**.
 - Word en la web: borra la caché del navegador.
 
 ## Pendiente de validar
