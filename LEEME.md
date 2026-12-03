@@ -1,4 +1,4 @@
-# Complemento Didacteca para Word · v2.3
+# Complemento Didacteca para Word · v2.4
 
 Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Reúne en un solo lugar lo que hacían las macros (`Didacteca_Macros.bas`) y la búsqueda de variantes, y funciona en Word para Windows, Mac y Word en la web.
 
@@ -33,6 +33,19 @@ Las reglas, los umbrales y los textos de los comentarios son los del módulo VBA
 - **Deshacer:** Ctrl+Z deshace por pasos, no toda la revisión de una vez. Con control de cambios activado, puedes rechazar las correcciones desde Revisar → Rechazar.
 - **Sangría:** el formato de plantilla ya no modifica la sangría; cada párrafo conserva la que tiene.
 - **Mayúsculas en DE y T1:** se convierten palabra por palabra para conservar cursivas y negritas internas.
+
+## Ortografía
+
+Revisor ortográfico propio con diccionario completo: el de LibreOffice para español de México y el de inglés de EE. UU. en modo inglés (carpeta `diccionarios`, con sus licencias). No depende de LanguageTool ni del corrector de Word.
+
+- **Revisar → «Revisar ortografía»** (marcada por defecto): cada palabra que no está en el diccionario queda con subrayado rojo y un comentario «Ortografía» con sugerencias. «Quitar comentarios de Didacteca» quita también el subrayado.
+- **Palabras → Ortografía:** lista de palabras desconocidas con su número de apariciones y sugerencias. Por palabra: cambiar todas por una sugerencia, ir a cada aparición, aceptar la palabra u omitirla.
+- No se revisan nombres propios (mayúscula fuera de inicio de oración), siglas, palabras pegadas a cifras, enlaces, correos, instrucciones DE: ni referencias.
+- **Palabras aceptadas:** `aceptadas.txt` (equipo) más las que cada quien acepta en su computadora; las formas preferidas de la lista de variantes se aceptan solas.
+
+## Números con letra → cifras
+
+La corrección automática cambia los números escritos con letra por cifras (tres → 3, veinticinco → 25, ciento veinte → 120). No se tocan: «un», «uno» y «una»; el número al inicio de oración o pegado a una viñeta (1.); los títulos; las citas entre comillas; los nombres propios (Cinco de Mayo); ni «mil» o «cien» sueltos. En modo inglés no se aplica (allí del uno al diez van con letra).
 
 ## Modo inglés (materias de Inglés)
 
@@ -105,6 +118,8 @@ Siguen siendo revisión manual: si un procedimiento debe ir con o sin formato de
 | `motor.js` | Las operaciones sobre el documento. |
 | `lista.txt` | Lista de variantes del equipo. |
 | `apa.js` | Generador de referencias APA. |
+| `ortografia.js`, `diccionarios/` | Revisor ortográfico y diccionarios (español de México e inglés). |
+| `aceptadas.txt` | Palabras que el revisor ortográfico acepta para todo el equipo. |
 | `commands.html`, `assets/` | Archivos técnicos e íconos. |
 
 ## 1. Publicar la carpeta (una sola vez)

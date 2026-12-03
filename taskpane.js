@@ -126,6 +126,10 @@
       if (hacerCom) {
         var infM = {};
         var opcM = { categorias: categoriasElegidas(), borrarPrevios: $("op-borrar").checked, exactas: $("op-exactas").checked && !$("op-ingles").checked, numeracion: $("op-num").checked, ingles: $("op-ingles").checked };
+        if ($("op-orto").checked) {
+          avance("Cargando el diccionario…");
+          try { opcM.revisor = await cargarRevisor(); } catch (e) { html += '<div class="aviso error">No se pudo cargar el diccionario; se omitió la ortografía.</div>'; }
+        }
         await M.comentar(opcM, infM, avance);
         html += '<div class="bloque"><h3>Comentarios para revisión</h3>' + tabla(infM) + "</div>";
         if (opcM.salidaNumeracion) html += '<div class="bloque"><h3>Numeración</h3>' + bloqueNumeracion(opcM.salidaNumeracion, infM["Numeración"] || 0) + "</div>";
@@ -674,6 +678,95 @@
   }
 
 
+
+  /* ==========================================================================
+   * ORTOGRAFÍA
+   * ========================================================================== */
+  var K_ACEPTADAS = "didacteca.aceptadas";
+  var aceptadasEquipo = null, orto = { lista: [], ignoradas: {}, indice: {} };
+
+  async function cargarRevisor() {
+    var idioma = $("op-ingles").checked ? "en" : "es";
+    var rev = await window.DidactecaOrtografia.cargar(idioma);
+    if (aceptadasEquipo === null) {
+      try { var r = await fetch("aceptadas.txt", { cache: "no-store" }); aceptadasEquipo = r.ok ? await r.text() : ""; }
+      catch (e) { aceptadasEquipo = ""; }
+    }
+    var palabras = (aceptadasEquipo + "\n" + (leerLS(K_ACEPTADAS) || "")).split(/\r?\n/)
+      .map(function (l) { return l.trim(); }).filter(function (l) { return l && l.charAt(0) !== "#"; });
+    // Las formas preferidas de la lista de variantes también son correctas
+    grupos.forEach(function (g) { g.preferida.split(/\s+/).forEach(function (w) { palabras.push(w); }); });
+    palabras.forEach(function (w) { rev.agregar(w); rev.agregar(w.toLowerCase()); });
+    return rev;
+  }
+
+  function aceptarPalabra(w) {
+    var act = (leerLS(K_ACEPTADAS) || "").split(/\r?\n/).filter(Boolean);
+    if (act.indexOf(w) < 0) act.push(w);
+    guardarLS(K_ACEPTADAS, act.join("\n"));
+  }
+
+  async function revisarOrtografia() {
+    ocupado(true);
+    $("orto-estado").textContent = "Cargando el diccionario…";
+    try {
+      var rev = await cargarRevisor();
+      $("orto-estado").textContent = "Revisando el documento…";
+      var lst = await M.palabrasDesconocidas(rev);
+      orto.lista = lst.map(function (g) { g.sugerencias = rev.sugerir(g.palabra, 4); return g; });
+      orto.ignoradas = {}; orto.indice = {};
+      pintarOrto();
+    } catch (e) { console.error(e); $("orto-estado").innerHTML = '<span class="mal">No se pudo revisar: ' + textoError(e) + "</span>"; }
+    finally { ocupado(false); }
+  }
+
+  function pintarOrto() {
+    var vis = orto.lista.filter(function (g) { return !orto.ignoradas[g.palabra.toLowerCase()]; });
+    var total = vis.reduce(function (s, g) { return s + g.n; }, 0);
+    $("orto-estado").innerHTML = vis.length ? "<strong>" + vis.length + "</strong> palabra(s) por revisar (" + total + " apariciones)." : "<strong>Sin faltas de ortografía.</strong>";
+    var cont = $("orto-lista"); cont.innerHTML = "";
+    vis.forEach(function (g) {
+      var d = document.createElement("div"); d.className = "orto";
+      d.innerHTML = '<div class="pal">' + esc(g.palabra) + "<small>×" + g.n + "</small></div>" +
+        '<div class="sugs">' + (g.sugerencias.length ? g.sugerencias.map(function (s, i) {
+          return '<button class="btn chico" data-o="cambiar" data-i="' + i + '">→ ' + esc(R.adaptar(g.palabra, s)) + "</button>";
+        }).join("") : '<span class="nota" style="margin:0">Sin sugerencias</span>') + "</div>" +
+        '<div class="fila"><button class="btn chico" data-o="ir">Ir</button>' +
+        '<button class="btn chico" data-o="aceptar">Aceptar palabra</button>' +
+        '<button class="btn chico" data-o="ignorar">Omitir</button></div>';
+      d.addEventListener("click", function (ev) {
+        var b = ev.target.closest("button[data-o]"); if (!b) return;
+        var o = b.dataset.o, k = g.palabra.toLowerCase();
+        if (o === "ir") {
+          orto.indice[k] = (orto.indice[k] || 0);
+          M.irAPalabra(g.palabra, orto.indice[k]++).catch(function (e) { $("orto-estado").textContent = textoError(e); });
+        } else if (o === "ignorar") { orto.ignoradas[k] = true; pintarOrto(); }
+        else if (o === "aceptar") { aceptarPalabra(g.palabra); orto.ignoradas[k] = true; pintarOrto(); }
+        else if (o === "cambiar") {
+          var nueva = g.sugerencias[+b.dataset.i];
+          ocupado(true);
+          M.cambiarPalabra(g.palabra, nueva).then(function (n) {
+            orto.ignoradas[k] = true; pintarOrto();
+            $("orto-estado").innerHTML += "<br>Se cambiaron " + n + " aparición(es) de «" + esc(g.palabra) + "» por «" + esc(nueva) + "».";
+          }).catch(function (e) { $("orto-estado").textContent = textoError(e); }).then(function () { ocupado(false); });
+        }
+      });
+      cont.appendChild(d);
+    });
+  }
+
+  function iniciarOrto() {
+    $("seg-variantes").addEventListener("click", function () {
+      this.classList.add("activo"); $("seg-orto").classList.remove("activo");
+      $("vista-variantes").classList.remove("oculto"); $("vista-orto").classList.add("oculto");
+    });
+    $("seg-orto").addEventListener("click", function () {
+      this.classList.add("activo"); $("seg-variantes").classList.remove("activo");
+      $("vista-orto").classList.remove("oculto"); $("vista-variantes").classList.add("oculto");
+    });
+    $("btn-orto").addEventListener("click", revisarOrtografia);
+  }
+
   /* ==========================================================================
    * INICIO
    * ========================================================================== */
@@ -769,6 +862,7 @@
     });
 
     revisarVersion();
+    iniciarOrto();
     iniciarAPA();
     iniciarExactas();
     iniciarLista();

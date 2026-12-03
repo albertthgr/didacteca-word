@@ -190,7 +190,18 @@
         sumar(inf, "M4 Punto final en viñetas", nv);
         }
 
-        // 4. Signos de puntuación y espacios (M1/M4), uno por uno
+        // 4. Números con letra → cifras (no en modo inglés: allí del uno al diez van con letra)
+        if (!opc.ingles) {
+          avance("Cambiando números con letra por cifras…");
+          var psN = await cargarParrafos(ctx), itemsN = [];
+          psN.forEach(function (x) {
+            if (["TITULO", "DE", "REFERENCIA", "VACIO", "FIGURA"].indexOf(x.tipo) >= 0) return;
+            R.numerosEnLetra(x.txt).forEach(function (n) { itemsN.push({ x: x, off: n.off, len: n.len, cifra: n.cifra, cat: "M1 Números con letra a cifras" }); });
+          });
+          await enLotes(ctx, itemsN, function (r, it) { r.insertText(it.cifra, "Replace"); }, inf, avance, "Números");
+        }
+
+        // 5. Signos de puntuación y espacios (M1/M4), uno por uno
         var signos = opc.ingles
           ? R.CORRECCIONES_SIGNOS.filter(function (c) { return R.EN_SIGNOS_FUERA.indexOf(c.cat) < 0; }).concat(R.EN_CORRECCIONES_SIGNOS)
           : R.CORRECCIONES_SIGNOS;
@@ -230,7 +241,7 @@
 
   // Borra los comentarios de Didacteca y quita el subrayado rojo que acompaña a los de mayúsculas.
   async function borrarLista(ctx, lst) {
-    var prefs = [R.CONFIG.ETIQUETA + " · " + R.C.MAY, R.CONFIG.ETIQUETA + " · " + R.C.ENM];
+    var prefs = [R.CONFIG.ETIQUETA + " · " + R.C.MAY, R.CONFIG.ETIQUETA + " · " + R.C.ENM, R.CONFIG.ETIQUETA + " · " + R.C.ORT];
     lst.forEach(function (c) {
       var cont = c.content || "";
       if (prefs.some(function (p) { return cont.indexOf(p) === 0; })) { try { c.getRange().font.underline = "None"; } catch (e) {} }
@@ -432,6 +443,22 @@
             ecuacion[o.i].forEach(function (m) { pend.push(marca(ps[o.i], m)); });
           });
         }
+      }
+
+      // Ortografía: comentario con sugerencias (hasta 3 por palabra) y subrayado rojo en todas
+      if (opc.revisor) {
+        avance("Revisando ortografía…");
+        var desc = await ortografiaEn(ctx, opc.revisor, opc), sug = 0;
+        desc.forEach(function (g) {
+          var s = sug < 200 ? opc.revisor.sugerir(g.palabra, 4) : [];
+          sug++;
+          var txtC = "Palabra no reconocida por el diccionario" + (g.casos.length > 1 ? " (aparece " + g.casos.length + " veces)" : "") + "." +
+            (s.length ? " ¿Quisiste decir: " + s.join(", ") + "?" : "") + " Si es correcta, agrégala a las palabras aceptadas.";
+          g.casos.forEach(function (c, i) {
+            pend.push({ x: c.x, off: c.off, len: c.len, cat: C.ORT, mayus: true,
+              texto: R.CONFIG.ETIQUETA + " · " + C.ORT + "] " + txtC });
+          });
+        });
       }
 
       pend = pend.filter(function (it) { return opc.categorias.indexOf(it.cat) >= 0; });
@@ -698,11 +725,93 @@
     });
   }
 
+
+  /* ==========================================================================
+   * ORTOGRAFÍA (diccionario completo)
+   * ========================================================================== */
+  var RE_PALABRA = /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+(?:['’][A-Za-z]+)*/g;
+  var RE_NO_PALABRA = /(https?:\/\/|www\.)\S+|\S+@\S+\.\S+/g;
+
+  // Palabras desconocidas de un párrafo: [{off, len, palabra}]
+  function desconocidasEn(txt, revisor, memo) {
+    var zonas = R.todas(RE_NO_PALABRA, txt).map(function (m) { return [m.index, m.index + m[0].length]; });
+    var out = [];
+    R.todas(RE_PALABRA, txt).forEach(function (m) {
+      var w = m[0], i = m.index;
+      if (w.length < 3) return;
+      if (zonas.some(function (z) { return i >= z[0] && i < z[1]; })) return;
+      if (/\d/.test(txt.charAt(i - 1)) || /\d/.test(txt.charAt(i + w.length))) return;   // 5km, H2O
+      if (w === w.toUpperCase()) return;                                               // siglas
+      if (/[A-ZÁÉÍÓÚÑ]/.test(w.slice(1))) return;                                      // iPhone, McDonald
+      var cap = w.charAt(0) !== w.charAt(0).toLowerCase();
+      if (cap) {
+        var antes = txt.slice(0, i);
+        var inicio = /^\s*(?:\d+[.)]\s+|[a-zA-Z][.)]\s+|[•◦▪●\-–—]\s*)?["“«(¿¡]*$/.test(antes) || /[.!?…:]["”»)]?\s+["“«(¿¡]*$/.test(antes);
+        if (!inicio) return;                                                           // nombre propio
+      }
+      var k = w.replace(/’/g, "'");
+      if (!(k in memo)) memo[k] = revisor.correcta(k);
+      if (!memo[k]) out.push({ off: i, len: w.length, palabra: w });
+    });
+    return out;
+  }
+
+  async function ortografiaEn(ctx, revisor, opc) {
+    var ps = await cargarParrafos(ctx), memo = {}, porPalabra = {};
+    ps.forEach(function (x) {
+      if (NO_REVISAR.indexOf(x.tipo) >= 0 || x.tipo === "TITULO" && /^T1\s/.test(x.t)) return;
+      desconocidasEn(x.txt, revisor, memo).forEach(function (d) {
+        var k = d.palabra.toLowerCase();
+        (porPalabra[k] = porPalabra[k] || { palabra: d.palabra, casos: [] }).casos.push({ x: x, off: d.off, len: d.len });
+      });
+    });
+    return Object.keys(porPalabra).map(function (k) { return porPalabra[k]; });
+  }
+
+  // Lista para la pestaña Palabras → Ortografía
+  async function palabrasDesconocidas(revisor) {
+    return Word.run(async function (ctx) {
+      var lst = await ortografiaEn(ctx, revisor, {});
+      return lst.sort(function (a, b) { return b.casos.length - a.casos.length || a.palabra.localeCompare(b.palabra); })
+        .map(function (g) { return { palabra: g.palabra, n: g.casos.length }; });
+    });
+  }
+
+  // Cambia todas las apariciones de una palabra (palabra completa, mismas mayúsculas)
+  async function cambiarPalabra(palabra, nueva) {
+    return Word.run(async function (ctx) {
+      var col = ctx.document.body.search(clave(palabra), { matchCase: false, matchWholeWord: true });
+      col.load("text");
+      await ctx.sync();
+      var n = 0;
+      col.items.forEach(function (it) {
+        if (it.text.toLowerCase() !== palabra.toLowerCase()) return;
+        it.insertText(R.adaptar(it.text, nueva), "Replace"); n++;
+      });
+      await ctx.sync();
+      return n;
+    });
+  }
+
+  async function irAPalabra(palabra, indice) {
+    return Word.run(async function (ctx) {
+      var col = ctx.document.body.search(clave(palabra), { matchCase: false, matchWholeWord: true });
+      col.load("text");
+      await ctx.sync();
+      var lst = col.items.filter(function (it) { return it.text.toLowerCase() === palabra.toLowerCase(); });
+      if (!lst.length) return 0;
+      lst[indice % lst.length].select();
+      await ctx.sync();
+      return lst.length;
+    });
+  }
+
   global.DidactecaMotor = {
     soporta: soporta, corregir: corregir, comentar: comentar, borrarComentarios: borrarComentarios,
     contarComentarios: function () { return Word.run(async function (ctx) { return (await contarDidacteca(ctx)).length; }); },
     formato: formato, colores: colores, verificar: verificar, seleccion: seleccion, insertar: insertar,
     siguienteEnlace: siguienteEnlace, reemplazarEnlace: reemplazarEnlace,
+    palabrasDesconocidas: palabrasDesconocidas, cambiarPalabra: cambiarPalabra, irAPalabra: irAPalabra,
     clave: clave
   };
 })(typeof window !== "undefined" ? window : globalThis);

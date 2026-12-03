@@ -102,6 +102,13 @@
     .ancho { width: 100%; margin-top: 6px; }
     ul.nota { padding-left: 16px; margin: 0 0 10px; }
     nav button { font-size: 12px; }
+    .segmentos { display: flex; border: 1px solid var(--borde); border-radius: 6px; overflow: hidden; margin-bottom: 12px; }
+    .segmentos button { flex: 1; border: 0; background: #fff; padding: 7px; font: inherit; color: var(--gris); cursor: pointer; }
+    .segmentos button.activo { background: var(--verde-osc); color: #fff; font-weight: 600; }
+    .orto { background: #fff; border: 1px solid var(--borde); border-left: 4px solid var(--alerta); border-radius: 4px; padding: 8px 10px; margin-bottom: 6px; }
+    .orto .pal { font-weight: 600; color: var(--alerta); }
+    .orto .pal small { color: var(--gris); font-weight: 400; margin-left: 4px; }
+    .orto .sugs { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
     /* Interruptor del modo inglés */
     .interruptor { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--borde); border-radius: 6px; padding: 10px; margin-bottom: 12px; cursor: pointer; }
     .interruptor input { position: absolute; opacity: 0; width: 0; height: 0; }
@@ -150,7 +157,7 @@
 
   <nav>
     <button data-tab="revisar" class="activo">Revisar</button>
-    <button data-tab="variantes">Variantes</button>
+    <button data-tab="variantes">Palabras</button>
     <button data-tab="lista">Lista</button>
     <button data-tab="formato">Formato</button>
     <button data-tab="apa">APA</button>
@@ -172,6 +179,7 @@
       <label class="check sub"><input type="checkbox" id="op-cc" checked> Con control de cambios (recomendado)</label>
       <label class="check"><input type="checkbox" id="op-com" checked> Comentarios para revisión</label>
       <label class="check sub"><input type="checkbox" id="op-borrar" checked> Borrar antes los comentarios previos de Didacteca</label>
+      <label class="check sub"><input type="checkbox" id="op-orto" checked> Revisar ortografía (diccionario completo)</label>
       <label class="check sub"><input type="checkbox" id="op-num" checked> Revisar numeración de figuras, tablas y ejemplos</label>
       <label class="check sub" id="fila-exactas"><input type="checkbox" id="op-exactas"> Incluir criterios de Exactas (Matemáticas)</label>
       <label class="check"><input type="checkbox" id="op-ver" checked> Verificar tipografía y párrafos de más de 10 renglones</label>
@@ -189,6 +197,19 @@
 
     <!-- VARIANTES -->
     <section id="panel-variantes" class="oculto">
+      <div class="segmentos">
+        <button id="seg-variantes" class="activo">Variantes</button>
+        <button id="seg-orto">Ortografía</button>
+      </div>
+      <div id="vista-orto" class="oculto">
+        <p class="nota" style="margin-top:0">Busca las palabras que no están en el diccionario (español o inglés, según el modo).
+          No se revisan nombres propios, siglas ni instrucciones DE:.</p>
+        <button class="btn primario" id="btn-orto">Revisar ortografía</button>
+        <div id="orto-estado" class="resumen"></div>
+        <div id="orto-lista"></div>
+        <p class="nota">Las palabras que aceptes se guardan en esta computadora. Para todo el equipo, hay que agregarlas a <code>aceptadas.txt</code> en GitHub.</p>
+      </div>
+      <div id="vista-variantes">
       <label class="campo" for="palabra">Palabra (opcional)</label>
       <input type="text" id="palabra" placeholder="Ej. joules. Vacío = toda la lista">
       <label class="check"><input type="checkbox" id="solo-seleccion"> Buscar solo en el texto seleccionado</label>
@@ -207,6 +228,7 @@
         Si el control de cambios está activo, los cambios quedan marcados. Revisa el cuerpo del documento
         (incluidas las tablas); no revisa notas al pie, encabezados ni cuadros de texto.
       </p>
+      </div>
     </section>
 
     <!-- LISTA -->
@@ -322,6 +344,7 @@
     }
   </script>
   <script src="reglas.js"></script>
+  <script src="ortografia.js"></script>
   <script src="apa.js"></script>
   <script src="motor.js"></script>
   <script src="taskpane.js"></script>

@@ -1,0 +1,20 @@
+# PALABRAS ACEPTADAS POR EL REVISOR ORTOGRÁFICO
+# Una palabra por línea. Se suman al diccionario (nombres propios frecuentes,
+# términos de las materias, siglas que se escriben en minúscula, etc.).
+# Las formas preferidas de lista.txt ya se aceptan solas.
+Didacteca
+SEGEY
+CONALEP
+SABES
+COBAY
+SEER
+SNB
+NEM
+progresión
+progresiones
+submódulo
+submódulos
+ladillo
+ladillos
+infografía
+infografías

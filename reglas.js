@@ -41,6 +41,7 @@
     EXJ: "EX Ejemplos",
     EXT: "EX Tablas",
     NUM: "Numeración",
+    ORT: "Ortografía",
     ENP: "EN Puntuación",
     ENM: "EN Mayúsculas",
     ENN: "EN Números",
@@ -48,7 +49,7 @@
     ENR: "EN Recursos",
     ENE: "EN Extensión"
   };
-  var CATEGORIAS = [C.PER, C.PUN, C.MAY, C.ACE, C.INC, C.PAR, C.NUM];
+  var CATEGORIAS = [C.PER, C.PUN, C.MAY, C.ACE, C.INC, C.PAR, C.NUM, C.ORT];
   var CATEGORIAS_EX = [C.EXN, C.EXE, C.EXJ, C.EXT];
   var CATEGORIAS_EN = [C.ENP, C.ENM, C.ENN, C.ENT, C.ENR, C.ENE, C.NUM];
 
@@ -779,12 +780,83 @@
       cambiar: function (t) { return /^\$ \d$/.test(t) ? "$" + t.charAt(2) : t; } }
   ];
 
+  /* ==========================================================================
+   * NÚMEROS CON LETRA → CIFRAS
+   * No se tocan: uno/una/un, el número al inicio de oración o pegado a una viñeta,
+   * los títulos, las citas entre comillas ni los nombres propios (Cinco de Mayo).
+   * ========================================================================== */
+  var NUM_VAL = {
+    dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9,
+    diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15,
+    "dieciséis": 16, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19,
+    veinte: 20, "veintiún": 21, veintiuno: 21, veintiuna: 21, "veintidós": 22, veintidos: 22, "veintitrés": 23, veintitres: 23,
+    veinticuatro: 24, veinticinco: 25, "veintiséis": 26, veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29,
+    treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90,
+    cien: 100, ciento: 100, doscientos: 200, doscientas: 200, trescientos: 300, trescientas: 300,
+    cuatrocientos: 400, cuatrocientas: 400, quinientos: 500, quinientas: 500, seiscientos: 600, seiscientas: 600,
+    setecientos: 700, setecientas: 700, ochocientos: 800, ochocientas: 800, novecientos: 900, novecientas: 900,
+    mil: 1000
+  };
+  // «un», «uno» y «una» solo cuentan dentro de un compuesto (treinta y un, cuarenta y una…)
+  var NUM_UNO = { un: 1, uno: 1, una: 1 };
+  var NUM_PAL = Object.keys(NUM_VAL).concat(Object.keys(NUM_UNO)).sort(function (a, b) { return b.length - a.length; }).join("|");
+  var RE_NUM_LETRA = new RegExp("(^|[^" + L + "])((?:" + NUM_PAL + ")(?:\\s+(?:y\\s+)?(?:" + NUM_PAL + "))*)(?![" + L + "])", "gi");
+
+  function valorNumero(frase) {
+    var toks = frase.toLowerCase().split(/\s+/), total = 0, actual = 0, ultimo = Infinity, previoY = false;
+    for (var i = 0; i < toks.length; i++) {
+      var t = toks[i];
+      if (t === "y") {
+        // «y» solo entre decena (30-90) y unidad
+        if (!(ultimo >= 30 && ultimo <= 90 && ultimo % 10 === 0)) return null;
+        previoY = true; continue;
+      }
+      var v = NUM_VAL[t] !== undefined ? NUM_VAL[t] : NUM_UNO[t];
+      if (v === undefined) return null;
+      if (v === 1 && !previoY && !(i > 0 && toks[i - 1] !== "y" && false)) {
+        if (!previoY) return null;   // «un/uno/una» sueltos no se convierten
+      }
+      if (previoY && !(v >= 1 && v <= 9)) return null;
+      if (!previoY && ultimo >= 30 && ultimo <= 90 && ultimo % 10 === 0 && v < 10 && actual % 100 !== 0) return null; // «treinta dos»
+      previoY = false;
+      if (v === 1000) { actual = (actual || 1) * 1000; total += actual; actual = 0; ultimo = 1000; continue; }
+      if (v >= ultimo && ultimo !== 1000) return null;    // orden descendente: dos tres, diez cinco…
+      if (t === "cien" && i < toks.length - 1 && toks[i + 1] !== "mil") return null; // «cien veinte» no; es «ciento veinte»
+      actual += v; ultimo = v;
+    }
+    if (previoY) return null;
+    var n = total + actual;
+    if (toks.length === 1 && (toks[0] === "mil" || toks[0] === "cien")) return null; // «mil veces», «cien por ciento»: se dejan
+    return n >= 2 ? n : null;
+  }
+
+  // Devuelve [{off, len, cifra}] para un párrafo (txt) que no sea título
+  function numerosEnLetra(txt, esVineta) {
+    var out = [];
+    todas(RE_NUM_LETRA, txt).forEach(function (m) {
+      var frase = m[2], off = m.index + m[1].length;
+      var v = valorNumero(frase.replace(/\s+/g, " "));
+      if (v === null) return;
+      // Nombre propio: mayúscula fuera del inicio de oración
+      var antes = txt.slice(0, off);
+      var inicio = /^\s*(?:\d+[.)]\s+|[a-zA-Z][.)]\s+|[•◦▪●\-–—]\s*)?$/.test(antes) || /[.!?…:]["”»)]?\s+$/.test(antes) || /[¿¡(]\s*$/.test(antes);
+      if (inicio) return;                                         // inicio de oración o pegado a una viñeta
+      if (/^[A-ZÁÉÍÓÚÑ]/.test(frase)) return;                      // nombre propio (Cinco de Mayo, Los Tres Reyes)
+      var abiertas = (antes.match(/[“«]/g) || []).length - (antes.match(/[”»]/g) || []).length;
+      var rectas = (antes.match(/"/g) || []).length % 2;
+      if (abiertas > 0 || rectas) return;                          // dentro de una cita
+      var cifra = v >= 10000 ? String(v).replace(/\B(?=(\d{3})+(?!\d))/g, " ") : String(v);
+      out.push({ off: off, len: frase.length, cifra: cifra });
+    });
+    return out;
+  }
+
   var API = {
     CONFIG: CONFIG, C: C, CATEGORIAS: CATEGORIAS, CATEGORIAS_EX: CATEGORIAS_EX, REGLAS: REGLAS, RE: RE,
     EX: EX, marcasExactas: marcasExactas, notasTituloEjemplo: notasTituloEjemplo, revisarPaso: revisarPaso,
     marcasEnunciado: marcasEnunciado, notasTituloTabla: notasTituloTabla, SEGEY: SEGEY, INDICADORES: INDICADORES,
     marcaPrimeraPalabra: marcaPrimeraPalabra, revisarNumeracion: revisarNumeracion,
-    CATEGORIAS_EN: CATEGORIAS_EN, marcasIngles: marcasIngles, marcasTituloIngles: marcasTituloIngles, marcasParrafoIngles: marcasParrafoIngles,
+    CATEGORIAS_EN: CATEGORIAS_EN, numerosEnLetra: numerosEnLetra, valorNumero: valorNumero, marcasIngles: marcasIngles, marcasTituloIngles: marcasTituloIngles, marcasParrafoIngles: marcasParrafoIngles,
     marcaVinetaIngles: marcaVinetaIngles, EN_CORRECCIONES_PALABRAS: EN_CORRECCIONES_PALABRAS, EN_CORRECCIONES_SIGNOS: EN_CORRECCIONES_SIGNOS,
     EN_SIGNOS_FUERA: EN_SIGNOS_FUERA, RE_EN_SUSCRIPCION: RE_EN_SUSCRIPCION, necesitaPunto: necesitaPunto, RE_VINETA_MANUAL: RE_VINETA_MANUAL,
     CORRECCIONES_PALABRAS: CORRECCIONES_PALABRAS, CORRECCIONES_SIGNOS: CORRECCIONES_SIGNOS,

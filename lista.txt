@@ -178,6 +178,8 @@ ni siquiera: nisiquiera
 asimismo: asímismo
 de repente: derrepente
 haber: haver
+haya: haiga
+hayan: haigan
 hubo: huvo
 iba: !iva
 íbamos: ivamos
