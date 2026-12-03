@@ -128,6 +128,7 @@
     body.modo-ingles { --verde: #7EB0E6; --verde-claro: #E4EFFB; --verde-osc: #2F64A8; --fondo: #F3F7FC; --borde: #CCDAEC; --azul: #1E3A64; --gris: #56657A; }
     body.modo-ingles header img { filter: hue-rotate(62deg) saturate(1.2); }
     body.modo-ingles #fila-exactas { display: none; }   /* modo ciencias solo en español */
+    body.modo-ciencias #fila-ingles { display: none; }   /* y modo inglés oculto en modo ciencias */
     body:not(.modo-ciencias) .solo-ciencias, body.modo-ciencias .no-ciencias { display: none !important; }   /* botones de Insertar según el modo */
     body.modo-ciencias #fila-exactas .int-estado { color: var(--verde-osc); font-weight: 600; }
     body.modo-ingles nav button[data-tab="apa"] { display: none; }   /* sin APA en modo inglés */
@@ -310,7 +311,7 @@
         <h2 class="titulo-rev">Revisión del documento</h2>
         <p class="subtitulo-rev">Configura los criterios de revisión</p>
       </div>
-      <label class="interruptor">
+      <label class="interruptor" id="fila-ingles">
         <span class="int-nombre"><strong>Modo inglés</strong><span id="estado-ingles" class="int-estado">Desactivado</span></span>
         <input type="checkbox" id="op-ingles">
         <span class="pista"><span class="perilla"></span></span>

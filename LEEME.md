@@ -146,7 +146,7 @@ Siguen siendo revisión manual: si un procedimiento debe ir con o sin formato de
 
 **Ciencias (v3.1, manual «Ciencias Exactas: manual de edición»):**
 
-- **Colores:** con el modo ciencias el panel cambia a tinto (como el modo inglés cambia a azul).
+- **Colores:** con el modo ciencias el panel cambia a tinto (como el modo inglés cambia a azul) y se oculta el interruptor de modo inglés; para volver a verlo, desactiva el modo ciencias.
 - **Leyes, teorías y teoremas en minúscula** (corrección automática, solo a mitad de oración; el nombre propio conserva la mayúscula): «el Teorema de Pitágoras» → «el teorema de Pitágoras», «el Principio de Arquímedes» → «el principio de Arquímedes», también postulado, axioma y conjetura; una lista de teorías («la Teoría de la Relatividad» → «la teoría de la relatividad», celular, atómica, de la evolución…); «Teoría de» solo si sigue un nombre propio («la teoría de Darwin»), para no tocar títulos de libros. Esto aplica siempre. **Solo en modo ciencias:** «la Ley de Ohm» → «la ley de Ohm», «la Primera Ley de Newton» → «la primera ley de Newton» (fuera de él, «Ley de…» suele ser una ley jurídica).
 - **Elementos químicos en minúscula** (modo ciencias, a mitad de oración): «el Oxígeno» → «el oxígeno», 113 nombres. Quedan fuera Mercurio, Plata, Oro, Cobre, Hierro, Indio, Estaño, Radio y Curio, que también son nombres propios frecuentes.
 - **En redondas** (comentario «EX Nombres científicos y unidades» si van en cursiva): «sp.», «spp.» y «aff.» tras un género (Boletus spp.), y los símbolos de unidades después de una cifra (25 kg, 3 ml, 30 °C).
