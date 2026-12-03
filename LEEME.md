@@ -26,7 +26,7 @@ Las reglas, los umbrales y los textos de los comentarios son los del módulo VBA
 - **Disciplinas (manual 2):** minúscula para toda disciplina o rama del conocimiento (incluidas ontología, bioética, epistemología, derecho, ciencias sociales…), también tras «las», «los» o «para la». No se marca el nombre de asignatura seguido de número (Ciencias Sociales II).
 - **Zonas protegidas:** ninguna corrección automática ni comentario toca el texto de una URL, los párrafos de «Creador de actividades» o «Activity maker», ni una instrucción a Diseño dentro de un párrafo de texto («… enlace pendiente – DISEÑO: Generar QR.»): se protege desde la marca DE:, DISEÑO: o Diseño: (o «– De:») hasta el final del párrafo. Las mayúsculas del nombre de la sección se siguen corrigiendo desde Formato.
 - **Fuentes:** «Fuente:» dentro de una tabla también se trata como fuente. «Fuente: Elaboración propia» se corrige a «elaboración».
-- **Fichas sueltas:** un párrafo corto que empieza como ficha APA («Apellido, I. (2020). …», «Institución. (2019). …») se trata como referencia aunque no haya sección de referencias: no se revisa y se pinta de verde. No entra en la búsqueda de citas huérfanas.
+- **Fichas sueltas:** un párrafo corto que empieza como ficha APA («Apellido, I. (2020). …», «Institución. (2019). …») se trata como referencia aunque no haya sección de referencias: no se revisa y se pinta de verde.
 - **No se revisan:** instrucciones para Diseño, referencias, fichas sueltas, líneas de «Fuente:», párrafos de «Creador de actividades», párrafos vacíos y figuras.
 - Los umbrales se cambian en `CONFIG`, al inicio de `reglas.js`.
 
@@ -46,15 +46,6 @@ Revisor ortográfico propio con diccionario completo: el de LibreOffice para esp
 - **Palabras → Ortografía:** lista de palabras desconocidas con su número de apariciones y sugerencias. Por palabra: cambiar todas por una sugerencia, ir a cada aparición, aceptar la palabra u omitirla.
 - No se revisan nombres propios (mayúscula fuera de inicio de oración), siglas, palabras pegadas a cifras, enlaces, correos, instrucciones DE: ni referencias.
 - **Palabras aceptadas:** `aceptadas.txt` (equipo) más las que cada quien acepta en su computadora; las formas preferidas de la lista de variantes se aceptan solas.
-
-## Citas y referencias huérfanas
-
-
-Botón **«Buscar citas y referencias huérfanas»** en la pestaña **APA** (v3.0; antes era una casilla de Revisar). Borra antes los comentarios de una búsqueda anterior. En modo inglés la pestaña APA no aparece. Compara las citas del texto con la sección de referencias:
-
-- **Citas reconocidas:** entre paréntesis (García, 2019), (López y Ruiz, 2020; Pérez et al., 2018, p. 45); narrativas García (2019), Real Academia Española (2026); y líneas «Fuente: Apellido, año» (incluida «elaboración propia con base en…»).
-- **Referencias:** los párrafos bajo el encabezado REFERENCIAS, Referencias, FUENTES o Bibliografía (References en inglés).
-- Se comparan el **primer apellido y el año**. Deja comentario «Citas y referencias» en cada cita sin referencia (y avisa si hay una del mismo autor con otro año) y en cada referencia que no se cita. El reporte muestra los totales.
 
 ## Números con letra → cifras
 

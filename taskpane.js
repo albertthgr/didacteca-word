@@ -108,18 +108,6 @@
     return html;
   }
 
-  function bloqueCitas(r) {
-    if (r.sinSeccion) return '<p class="nota" style="margin:0"><span class="mal">No se encontró la sección de referencias.</span> Se reconoce por un encabezado «REFERENCIAS», «Referencias», «FUENTES» o «Bibliografía» (o «References» en inglés). Se encontraron ' + r.citas + " cita(s) en el texto.</p>";
-    var h = "<table>";
-    h += "<tr><td>Citas en el texto</td><td class=\"n\">" + r.citas + "</td></tr>";
-    h += "<tr><td>Referencias</td><td class=\"n\">" + r.referencias + "</td></tr>";
-    h += "<tr><td>Citas sin referencia</td><td class=\"n " + (r.citasSinRef ? "mal" : "ok") + "\">" + r.citasSinRef + "</td></tr>";
-    h += "<tr><td>Referencias sin citar</td><td class=\"n " + (r.refsSinCita ? "mal" : "ok") + "\">" + r.refsSinCita + "</td></tr>";
-    h += "</table>";
-    if (r.citasSinRef || r.refsSinCita) h += '<p class="nota" style="margin:6px 0 0">Cada caso quedó marcado con un comentario «Citas y referencias». Se comparan el primer apellido y el año.</p>';
-    return h;
-  }
-
   function bloqueNumeracion(r, problemas) {
     var nombres = { figura: "Figuras", tabla: "Tablas", ejemplo: "Ejemplos" };
     var h = "<table>";
@@ -148,19 +136,6 @@
     if (v.sinSegoe) notas.push("Usa «Aplicar formato de plantilla» en la pestaña Formato.");
     if (notas.length) h += '<p class="nota" style="margin:6px 0 0">' + notas.join("<br>") + "</p>";
     return h;
-  }
-
-  // Pestaña APA: búsqueda de citas y referencias huérfanas (v3.0; antes era una casilla en Revisar)
-  async function buscarHuerfanas() {
-    ocupado(true);
-    $("huerfanas-res").innerHTML = '<p class="nota">Buscando…</p>';
-    try {
-      var r = await M.buscarHuerfanas($("op-ingles").checked);
-      $("huerfanas-res").innerHTML = bloqueCitas(r.resumen);
-    } catch (e) {
-      console.error(e);
-      $("huerfanas-res").innerHTML = '<div class="aviso error">No se pudo completar la búsqueda: ' + esc(e.message || String(e)) + "</div>";
-    } finally { ocupado(false); }
   }
 
   // Formato (v3.0): acciones que se ejecutan con un clic
@@ -206,11 +181,10 @@
       }
       if (hacerCom) {
         var infM = {};
-        var opcM = { categorias: categoriasElegidas(), borrarPrevios: $("op-borrar").checked, exactas: $("op-exactas").checked && !$("op-ingles").checked, numeracion: $("op-num").checked, ingles: $("op-ingles").checked, huerfanas: false };   // la búsqueda de huérfanas vive en la pestaña APA (v3.0)
+        var opcM = { categorias: categoriasElegidas(), borrarPrevios: $("op-borrar").checked, exactas: $("op-exactas").checked && !$("op-ingles").checked, numeracion: $("op-num").checked, ingles: $("op-ingles").checked };
         // La ortografía se revisa en Palabras → Ortografía (v3.1)
         await M.comentar(opcM, infM, avance);
         html += '<div class="bloque"><h3>Comentarios para revisión</h3>' + tabla(infM) + "</div>";
-        if (opcM.salidaCitas) html += '<div class="bloque"><h3>Citas y referencias</h3>' + bloqueCitas(opcM.salidaCitas) + "</div>";
         if (opcM.salidaNumeracion) html += '<div class="bloque"><h3>Numeración</h3>' + bloqueNumeracion(opcM.salidaNumeracion, infM["Numeración"] || 0) + "</div>";
         $("reporte").innerHTML = html;
       }
@@ -888,7 +862,7 @@
     document.body.classList.toggle("modo-ingles", on);
     $("estado-ingles").textContent = on ? "Activado" : "Desactivado";
     $("subtitulo").textContent = on ? "Coordinación de Edición · Modo inglés" : "Coordinación de Edición";
-    // En modo inglés no se usan la pestaña APA ni la búsqueda de citas y referencias huérfanas
+    // En modo inglés no se usa la pestaña APA
     if (on && !$("panel-apa").classList.contains("oculto")) cambiarPestana("revisar");
   }
 
@@ -897,7 +871,6 @@
     try { nombre = decodeURIComponent(((Office.context.document && Office.context.document.url) || "").split(/[\\/]/).pop()); } catch (e) {}
     $("op-exactas").checked = guardado !== null ? guardado === "1" : /matem|exactas/i.test(nombre);
     $("op-exactas").addEventListener("change", function () { guardarLS(K_EXACTAS, this.checked ? "1" : "0"); });
-    $("btn-huerfanas").addEventListener("click", buscarHuerfanas);
     var gIng = leerLS(K_INGLES);
     $("op-ingles").checked = gIng !== null ? gIng === "1" : /ingl[eé]s|english/i.test(nombre);
     aplicarModoIngles();

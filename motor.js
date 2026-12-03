@@ -522,14 +522,6 @@
         }
       }
 
-      // Citas y referencias huérfanas
-      if (opc.huerfanas) {
-        var rh = R.citasHuerfanas(ps, opc.ingles);
-        rh.marcas.forEach(function (m) {
-          pend.push({ x: ps[m.i], off: m.off, len: m.len, cat: C.REF, texto: R.CONFIG.ETIQUETA + " · " + C.REF + "] " + m.comentario });
-        });
-        opc.salidaCitas = rh.resumen;
-      }
 
       // Ortografía: comentario con sugerencias (hasta 3 por palabra) y subrayado rojo en todas
       if (opc.revisor) {
@@ -897,24 +889,8 @@
     });
   }
 
-  // Pestaña APA: solo la búsqueda de citas y referencias huérfanas (borra antes las de una búsqueda anterior)
-  async function buscarHuerfanas(ingles) {
-    return Word.run(async function (ctx) {
-      var previos = (await contarDidacteca(ctx)).filter(function (c) { return (c.content || "").indexOf(R.CONFIG.ETIQUETA + " · " + R.C.REF) === 0; });
-      if (previos.length) await borrarLista(ctx, previos);
-      var ps = await cargarParrafos(ctx);
-      var rh = R.citasHuerfanas(ps, ingles);
-      var items = rh.marcas.map(function (m) {
-        return { x: ps[m.i], off: m.off, len: m.len, cat: R.C.REF, texto: R.CONFIG.ETIQUETA + " · " + R.C.REF + "] " + m.comentario };
-      });
-      var inf = {};
-      await enLotes(ctx, items, function (r, it) { r.insertComment(it.texto); }, inf, null, "");
-      return { resumen: rh.resumen, comentados: inf[R.C.REF] || 0 };
-    });
-  }
-
   global.DidactecaMotor = {
-    soporta: soporta, corregir: corregir, comentar: comentar, borrarComentarios: borrarComentarios, buscarHuerfanas: buscarHuerfanas,
+    soporta: soporta, corregir: corregir, comentar: comentar, borrarComentarios: borrarComentarios,
     contarComentarios: function () { return Word.run(async function (ctx) { return (await contarDidacteca(ctx)).length; }); },
     formato: formato, colores: colores, verificar: verificar, seleccion: seleccion, insertar: insertar,
     siguienteEnlace: siguienteEnlace, reemplazarEnlace: reemplazarEnlace,

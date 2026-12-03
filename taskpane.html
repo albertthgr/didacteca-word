@@ -128,7 +128,7 @@
     body.modo-ingles { --verde: #7EB0E6; --verde-claro: #E4EFFB; --verde-osc: #2F64A8; --fondo: #F3F7FC; --borde: #CCDAEC; --azul: #1E3A64; --gris: #56657A; }
     body.modo-ingles header img { filter: hue-rotate(62deg) saturate(1.2); }
     body.modo-ingles #fila-exactas { display: none; }
-    body.modo-ingles nav button[data-tab="apa"] { display: none; }   /* sin APA ni citas huérfanas en modo inglés */
+    body.modo-ingles nav button[data-tab="apa"] { display: none; }   /* sin APA en modo inglés */
     body.modo-ingles mark { background: #FDECEA; }
     body.modo-ingles header { background: #1E3A64; }
     body.modo-ingles .interruptor { border-color: var(--verde); background: var(--verde-claro); }
@@ -526,12 +526,6 @@
       <div id="apa-msg"></div>
       <button class="btn chico ancho" id="apa-reiniciar">Volver a empezar (incluye los omitidos)</button>
 
-      <div class="bloque" style="margin-top:12px">
-        <h3>Citas y referencias huérfanas</h3>
-        <p class="nota" style="margin:0 0 8px">Compara las citas del texto con la sección de referencias (primer apellido y año) y deja un comentario «Citas y referencias» en cada cita sin referencia y en cada referencia sin citar. Antes borra los comentarios de una búsqueda anterior.</p>
-        <button class="btn ancho" id="btn-huerfanas"><svg class="ic"><use href="#i-cita"/></svg><span>Buscar citas y referencias huérfanas</span></button>
-        <div id="huerfanas-res"></div>
-      </div>
     </section>
   </main>
 
