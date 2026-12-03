@@ -90,7 +90,7 @@ Se activan con **Incluir criterios de Exactas (Matemáticas)**, debajo de «Come
 
 Además:
 
-- **Formato → Insertar:** botones para aspa (×) y punto centrado (·).
+- **Formato → Insertar:** botones para aspa (×), punto centrado (·) y signo menos (−).
 
 Siguen siendo revisión manual: si un procedimiento debe ir con o sin formato de ecuación (sumas, restas y ecuaciones lineales van sin formato), la numeración continua o independiente entre incisos, los verbos de resultado y las guías de referencias y fuentes sugeridas (están como códigos QR en la presentación).
 
