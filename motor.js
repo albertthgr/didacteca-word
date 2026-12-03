@@ -111,7 +111,8 @@
    * Ninguna corrección ni comentario toca el texto de una URL ni los párrafos de
    * «Creador de actividades» / «Activity maker» (sección con línea decorativa ● ● ●). */
   var RE_CREADOR = /creador de actividades|activity maker/i;
-  function zonasURL(txt) { return R.todas(RE_NO_PALABRA, txt).map(function (m) { return [m.index, m.index + m[0].length]; }); }
+  // Zonas protegidas: URL, correos e instrucciones a Diseño dentro del párrafo
+  function zonasURL(txt) { return R.todas(RE_NO_PALABRA, txt).map(function (m) { return [m.index, m.index + m[0].length]; }).concat(R.zonasDE(txt)); }
   function enZona(zonas, off, len) { return zonas.some(function (z) { return off < z[1] && off + len > z[0]; }); }
   function saltar(txt, off, len) { return RE_CREADOR.test(txt) || enZona(zonasURL(txt), off, len); }
   function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
@@ -824,7 +825,7 @@
 
   // Palabras desconocidas de un párrafo: [{off, len, palabra}]
   function desconocidasEn(txt, revisor, memo) {
-    var zonas = R.todas(RE_NO_PALABRA, txt).map(function (m) { return [m.index, m.index + m[0].length]; });
+    var zonas = zonasURL(txt);
     var out = [];
     R.todas(RE_PALABRA, txt).forEach(function (m) {
       var w = m[0], i = m.index;

@@ -1100,8 +1100,20 @@
     return marcas;
   }
 
+  /* Instrucción a Diseño dentro de un párrafo (v3.1): «Texto… – DISEÑO: GENERAR QR.»
+   * Desde la marca hasta el final del párrafo no se corrige ni se comenta. */
+  var RE_DE_EN_LINEA = /(?:^|[\s(])((?:DE|DISEÑO|Diseño)\s*[:,]|DISEÑO\s+[A-ZÁÉÍÓÚÑ]{2,})|[–—\-]\s*((?:De|de|diseño)\s*[:,])/;
+  function zonasDE(txt) {
+    var m = RE_DE_EN_LINEA.exec(txt || "");
+    if (!m) return [];
+    var ini = m.index + m[0].indexOf(m[1] || m[2]);
+    // incluye la raya o el guion que separa la instrucción del texto
+    var antes = /\s*[–—\-]?\s*$/.exec(txt.slice(0, ini));
+    return [[antes ? antes.index : ini, txt.length]];
+  }
+
   var API = {
-    revisarListaRefs: revisarListaRefs,
+    revisarListaRefs: revisarListaRefs, zonasDE: zonasDE,
     CONFIG: CONFIG, C: C, CATEGORIAS: CATEGORIAS, CATEGORIAS_EX: CATEGORIAS_EX, REGLAS: REGLAS, RE: RE,
     EX: EX, marcasExactas: marcasExactas, notasTituloEjemplo: notasTituloEjemplo, revisarPaso: revisarPaso,
     marcasEnunciado: marcasEnunciado, notasTituloTabla: notasTituloTabla, SEGEY: SEGEY, INDICADORES: INDICADORES,
