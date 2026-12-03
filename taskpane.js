@@ -33,6 +33,32 @@
   function mensaje(txt, error) { aviso("mensaje", txt, error); }
 
   var ocupadoN = 0;
+  // Dependencias visibles (v3.0): las opciones hijas se deshabilitan y se ven en gris si su opción madre está desmarcada
+  function dependencias() {
+    function fija(id, activa) {
+      var c = $(id); if (!c) return;
+      c.disabled = !activa;
+      var l = c.closest("label"); if (l) l.classList.toggle("deshabilitada", !activa);
+    }
+    fija("op-cc", $("op-corr").checked && hay14);
+    var com = $("op-com").checked && hay14;
+    fija("op-com", hay14);
+    ["op-borrar", "op-orto", "op-num", "op-exactas"].forEach(function (id) { fija(id, com); });
+  }
+
+  // Estados del botón «Revisar documento»: normal, procesando, deshabilitado y finalizado
+  function estadoBotonRevisar(estado) {
+    var b = $("btn-revisar"); if (!b) return;
+    var t = b.querySelector(".txt");
+    b.classList.remove("procesando", "listo");
+    clearTimeout(estadoBotonRevisar.t);
+    if (estado === "procesando") { b.classList.add("procesando"); t.textContent = "Revisando…"; }
+    else if (estado === "listo") {
+      b.classList.add("listo"); t.textContent = "Revisión terminada ✓";
+      estadoBotonRevisar.t = setTimeout(function () { estadoBotonRevisar("normal"); }, 2500);
+    } else t.textContent = "Revisar documento";
+  }
+
   function ocupado(si) {
     ocupadoN += si ? 1 : -1;
     var b = ocupadoN > 0;
@@ -141,6 +167,8 @@
     var html = "";
     $("reporte").innerHTML = "";
     ocupado(true);
+    estadoBotonRevisar("procesando");
+    var terminoBien = false;
     try {
       if (hacerCorr) {
         var infC = {};
@@ -175,11 +203,12 @@
         $("reporte").innerHTML = html;
       }
       avance("Revisión terminada.");
+      terminoBien = true;
     } catch (e) {
       console.error(e);
       avance("");
       $("reporte").innerHTML = html + '<div class="aviso error">Ocurrió un error: ' + textoError(e) + "</div>";
-    } finally { ocupado(false); }
+    } finally { ocupado(false); estadoBotonRevisar(terminoBien ? "listo" : "normal"); }
   }
 
   async function quitarComentarios() {
@@ -808,6 +837,7 @@
       $("op-com").checked = false; $("op-com").disabled = true;
       $("op-cc").checked = false; $("op-cc").disabled = true;
       $("op-borrar").disabled = true; $("btn-quitar-com").disabled = true; $("btn-quitar-com").dataset.fijo = "1";
+      dependencias();
       aviso("aviso-version", "Esta versión de Word no permite que los complementos agreguen comentarios ni activen el control de cambios. Las demás funciones sí están disponibles.", true);
     }
   }
@@ -837,8 +867,9 @@
     Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) {
       b.addEventListener("click", function () { cambiarPestana(b.dataset.tab); });
     });
-    $("op-corr").addEventListener("change", function () { $("op-cc").disabled = !this.checked || !hay14; });
-    $("op-com").addEventListener("change", function () { $("op-borrar").disabled = !this.checked; });
+    $("op-corr").addEventListener("change", dependencias);
+    $("op-com").addEventListener("change", dependencias);
+    dependencias();
     $("btn-revisar").addEventListener("click", revisar);
     $("btn-quitar-com").addEventListener("click", function () {
       conConfirmacion(this, "¿Borrar los comentarios de Didacteca? Clic para confirmar", quitarComentarios);
