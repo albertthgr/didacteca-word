@@ -425,7 +425,7 @@
         if (sm) soloMin[v] = true;
       });
       if (!pref || !vars.length) { errores.push(i + 1); return; }
-      out.push({ preferida: pref, variantes: vars, soloMin: soloMin, manual: manual, seccion: seccion, linea: i });
+      out.push({ preferida: pref, variantes: vars, soloMin: soloMin, manual: manual, seccion: seccion, linea: i, ciencias: /\(ciencias\)/i.test(seccion) });
     });
     return { grupos: out, errores: errores };
   }

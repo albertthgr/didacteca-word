@@ -8,7 +8,7 @@
   var K_BASE = "didacteca.lista.baseEquipo";
   var K_EXACTAS = "didacteca.exactas";
   var K_INGLES = "didacteca.ingles";
-  var LISTA_RESPALDO = "# Lista mínima (no se pudo cargar lista.txt)\n? julio: joule\n? julios: joules\n";
+  var LISTA_RESPALDO = "# Unidades de medida (ciencias)\njulio: !joule\njulios: !joules\n";
 
   var grupos = [];
   var resultados = [];
@@ -175,7 +175,7 @@
     try {
       if (hacerCorr) {
         var infC = {};
-        await M.corregir(grupos, { controlCambios: $("op-cc").checked && hay14, ingles: $("op-ingles").checked, exactas: $("op-exactas").checked && !$("op-ingles").checked }, infC, avance);
+        await M.corregir(gruposVisibles(), { controlCambios: $("op-cc").checked && hay14, ingles: $("op-ingles").checked, exactas: $("op-exactas").checked && !$("op-ingles").checked }, infC, avance);
         html += '<div class="bloque"><h3>Correcciones automáticas</h3>' + tabla(infC) + "</div>";
         $("reporte").innerHTML = html;
       }
@@ -214,6 +214,10 @@
   var K_LOCALES = "didacteca.lista.locales";
   var origenEquipo = "";
 
+  // Grupos «(ciencias)»: solo con el modo ciencias activado y fuera del modo inglés (v3.1)
+  function visible(g) { return !g.ciencias || ($("op-exactas").checked && !$("op-ingles").checked); }
+  function gruposVisibles() { return grupos.filter(visible); }
+
   function claveVar(v) { return String(v).trim().replace(/^!/, "").toLowerCase(); }
 
   function aplicarLista() {
@@ -248,14 +252,14 @@
 
   function categorias() {
     var orden = [], n = {};
-    grupos.forEach(function (g) { var c = g.seccion || "Sin categoría"; if (!(c in n)) { n[c] = 0; orden.push(c); } n[c]++; });
+    gruposVisibles().forEach(function (g) { var c = g.seccion || "Sin categoría"; if (!(c in n)) { n[c] = 0; orden.push(c); } n[c]++; });
     return orden.map(function (c) { return { nombre: c, n: n[c] }; });
   }
 
   function pintarChips() {
     var cats = categorias();
     if (catFiltro && !cats.some(function (c) { return c.nombre === catFiltro; })) catFiltro = null;
-    var h = '<button class="chip-cat' + (catFiltro ? "" : " activo") + '" data-cat="">Todas<span class="n">' + grupos.length + "</span></button>";
+    var h = '<button class="chip-cat' + (catFiltro ? "" : " activo") + '" data-cat="">Todas<span class="n">' + gruposVisibles().length + "</span></button>";
     cats.forEach(function (c) {
       h += '<button class="chip-cat' + (catFiltro === c.nombre ? " activo" : "") + '" data-cat="' + esc(c.nombre) + '">' +
         esc(c.nombre.replace(/\s*\(.*?\)\s*$/, "")) + '<span class="n">' + c.n + "</span></button>";
@@ -275,6 +279,7 @@
     var filtro = R.normaliza($("filtro-lista").value || "");
     var html = "", seccion = null, n = 0;
     grupos.forEach(function (g, gi) {
+      if (!visible(g)) return;
       var todo = [g.preferida].concat(g.variantes).join(" ");
       if (filtro && R.normaliza(todo).indexOf(filtro) < 0) return;
       if (catFiltro && (g.seccion || "Sin categoría") !== catFiltro) return;
@@ -286,7 +291,7 @@
         (g.origen === "local" ? '<button class="quitar" data-gi="' + gi + '" title="Quitar de esta computadora">×</button>' : "") + "</div>";
     });
     $("lista-grupos").innerHTML = html || '<p class="nota" style="margin:6px 0">No hay coincidencias.</p>';
-    $("n-lista").textContent = "(" + (filtro || catFiltro ? n + " de " : "") + grupos.length + ")";
+    $("n-lista").textContent = "(" + (filtro || catFiltro ? n + " de " : "") + gruposVisibles().length + ")";
   }
 
   function guardarLocales(txt, aviso_) {
@@ -390,10 +395,10 @@
 
   async function buscar() {
     if (!grupos.length) { mensaje("La lista está vacía. Agrega grupos en «Lista de variantes», más abajo.", true); return; }
-    var filtro = $("palabra").value.trim(), gs = grupos;
+    var filtro = $("palabra").value.trim(), gs = gruposVisibles();
     if (filtro) {
       var n = R.normaliza(filtro);
-      gs = grupos.filter(function (g) {
+      gs = gruposVisibles().filter(function (g) {
         return [g.preferida].concat(g.variantes).some(function (f) { return R.normaliza(f) === n; });
       });
       if (!gs.length) {
@@ -905,6 +910,7 @@
     $("subtitulo").textContent = on ? "Coordinación de Edición · Modo inglés" : ($("op-exactas").checked ? "Coordinación de Edición · Modo ciencias" : "Coordinación de Edición");
     // En modo inglés no se usa la pestaña APA
     if (on && !$("panel-apa").classList.contains("oculto")) cambiarPestana("revisar");
+    if (grupos.length) pintarLista();   // los grupos «(ciencias)» se ocultan en modo inglés
   }
 
   // Modo ciencias (v3.1): interruptor para los criterios de Exactas (antes, casilla en Comentarios)
@@ -913,6 +919,8 @@
     document.body.classList.toggle("modo-ciencias", on);
     $("estado-ciencias").textContent = on ? "Activado" : "Desactivado";
     if (!$("op-ingles").checked) $("subtitulo").textContent = on ? "Coordinación de Edición · Modo ciencias" : "Coordinación de Edición";
+    if (catFiltro && !gruposVisibles().some(function (g) { return (g.seccion || "Sin categoría") === catFiltro; })) catFiltro = "";
+    if (grupos.length) pintarLista();
   }
 
   function iniciarExactas() {

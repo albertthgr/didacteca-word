@@ -4,10 +4,35 @@
 #   ! antes de una variante = solo en minúscula (!junior no toca «Junior»)
 # Singular y plural van en líneas separadas.
 # La línea de comentario anterior a cada bloque da nombre a la categoría en el reporte.
+# «(ciencias)» en el nombre de la categoría = solo se usa con el modo ciencias activado.
 
-# Unidades (revisión manual)
-? julio: joule
-? julios: joules
+# Unidades de medida (ciencias)
+julio: !joule
+julios: !joules
+hercio: !hertz
+hercios: !hertzs
+vatio: !watt
+vatios: !watts
+amperio: !ampere
+amperios: !amperes
+culombio: !coulomb
+culombios: !coulombs
+voltio: !volt
+voltios: !volts
+ohmio: !ohm
+ohmios: !ohms
+faradio: !farad
+faradios: !farads
+henrio: !henry
+henrios: !henrys
+ergio: !erg
+ergios: !ergs
+dina: !dyne
+dinas: !dynes
+curio: !curie
+curios: !curies
+roentgen: !röntgen
+roentgens: !röntgens
 
 # Símbolos de unidades
 kg: !kgs, !Kg, !Kgs, !KG
@@ -228,3 +253,18 @@ semicírculo: semi círculo
 ? personas afrodescendientes: personas de color
 ? el alumnado: los alumnos
 ? el profesorado: los profesores
+
+# Autores (nombres en español)
+Immanuel Kant: Emmanuel Kant
+Karl Marx: Carlos Marx
+Friedrich Nietzsche: Federico Nietzsche
+Fiódor Dostoievski: Fiódor Dostoyevski, Fedor Dostoievski
+León Tolstói: Lev Tolstói
+Antón Chéjov: Anton Chéjov
+Nikolái Gógol: Nikolai Gógol
+Máximo Gorki: Maksim Gorki
+León Trotski: Lev Trotski
+Iósif Stalin: Josif Stalin
+Mijaíl Gorbachov: Mijail Gorbachov
+Piotr Chaikovski: Piotr Tchaikovski
+Aleksandr Solzhenitsyn: Aleksandr Solyenitsin

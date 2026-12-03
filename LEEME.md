@@ -125,6 +125,8 @@ El reporte muestra además la secuencia encontrada de cada tipo.
 
 ## Modo ciencias (criterios de Exactas)
 
+
+Con el modo ciencias también se usan los grupos de la lista cuya categoría lleva «(ciencias)»: hoy, **Unidades de medida** (joule → julio, hertz → hercio, watt → vatio, ampere → amperio, coulomb → culombio, volt → voltio, ohm → ohmio, farad → faradio, henry → henrio, erg → ergio, dyne → dina, curie → curio, röntgen → roentgen, con sus plurales). Solo se cambian en minúscula, para no tocar a Watt, Hertz, Ohm o Curie. Sin el modo ciencias esos grupos no se corrigen ni aparecen en Palabras.
 Se activan con el interruptor **Modo ciencias**, arriba de Revisar, debajo del de modo inglés (v3.1; antes era una casilla en «Comentarios»). Sirve para correcciones y comentarios. Se activa solo si el nombre del archivo contiene Matem, Exactas, PM, Mate, Cálculo, Física, Química o CNEyT, y el panel recuerda tu elección. En modo inglés no aparece. Fuente: *Matemáticas · Criterios editoriales* (nov. 2026).
 
 | Categoría | Qué revisa |
@@ -207,6 +209,8 @@ júnior: !junior       ← solo en minúscula (no toca «Junior»)
 ```
 
 - Singular y plural van en líneas separadas.
+- Si el nombre de la categoría lleva **«(ciencias)»** («# Unidades de medida (ciencias)»), el grupo solo se usa con el modo ciencias.
+- **Autores (nombres en español):** Immanuel Kant, Karl Marx, Friedrich Nietzsche, Fiódor Dostoievski, León Tolstói, Antón Chéjov, Nikolái Gógol, Máximo Gorki, León Trotski, Iósif Stalin, Mijaíl Gorbachov, Piotr Chaikovski y Aleksandr Solzhenitsyn. Van con nombre completo para no tocar las fichas («Kant, E.»).
 - **Lista del equipo:** edita `lista.txt` en GitHub (lápiz → *Commit changes*). Todos la reciben al abrir el panel.
 - **Palabras propias:** lo que agregas en la pestaña *Lista* se guarda solo en esa computadora y se suma a la lista del equipo, que se sigue actualizando. Cuando una palabra tuya se sube a `lista.txt`, la copia local se quita sola.
 
