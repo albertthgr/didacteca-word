@@ -137,6 +137,12 @@
     .apa-ref { min-height: 70px; background: #fff; border: 1px solid var(--borde); border-radius: 4px; padding: 7px 9px; font-size: 12px; line-height: 1.45; }
     .apa-ref:focus { outline: 2px solid var(--verde); border-color: transparent; }
     .apa-ref:empty:before { content: "Pega aquí la referencia…"; color: var(--gris); }
+    /* Formulario «Completar datos» (v3.1) */
+    #apa-form .cuerpo { display: grid; grid-template-columns: 74px 1fr; gap: 6px 8px; align-items: center; }
+    #apa-form .cuerpo label { font-size: 11.5px; color: var(--gris); }
+    #apa-form .cuerpo input, #apa-form .cuerpo select { width: 100%; box-sizing: border-box; font-size: 12px; padding: 5px 7px; border: 1px solid var(--borde); border-radius: 6px; font-family: inherit; }
+    #apa-form .cuerpo input.falta { border-color: #E0A100; background: #FFFBEA; }
+    #apa-form .ayuda { grid-column: 1 / -1; font-size: 11px; color: var(--gris); margin: 0; }
     .grupo { display: flex; align-items: center; gap: 6px; padding: 5px 2px; border-bottom: 1px solid var(--fondo); font-size: 12px; }
     .grupo .txt { flex: 1; color: var(--gris); word-break: break-word; }
     .grupo .txt strong { color: var(--azul); }
@@ -499,6 +505,18 @@
         <button class="btn ancho" id="apa-generar" style="font-weight:600"><svg class="ic"><use href="#i-generar"/></svg><span>Generar referencia</span></button>
         <label class="campo" style="margin-top:12px">Referencia en APA (puedes editarla antes de reemplazar)</label>
         <div id="apa-ref" contenteditable="true" class="apa-ref"></div>
+        <details id="apa-form" class="grupo-rev oculto">
+          <summary>Completar datos</summary>
+          <div class="cuerpo">
+            <label for="apa-f-autor">Autor</label><input type="text" id="apa-f-autor" placeholder="Apellido, I. o institución">
+            <label for="apa-f-fecha">Fecha</label><input type="text" id="apa-f-fecha" placeholder="2024 (vacío = s.f.)">
+            <label for="apa-f-titulo">Título</label><input type="text" id="apa-f-titulo" placeholder="Título de la obra o página">
+            <label for="apa-f-desc">Descripción</label>
+            <select id="apa-f-desc"><option value="">— (página web)</option><option>Imagen</option><option>Infografía</option><option>Video</option><option>Mapa</option><option>Gráfica</option><option>Diagrama</option></select>
+            <label for="apa-f-sitio">Sitio</label><input type="text" id="apa-f-sitio" placeholder="Nombre del sitio, no el dominio">
+            <p class="ayuda">La referencia se arma mientras escribes. Varios autores: «Apellido, A., Apellido, B. &amp; Apellido, C.». Si una imagen no tiene autor, va el sitio en su lugar.</p>
+          </div>
+        </details>
         <div class="fila" style="margin-top:8px">
           <button class="btn" id="apa-anterior" style="flex:1"><svg class="ic"><use href="#i-anterior"/></svg><span>Anterior</span></button>
           <button class="btn" id="apa-omitir" style="flex:1"><svg class="ic"><use href="#i-omitir"/></svg><span>Omitir</span></button>

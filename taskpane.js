@@ -690,6 +690,7 @@
     $("apa-url").textContent = res.actual.url;
     $("apa-contexto").textContent = res.actual.contexto;
     $("apa-ref").innerHTML = "";
+    apaFormulario(null);
   }
 
   async function apaSiguiente() {
@@ -720,6 +721,32 @@
     finally { ocupado(false); }
   }
 
+  // Formulario «Completar datos» (v3.1): aparece con los datos que dio la página y se abre si falta algo
+  var CAMPOS_APA = ["autor", "fecha", "titulo", "desc", "sitio"];
+  function apaFormulario(campos) {
+    apa.campos = campos || null;
+    $("apa-form").classList.toggle("oculto", !campos);
+    if (!campos) return;
+    CAMPOS_APA.forEach(function (k) { $("apa-f-" + k).value = campos[k] || ""; });
+    var faltan = !campos.titulo || !campos.fecha || (!campos.autor && !(campos.desc && campos.sitio));
+    $("apa-form").open = faltan;
+    apaMarcarFaltantes();
+  }
+  function apaMarcarFaltantes() {
+    ["autor", "fecha", "titulo"].forEach(function (k) {
+      var v = $("apa-f-" + k).value.trim();
+      var falta = !v && !(k === "autor" && $("apa-f-desc").value && $("apa-f-sitio").value.trim());
+      $("apa-f-" + k).classList.toggle("falta", falta);
+    });
+  }
+  function apaDesdeFormulario() {
+    if (!apa.campos) return;
+    var c = { url: apa.campos.url };
+    CAMPOS_APA.forEach(function (k) { c[k] = $("apa-f-" + k).value; });
+    $("apa-ref").innerHTML = window.DidactecaAPA.armar(c, $("op-ingles").checked ? "en" : "es").html;
+    apaMarcarFaltantes();
+  }
+
   async function apaGenerar() {
     if (!apa.actual) return;
     var b = $("apa-generar");
@@ -727,6 +754,7 @@
     try {
       var r = await window.DidactecaAPA.generar(apa.actual.url, $("op-ingles").checked ? "en" : "es");
       $("apa-ref").innerHTML = r.html;
+      apaFormulario(r.campos);
       aviso("apa-msg", r.aviso ? esc(r.aviso) : "Referencia generada. Revísala y pulsa «Reemplazar».", !!r.aviso);
     } catch (e) { console.error(e); aviso("apa-msg", "No se pudo generar la referencia: " + textoError(e), true); }
     finally { b.disabled = false; textoBoton(b, "Generar referencia"); }
@@ -750,6 +778,7 @@
     $("apa-siguiente").addEventListener("click", apaSiguiente);
     $("apa-reemplazar").addEventListener("click", apaReemplazar);
     $("apa-generar").addEventListener("click", apaGenerar);
+    CAMPOS_APA.forEach(function (k) { $("apa-f-" + k).addEventListener(k === "desc" ? "change" : "input", apaDesdeFormulario); });
     $("apa-anterior").addEventListener("click", apaAnterior);
     $("apa-omitir").addEventListener("click", function () {
       if (apa.actual) apa.omitidos.push(apa.actual.clave);

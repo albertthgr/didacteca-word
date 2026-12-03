@@ -27,9 +27,14 @@
       return p.split("-").map(function (q) { return q ? q.charAt(0).toUpperCase() + "." : ""; }).join("-");
     }).join(" ");
   }
+  // Instituciones, obras y grupos: no se invierten («The Florentine Codex», «Museo Nacional de Antropología»)
+  var RE_ORG = /\b(museum|museo|library|biblioteca|archive|archivo|institute|instituto|universidad|university|college|colegio|escuela|school|department|departamento|government|gobierno|agency|agencia|foundation|fundación|fundacion|office|oficina|press|studio|estudio|society|sociedad|collection|colección|coleccion|codex|códice|codice|códex|encyclopedia|enciclopedia|wikipedia|team|equipo|staff|redacción|redaccion|editorial|editores|news|noticias|magazine|revista|journal|organization|organisation|organización|organizacion|association|asociación|asociacion|council|consejo|ministry|ministerio|secretaría|secretaria|comisión|comision|commission|center|centre|centro|group|grupo|company|compañía|inc|ltd|corp|nasa|unesco|unicef|onu|inegi|conacyt|sep|unam|ipn)\b|^(the|el|la|los|las|le|les|il|der|die|das)\s/i;
+  function esOrg(n) { n = limpio(n); return RE_ORG.test(n) || /^[A-ZÁÉÍÓÚÑ]{2,}$/.test(n); }
+
   function autor(c) {
     if (c.name) return limpio(c.name);
     var ap = limpio(c.lastName), no = limpio(c.firstName);
+    if (no && ap && esOrg(no + " " + ap)) return no + " " + ap;
     if (!ap) return no;
     return no ? ap + ", " + iniciales(no) : ap;
   }
@@ -227,6 +232,27 @@
     return { texto: partes.join(" ").replace(/\.\./g, "."), html: html.join(" ").replace(/\.\./g, ".") };
   }
 
+  /* ---------- Referencia desde campos (formulario «Completar datos», v3.1) ----------
+   * c: { autor, fecha, titulo, desc, sitio, url } → { texto, html }
+   * Estilo de la casa: sin autor, la imagen lleva el sitio como autor; la página web, el título primero. */
+  function armar(c, idioma) {
+    idioma = idioma === "en" ? "en" : "es";
+    var ph = idioma === "en" ? { a: "[Author]", t: "[Title]" } : { a: "[Autor]", t: "[Título]" };
+    var fe = limpio(c.fecha).replace(/^\(|\)\.?$/g, "");
+    if (!fe || /^(s\.?\s?f\.?|n\.?\s?d\.?|sin fecha)$/i.test(fe)) fe = TXT[idioma].sf;
+    var f = "(" + fe + ")";
+    var tit = sinPunto(c.titulo) || ph.t, desc = limpio(c.desc), sitio = sinPunto(c.sitio), url = limpio(c.url);
+    var quien = sinPunto(c.autor) ? limpio(c.autor) : (desc && sitio ? sitio : (desc ? ph.a : ""));
+    var d = desc ? " [" + desc + "]" : "";
+    var t = [], h = [];
+    function push(a, b) { t.push(a); h.push(b === undefined ? esc(a) : b); }
+    if (quien) { push(conPunto(quien) + " " + f + "."); push(tit + d + ".", "<i>" + esc(tit) + "</i>" + esc(d) + "."); }
+    else { push(tit + d + ".", "<i>" + esc(tit) + "</i>" + esc(d) + "."); push(f + "."); }
+    if (sitio && (desc || sitio !== sinPunto(quien)) && sitio !== tit) push(sitio + ".");
+    if (url) push(url);
+    return { texto: t.join(" ").replace(/\.\./g, "."), html: h.join(" ").replace(/\.\./g, ".") };
+  }
+
   /* ---------- Enlace directo a un archivo de imagen ---------- */
   var RE_ARCHIVO_IMG = /\.(jpe?g|png|gif|webp|svg|bmp|tiff?|avif)(?:[?#].*)?$/i;
   // upload.wikimedia.org/wikipedia/commons/(thumb/)a/ab/Nombre.jpg(/800px-…) → página del archivo en Commons
@@ -245,8 +271,7 @@
   function comoPersona(n) {
     n = limpio(n);
     var p = n.split(" ");
-    var org = /\b(museum|museo|library|biblioteca|archive|archivo|institute|instituto|universidad|university|department|government|gobierno|agency|agencia|foundation|fundación|office|press|studio|society|collection|colección|nasa|unesco)\b/i;
-    if (p.length < 2 || p.length > 4 || org.test(n) || /,/.test(n) || !p.every(function (w) { return /^[A-ZÁÉÍÓÚÑ]/.test(w) || /^(de|del|van|von|da|la)$/.test(w); })) return { name: n };
+    if (p.length < 2 || p.length > 4 || esOrg(n) || /,/.test(n) || !p.every(function (w) { return /^[A-ZÁÉÍÓÚÑ]/.test(w) || /^(de|del|van|von|da|la)$/.test(w); })) return { name: n };
     var i = p.length - 1;
     while (i > 1 && /^(de|del|van|von|da|la)$/.test(p[i - 1])) i--;
     return { firstName: p.slice(0, i).join(" "), lastName: p.slice(i).join(" ") };
@@ -303,7 +328,8 @@
         texto: e[0] + " (" + TXT[idioma].sf + "). " + e[1] + " " + e[2] + ". " + e[3] + ". " + url,
         html: esc(e[0]) + " (" + esc(TXT[idioma].sf) + "). <i>" + esc(e[1]) + "</i> " + esc(e[2]) + ". " + esc(e[3]) + ". " + esc(url),
         url: url,
-        aviso: "El enlace va directo a un archivo de imagen, no a una página: no trae autor, título ni sitio. Busca la página donde se publicó la imagen (la entrada del blog, la ficha del banco de imágenes) y usa ese enlace, o completa los datos entre corchetes."
+        campos: { autor: "", fecha: "", titulo: "", desc: TXT[idioma].imagen, sitio: "", url: url },
+        aviso: "El enlace va directo a un archivo de imagen, no a una página: no trae autor, título ni sitio. Busca la página donde se publicó la imagen (la entrada del blog, la ficha del banco de imágenes) y usa ese enlace, o llena los datos en «Completar datos»."
       };
     }
     var archivo = archivoCommons(url), item = null, avisos = [];
@@ -315,6 +341,8 @@
       if (archivo) { try { item = await datosCitoid(url, idioma); } catch (e2) {} }
     }
     // Bancos de imágenes: imagen con el nombre correcto del sitio y un título limpio
+    // Páginas de imagen de World History Encyclopedia
+    if (item && /worldhistory\.org\/images?\//i.test(url)) { item.itemType = "artwork"; item.websiteTitle = "World History Encyclopedia"; }
     if (sit && sit.banco && !archivo) {
       var deURL = tituloDeURL(url);
       var bruto = item ? limpio(item.title) : "", autorSitio = "";
@@ -329,7 +357,7 @@
       var titulo = lt.titulo;
       if (sit.nombre === "Shutterstock" && deURL) { titulo = deURL; avisos.push("El título viene en inglés: tradúcelo al español."); }
       else if (!titulo && deURL) { titulo = deURL; avisos.push("El título se tomó de la dirección: revisa los acentos."); }
-      else if (lt.etiquetas) { titulo = idioma === "en" ? "[Title]" : "[Título]"; avisos.push("La página solo trae etiquetas (" + lt.etiquetas + "): escribe un título descriptivo de la imagen en lugar de [Título]."); }
+      else if (lt.etiquetas) { titulo = idioma === "en" ? "[Title]" : "[Título]"; avisos.push("La página solo trae etiquetas (" + lt.etiquetas + "): escribe un título descriptivo de la imagen en «Completar datos»."); }
       if (titulo) {
         var cre = ((item && item.creators) || []).map(function (c) { return c.name ? comoPersona(limpiarNombre(c.name)) : c; })
           .filter(function (c) { return !(c.name && c.name.toLowerCase() === sit.nombre.toLowerCase()); });
@@ -355,7 +383,8 @@
         texto: (sit && sit.banco ? nom + "." : corch[0]) + " " + f + ". " + corch[1] + desc + ". " + nom + ". " + url,
         html: esc(sit && sit.banco ? nom + "." : corch[0]) + " " + esc(f) + ". <i>" + esc(corch[1]) + "</i>" + esc(desc) + ". " + esc(nom) + ". " + esc(url),
         url: url,
-        aviso: "No se pudieron obtener los datos del enlace. Completa lo que está entre corchetes antes de reemplazar." + (avisos.length ? " " + avisos.join(" ") : "")
+        campos: { autor: "", fecha: "", titulo: "", desc: sit && sit.banco ? TXT[idioma].imagen : "", sitio: sit ? sit.nombre : dominioDe(url).replace(/^www\./, ""), url: url },
+        aviso: "No se pudieron obtener los datos del enlace. Complétalos en «Completar datos» antes de reemplazar." + (avisos.length ? " " + avisos.join(" ") : "")
       };
     }
     var out = formatear(item, idioma);
@@ -366,8 +395,18 @@
     if (url !== limpio(original)) avisos.push("Se quitaron los parámetros de rastreo de la URL.");
     out.aviso = avisos.join(" ");
     out.url = url;
+    // Campos editables solo para páginas web e imágenes (artículos, libros y notas conservan su formato)
+    var tipoIt = item.itemType || "webpage";
+    if (["journalArticle", "book", "report", "thesis", "newspaperArticle", "magazineArticle", "bookSection"].indexOf(tipoIt) < 0) {
+      var corta = tipoIt === "artwork";
+      var fe = partesFecha(item.date) ? fecha(item.date, !corta, idioma).replace(/^\(|\)$/g, "") : "";
+      var st = sinPunto(item.websiteTitle || item.publicationTitle || item.blogTitle || "");
+      var ti = sinPunto(item.title || "");
+      if (st && ti) ti = ti.replace(new RegExp("\\s*[|\\-–—:]\\s*" + st.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*$", "i"), "");
+      out.campos = { autor: autores(item.creators, idioma), fecha: fe, titulo: /^\[(Título|Title)\]$/.test(ti) ? "" : ti, desc: corta ? (idioma === "es" ? TXT.es.imagen : (item.medium || TXT.en.imagen)) : "", sitio: st, url: url };
+    }
     return out;
   }
 
-  global.DidactecaAPA = { generar: generar, formatear: formatear, limpiarURL: limpiarURL, limpiarNombre: limpiarNombre, limpiarTitulo: limpiarTitulo, tituloDeURL: tituloDeURL, sitioDe: sitioDe, autores: autores, fecha: fecha, comoPersona: comoPersona };
+  global.DidactecaAPA = { generar: generar, formatear: formatear, armar: armar, limpiarURL: limpiarURL, limpiarNombre: limpiarNombre, limpiarTitulo: limpiarTitulo, tituloDeURL: tituloDeURL, sitioDe: sitioDe, autores: autores, fecha: fecha, comoPersona: comoPersona };
 })(typeof window !== "undefined" ? window : globalThis);
