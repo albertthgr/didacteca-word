@@ -11,7 +11,7 @@
     en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
   };
   var TXT = {
-    es: { sf: "s. f.", y: "y", foto: "Fotografía", imagen: "Imagen", ed: "ed." },
+    es: { sf: "s.f.", y: "y", foto: "Fotografía", imagen: "Imagen", ed: "ed." },
     en: { sf: "n.d.", y: "&", foto: "Photograph", imagen: "Image", ed: "ed." }
   };
 

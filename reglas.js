@@ -104,7 +104,7 @@
     "Guion entre espacios: si es un inciso o acotación, usa rayas; si une palabras, escribe el guion sin espacios.");
   regla(C.PUN, M_NORMAL, "(anti|pre|pro|post|pos|sub|super|ultra|semi|multi|inter|auto|micro|macro|mini|neo|pseudo|seudo|extra|contra|ex)-[a-záéíóúñ]{3,}",
     "El prefijo unido a una palabra común se escribe sin guion (antiinflamatorio, expresidente).", false);
-  regla(C.MAY, M_CRUDO, ":\\s[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+",
+  regla(C.MAY, M_CRUDO, "(?<!^\\s*(?:[Tt][1-4]|TP)\\s*):\\s[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+",   // no aplica al «T1:» de un título
     "Tras dos puntos va minúscula, salvo cita textual, nombre propio o saludo de carta.", false);
   regla(C.PUN, M_CRUDO, "[^\\d\\s]:\\s[^.:]*[^\\d\\s]:\\s", "No se deben acumular dos pares de dos puntos en una sola oración.");
   regla(C.PUN, M_CRUDO, "(\\.\\.\\.|" + ELIPSIS + ")[" + L + "¿¡]",
@@ -121,9 +121,15 @@
   s = "(^|[^" + L + "])([a-záéíóúñ]+,? )(Humanidad|Naturaleza|Universo|Patria|Bandera|Misa|Sistema Solar|Estrella Polar)(?![" + L + "])";
   regla(C.MAY, M_FINAL, s,
     "Mayúscula reverencial o subjetiva: son nombres comunes y van con minúscula (universo, sistema solar, patria).", false);
-  s = "(^|[^" + L + "])(la |de la |de |en |el |del )(Física|Química|Biología|Historia|Geografía|Filosofía|" +
-      "Literatura|Sociología|Psicología|Economía|Antropología|Ética|Lógica|Astronomía|Ecología|" +
-      "Matemática|Matemáticas|Arqueología|Lingüística|Geología)(?![" + L + "])";
+  // Disciplinas y ramas del conocimiento (manual 2): minúscula, salvo como materia reglada.
+  // No se marca el nombre de asignatura seguido de número (Ciencias Sociales II, Física 1).
+  s = "(^|[^" + L + "])(la |las |el |los |de la |de las |del |de los |de |en |para la |para las |para el )(" +
+      "Física|Química|Biología|Historia|Geografía|Filosofía|Literatura|Sociología|Psicología|Economía|" +
+      "Antropología|Ética|Bioética|Ontología|Epistemología|Metafísica|Estética|Teología|Lógica|Astronomía|" +
+      "Ecología|Matemática|Matemáticas|Arqueología|Lingüística|Geología|Informática|Estadística|Pedagogía|" +
+      "Medicina|Ingeniería|Arquitectura|Álgebra|Aritmética|Geometría|Trigonometría|Botánica|Zoología|" +
+      "Genética|Anatomía|Fisiología|Derecho|Ciencia Política|Ciencias Políticas|Ciencias Naturales|" +
+      "Ciencias Sociales|Humanidades)(?![" + L + "])(?!\\s+(?:[IVX]+|\\d+)(?![" + L + "0-9]))";
   regla(C.MAY, M_FINAL, s,
     "Las disciplinas van con minúscula; solo llevan mayúscula como asignatura o estudio reglado (profesor de Matemáticas, licenciatura en Física).", false);
   s = "(^|[^" + L + "])([a-záéíóúñ]+ )(Cubismo|Clasicismo|Enciclopedismo|Futurismo|Expresionismo|Impresionismo|" +
@@ -161,8 +167,6 @@
     "Los gentilicios, los nombres de pueblos y los nombres de lenguas se escriben con minúscula (los mexicas, la cultura olmeca, el náhuatl). Excepción: nombre de asignatura (la materia de Español).", false);
   regla(C.MAY, M_FINAL, PREV + "(Gerente|Juez|Jueza|Magistrado|Magistrada|Fiscal|Embajador|Embajadora|Canciller|Arzobispo|Sacerdote|Ingeniero|Ingeniera|Arquitecto|Arquitecta|Supervisor|Supervisora|Inspector|Inspectora|Tesorero|Tesorera|Regidor|Regidora|Síndico|Síndica|Comandante|Sargento|Almirante|Virrey|Virreina|Faraón|Zar|Sultán|Califa|Pontífice|Abad|Abadesa)(?![" + L + "])",
     "Los cargos, títulos y profesiones se escriben con minúscula (el gobernador, la jueza, el virrey). Las abreviaturas sí llevan mayúscula (Ing., Arq.).", false);
-  regla(C.MAY, M_FINAL, "(^|[^" + L + "])(la |de la |de |en |el |del )(Informática|Estadística|Pedagogía|Medicina|Ingeniería|Arquitectura|Álgebra|Aritmética|Geometría|Trigonometría|Botánica|Zoología|Genética|Anatomía|Fisiología|Ciencias Naturales|Ciencias Sociales)(?![" + L + "])",
-    "Las disciplinas van con minúscula; solo llevan mayúscula como asignatura o estudio reglado (profesor de Matemáticas, licenciatura en Física).", false);
   regla(C.MAY, M_FINAL, PREV + "(Simbolismo|Constructivismo|Minimalismo|Existencialismo|Racionalismo|Empirismo|Idealismo|Materialismo|Estructuralismo|Funcionalismo|Conductismo|Neoliberalismo|Liberalismo|Socialismo|Comunismo|Capitalismo|Feminismo|Nacionalismo|Colonialismo|Imperialismo)(?![" + L + "])",
     "Las corrientes, doctrinas e ideologías se escriben con minúscula (el liberalismo, el conductismo, el capitalismo).", false);
   regla(C.MAY, M_FINAL, PREV + "(Ley|Reglamento|Constitución|Tratado|Decreto|Acuerdo|Código)(?= (de|del|para|sobre)\\s[a-záéíóúñ])",
@@ -223,40 +227,47 @@
       "a.C.=a. C.|d.C.=d. C.|a.m.=a. m.|p.m.=p. m.|E.E.U.U.=EE. UU.|EE.UU.=EE. UU.|" +
       "RR.HH.=RR. HH.|FF.AA.=FF. AA.|DD.HH.=DD. HH.|RR.EE.=RR. EE.") },
     { cat: "M3 Abreviaturas", palabra: true, pares: pares(
-      "EEUU=EE. UU.|RRHH=RR. HH.|FFAA=FF. AA.|DDHH=DD. HH.|RREE=RR. EE.") }
+      "EEUU=EE. UU.|RRHH=RR. HH.|FFAA=FF. AA.|DDHH=DD. HH.|RREE=RR. EE.") },
+    { cat: "M1 Fuente: elaboración propia", palabra: false, pares: pares("Fuente: Elaboración=Fuente: elaboración") }
   ];
 
   /* ---------- Correcciones de puntuación (M1/M4) ----------
    * busca: patrón de búsqueda de Word (el mismo de las macros);
    * cambiar: función que recibe el texto encontrado y devuelve el corregido
-   * (si devuelve el mismo texto, no se toca). */
+   * (si devuelve el mismo texto, no se toca).
+   * js: expresión equivalente en JavaScript; sirve para saber en qué párrafos puede haber
+   * coincidencias y no tocar URL ni «Creador de actividades» (v3.0). */
   var CORRECCIONES_SIGNOS = [
-    { cat: "M4 Comillas francesas a dobles", busca: "« ", comodines: false, cambiar: function () { return CA; } },
-    { cat: "M4 Comillas francesas a dobles", busca: "«", comodines: false, cambiar: function () { return CA; } },
-    { cat: "M4 Comillas francesas a dobles", busca: " »", comodines: false, cambiar: function () { return CC; } },
-    { cat: "M4 Comillas francesas a dobles", busca: "»", comodines: false, cambiar: function () { return CC; } },
-    { cat: "M4 Comillas rectas a tipográficas", busca: '"([!"^13]@)"', comodines: true,
+    { cat: "M4 Comillas francesas a dobles", busca: "« ", comodines: false, js: /« /g, cambiar: function () { return CA; } },
+    { cat: "M4 Comillas francesas a dobles", busca: "«", comodines: false, js: /«/g, cambiar: function () { return CA; } },
+    { cat: "M4 Comillas francesas a dobles", busca: " »", comodines: false, js: / »/g, cambiar: function () { return CC; } },
+    { cat: "M4 Comillas francesas a dobles", busca: "»", comodines: false, js: /»/g, cambiar: function () { return CC; } },
+    { cat: "M4 Comillas rectas a tipográficas", busca: '"([!"^13]@)"', comodines: true, js: /"[^"\r]+"/g,
       cambiar: function (t) { return /^"[^"\r]+"$/.test(t) ? CA + t.slice(1, -1) + CC : t; } },
-    { cat: "M1 Espacios dobles", busca: " {2,}", comodines: true,
+    { cat: "M1 Espacios dobles", busca: " {2,}", comodines: true, js: / {2,}/g,
       cambiar: function (t) { return /^ {2,}$/.test(t) ? " " : t; } },
-    { cat: "M4 Espacio antes de signo de cierre", busca: " ([,.;:\\)\\]\\?\\!" + ELIPSIS + CC + "])", comodines: true,
+    { cat: "M4 Espacio antes de signo de cierre", busca: " ([,.;:\\)\\]\\?\\!" + ELIPSIS + CC + "])", comodines: true, js: new RegExp(" [,.;:)\\]?!" + ELIPSIS + CC + "]", "g"),
       cambiar: function (t) { return t.length === 2 && t.charAt(0) === " " ? t.charAt(1) : t; } },
-    { cat: "M4 Espacio después de signo de apertura", busca: "([\\(\\[¿¡" + CA + "]) ", comodines: true,
+    { cat: "M4 Espacio después de signo de apertura", busca: "([\\(\\[¿¡" + CA + "]) ", comodines: true, js: new RegExp("[(\\[¿¡" + CA + "] ", "g"),
       cambiar: function (t) { return t.length === 2 && t.charAt(1) === " " ? t.charAt(0) : t; } },
-    { cat: "M4 Punto después de comillas de cierre", busca: "([!.])." + CC + "([!.])", comodines: true,
+    { cat: "M4 Punto después de comillas de cierre", busca: "([!.])." + CC + "([!.])", comodines: true, js: new RegExp("[^.]\\." + CC + "[^.]", "g"),
       cambiar: function (t) { return t.length === 4 && t.charAt(1) === "." && t.charAt(2) === CC ? t.charAt(0) + CC + "." + t.charAt(3) : t; } },
-    { cat: "M4 Punto tras ? o !", busca: "([\\?\\!]).([!.])", comodines: true,
+    { cat: "M4 Punto tras ? o !", busca: "([\\?\\!]).([!.])", comodines: true, js: /[?!]\.[^.]/g,
       cambiar: function (t) { return t.length === 3 && t.charAt(1) === "." ? t.charAt(0) + t.charAt(2) : t; } },
-    { cat: "M4 Rangos numéricos sin espacios", busca: "([0-9]) - ([0-9])", comodines: true,
+    { cat: "M4 Rangos numéricos sin espacios", busca: "([0-9]) - ([0-9])", comodines: true, js: /[0-9] - [0-9]/g,
       cambiar: function (t) { return /^\d - \d$/.test(t) ? t.charAt(0) + "-" + t.charAt(4) : t; } }
   ];
 
   /* ---------- Clasificación de párrafos ---------- */
   var RE = {
-    titulo: /^(T[1-4]|TP)(\.|\s|$)/,
-    refs: /^(T[1-4]\.?\s+)?(REFERENCIAS|Referencias|FUENTES|Fuentes|BIBLIOGRAFÍA|Bibliografía|FUENTES CONSULTADAS|Fuentes consultadas|REFERENCES|References|BIBLIOGRAPHY|Bibliography)\s*:?\s*$/,
-    de: /^DE\s*:/,   // una instrucción para Diseño empieza forzosamente con «DE:»
+    titulo: /^(T[1-4]|TP)(\s*[.:]|\s|$)/i,   // T1 Título, T1. Título, T1: Título (también t1)
+    refs: /^([Tt][1-4]\s*[.:]?\s+)?(REFERENCIAS|Referencias|FUENTES|Fuentes|BIBLIOGRAFÍA|Bibliografía|FUENTES CONSULTADAS|Fuentes consultadas|REFERENCES|References|BIBLIOGRAPHY|Bibliography)\s*:?\s*$/,
+    // Instrucción para Diseño: «DE:» (manual 1) y las variantes en uso: DE COLOCAR…, De:, de:, DISEÑO:, Diseño:, DISEÑO,
+    de: /^(?:(?:DE|De|de|DISEÑO|Diseño|diseño)\s*[:,]|(?:DE|DISEÑO)\s+[A-ZÁÉÍÓÚÑ]{2,})/,
+    estiloDE: /^D\s+Instrucci[oó]n/i,
     fuente: /^Fuentes?\s*[:.]/,
+    // Ficha APA suelta (la referencia va debajo del párrafo): «Apellido, I. (2020). …», «Institución. (2019). …»
+    ficha: /^[A-ZÁÉÍÓÚÑ][^()]{1,80}\.?\s*\((\d{4}[a-z]?|s\.\s?f\.)\)\.\s+\S/,
     pie: /^(Figura|FIGURA|Tabla|TABLA|Gráfica|GRÁFICA|Imagen|IMAGEN|Esquema|ESQUEMA)\s*(\d+|#)/,
     mente: new RegExp("(^|[^" + L + "])([a-záéíóúñ]{3,}mente)(?![" + L + "])", "gi"),
     ger: new RegExp("(^|[^" + L + "])([a-záéíóúñ]{2,}(ando|iendo|yendo|ándo|iéndo|yéndo)(se|lo|la|los|las|le|les|me|te|nos)?)(?![" + L + "])", "gi"),
@@ -284,6 +295,9 @@
   // estado: {enRefs} se conserva entre párrafos
   function tipoParrafo(info, t, estado) {
     if (!t.length) return info.figura ? "FIGURA" : "VACIO";
+    if (info.estilo && RE.estiloDE.test(info.estilo)) return "DE";   // estilo «D Instrucción» de la plantilla de Pedagogía
+    if (info.enTabla && RE.fuente.test(t)) return "FUENTE";   // «Fuente: …» dentro de tabla también es fuente
+    if (info.enTabla && RE.de.test(t)) return "DE";           // y también la instrucción para Diseño
     if (info.enTabla) return "TABLA";
     if (RE.titulo.test(t)) { estado.enRefs = RE.refs.test(t); return "TITULO"; }
     if (RE.refs.test(t)) { estado.enRefs = true; return "ENCABEZADO"; }
@@ -291,6 +305,7 @@
     if (RE.pie.test(t) && !estado.enRefs) return "PIE";
     if (estado.enRefs) return "REFERENCIA";
     if (RE.fuente.test(t)) return "FUENTE";
+    if (t.length < 400 && RE.ficha.test(t)) return "FICHA";   // no activa estado.enRefs: solo ese párrafo
     if (info.esLista) return "LISTA";
     if (info.sangriaIzq > cmAPuntos(0.5)) return "CITA";
     if (t.length < 120 && info.negritas === true && t.charAt(t.length - 1) !== ".") return "ENCABEZADO";
@@ -443,6 +458,8 @@
     pasoManual: /^(\d+)[.)]\s+/,
     marcaPaso: /\((A|D|R)\)\.?\s*$/,
     tablaTitulo: /^TABLA\s+\d/i,
+    // Tablas de la plantilla o de cuestionario: no se les pide título, fuente ni encabezados en mayúsculas
+    tablaPlantilla: /^(Meta educativa|Propósito formativo|Contenidos? formativos?|Tipo|Enfoque|Criterios?|Niveles?( de desempeño)?|Indicadores?)\s*$|^¿/i,
     tablaOk: /^TABLA \d+\.\d+\. [^a-záéíóúñ]+$/,
     fuenteOk: /^Fuente:\s+(elaboración propia\.?|.+,\s*(\d{4}[a-z]?|s\.\s?f\.)\.?)$/,
     incisoMal: /^([a-z][.)]|[A-Z][.\-])\s/,
@@ -500,9 +517,8 @@
   // Proceso numerado de la solución
   function revisarPaso(t) {
     var notas = [], esR = false;
-    var m = EX.marcaPaso.exec(t);
-    if (!m) notas.push("Cada proceso numerado termina con (A) análisis, (D) desarrollo o (R) resultado.");
-    else esR = m[1] === "R";
+    // (A), (D) y (R) son solo la leyenda que explica la estructura: no van en el documento
+    if (EX.marcaPaso.test(t)) notas.push("Quita la marca (A), (D) o (R): es solo la leyenda de la estructura y no va en el documento.");
     var cuerpo = t.replace(EX.pasoManual, "");
     var w = ((new RegExp("^[" + LETRA + "]+")).exec(cuerpo) || [""])[0].toLowerCase();
     var esInfinitivo = /(ar|er|ir)$/.test(w) && w.length > 3 && NO_INFINITIVO.indexOf("|" + w + "|") < 0;
@@ -571,7 +587,7 @@
 
     pars.forEach(function (p, i) {
       var t = p.t;
-      if (!t || p.tipo === "DE" || p.tipo === "REFERENCIA") return;
+      if (!t || p.tipo === "DE" || p.tipo === "REFERENCIA" || p.tipo === "FICHA") return;
       var ms = RE_NUM_SEC.exec(t);
       if (ms && t.length < 80) { sec = { nombre: ms[1].toLowerCase(), n: +ms[2] }; return; }
 
@@ -773,13 +789,57 @@
   ];
   var EN_SIGNOS_FUERA = ["M4 Punto después de comillas de cierre", "M4 Rangos numéricos sin espacios"];
   var EN_CORRECCIONES_SIGNOS = [
-    { cat: "EN Punto y coma dentro de las comillas", busca: CC + "[.,]", comodines: true,
+    { cat: "EN Punto y coma dentro de las comillas", busca: CC + "[.,]", comodines: true, js: new RegExp(CC + "[.,]", "g"),
       cambiar: function (t) { return t.length === 2 && t.charAt(0) === CC ? t.charAt(1) + CC : t; } },
-    { cat: "EN Apóstrofe recto (U+0027)", busca: "[A-Za-z][’´′][A-Za-z]", comodines: true,
+    { cat: "EN Apóstrofe recto (U+0027)", busca: "[A-Za-z][’´′][A-Za-z]", comodines: true, js: /[A-Za-z][’´′][A-Za-z]/g,
       cambiar: function (t) { return t.length === 3 ? t.charAt(0) + "'" + t.charAt(2) : t; } },
-    { cat: "EN Signo de pesos sin espacio", busca: "$ [0-9]", comodines: true,
+    { cat: "EN Signo de pesos sin espacio", busca: "$ [0-9]", comodines: true, js: /\$ [0-9]/g,
       cambiar: function (t) { return /^\$ \d$/.test(t) ? "$" + t.charAt(2) : t; } }
   ];
+
+  /* ==========================================================================
+   * SIGNO MENOS EN EXACTAS (v3.0)
+   * En Exactas la resta y el negativo llevan signo menos (−, U+2212), no guion ni guion medio.
+   * - Entre espacios, si a los lados hay una cifra o una variable de una letra: 3x – y, 4 - 2
+   * - Pegado tras «…», «)» o «]» y antes de cifra o paréntesis: 0.333…–0.111…
+   * - Negativo tras =, (, [, operador o coma: x = -3, (–2)
+   * No se tocan los guiones dentro de palabras (físico-químico) ni los rangos de cifras pegadas (1910-1920).
+   * ========================================================================== */
+  var MENOS = "\u2212";
+  // Operandos: cifra, paréntesis, variable de una letra o término algebraico con cifras (2ab, 3xy, x2)
+  var OP_FIN = "(?:[0-9)\\]²³¹⁰⁴-⁹…π]|(?<![" + L + "])[A-Za-z]|(?<![" + L + "0-9])[A-Za-z0-9]*[0-9][A-Za-z]{1,3})";
+  var OP_INI = "(?:[0-9(\\[√π]|[A-Za-z](?![" + L + "])|[A-Za-z]{1,3}[0-9])";
+  var RE_MENOS = new RegExp(
+    "(?<=" + OP_FIN + " )[-–](?= " + OP_INI + ")" +                       // binario con espacios
+    "|(?<=[…)\\]²³])–(?=[0-9(])" +                                       // pegado tras … ) ]
+    "|(?<=(?:^|[=(\\[,+×÷·<>≤≥≈])\\s?)[-–](?=" + OP_INI + ")", "g");     // negativo
+  function menosEnExactas(txt) {
+    return todas(RE_MENOS, txt).map(function (m) { return { off: m.index, len: 1, nuevo: MENOS }; });
+  }
+
+  /* ==========================================================================
+   * ESPACIO FINO ENTRE CIFRA Y SÍMBOLO DE UNIDAD (v3.0)
+   * Entre la cifra y el símbolo va ¼ de espacio de Word (U+2005): 40 °C, 5 km, 250 mL, 15 %.
+   * Se cambia el espacio normal, el de no separación o el fino que ya haya. Sin espacio
+   * solo se corrige «°C», «°F», «%» y «‰» (40°C, 15%), porque «2m» o «3h» pueden ser álgebra.
+   * Las unidades de una sola letra mayúscula (A, V, N, J, W, K) solo con Exactas.
+   * ========================================================================== */
+  var ESPACIO_FINO = "\u2005";
+  var UNIDADES = ["km/h", "m/s", "kWh", "km²", "m²", "m³", "cm²", "cm³", "mm²", "kHz", "MHz", "GHz", "kPa", "mol",
+    "min", "kg", "mg", "µg", "km", "cm", "mm", "µm", "nm", "mL", "ml", "dL", "cL", "ha", "ms", "kJ", "kW", "Hz", "Pa",
+    "KB", "MB", "GB", "TB", "dB", "°C", "°F", "%", "‰", "m", "g", "s", "h", "L"];
+  var UNIDADES_EX = ["A", "V", "N", "J", "W", "K"];
+  function reUnidades(lista) {
+    var u = lista.slice().sort(function (a, b) { return b.length - a.length; })
+      .map(function (x) { return x.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&"); }).join("|");
+    return new RegExp("(?<![" + L + "0-9.,])(\\d+(?:[.,]\\d+)*)([ \\u00A0\\u2009\\u202F]|(?=°[CF]|%|‰))(" + u + ")(?![" + L + "0-9²³/])", "g");
+  }
+  var RE_UNIDAD = reUnidades(UNIDADES), RE_UNIDAD_EX = reUnidades(UNIDADES.concat(UNIDADES_EX));
+  function espaciosUnidades(txt, exactas) {
+    return todas(exactas ? RE_UNIDAD_EX : RE_UNIDAD, txt).map(function (m) {
+      return { off: m.index, len: m[0].length, nuevo: m[1] + ESPACIO_FINO + m[3] };
+    });
+  }
 
   /* ==========================================================================
    * NÚMEROS CON LETRA → CIFRAS
@@ -928,7 +988,7 @@
   function citasHuerfanas(pars, ingles) {
     var citas = [], refs = [], marcas = [];
     pars.forEach(function (p, i) {
-      if (!p.t || p.tipo === "DE" || p.tipo === "TITULO") return;
+      if (!p.t || p.tipo === "DE" || p.tipo === "TITULO" || p.tipo === "FICHA") return;
       if (p.tipo === "REFERENCIA") {
         var k = claveReferencia(p.t);
         if (k) refs.push({ i: i, clave: k, txt: p.txt });
@@ -966,7 +1026,7 @@
     marcaPrimeraPalabra: marcaPrimeraPalabra, revisarNumeracion: revisarNumeracion,
     CATEGORIAS_EN: CATEGORIAS_EN, citasHuerfanas: citasHuerfanas, citasEn: citasEn, numerosEnLetra: numerosEnLetra, valorNumero: valorNumero, marcasIngles: marcasIngles, marcasTituloIngles: marcasTituloIngles, marcasParrafoIngles: marcasParrafoIngles,
     marcaVinetaIngles: marcaVinetaIngles, EN_CORRECCIONES_PALABRAS: EN_CORRECCIONES_PALABRAS, EN_CORRECCIONES_SIGNOS: EN_CORRECCIONES_SIGNOS,
-    EN_SIGNOS_FUERA: EN_SIGNOS_FUERA, RE_EN_SUSCRIPCION: RE_EN_SUSCRIPCION, necesitaPunto: necesitaPunto, RE_VINETA_MANUAL: RE_VINETA_MANUAL,
+    EN_SIGNOS_FUERA: EN_SIGNOS_FUERA, RE_EN_SUSCRIPCION: RE_EN_SUSCRIPCION, necesitaPunto: necesitaPunto, RE_VINETA_MANUAL: RE_VINETA_MANUAL, espaciosUnidades: espaciosUnidades, menosEnExactas: menosEnExactas, ESPACIO_FINO: ESPACIO_FINO,
     CORRECCIONES_PALABRAS: CORRECCIONES_PALABRAS, CORRECCIONES_SIGNOS: CORRECCIONES_SIGNOS,
     RE_ARCHIVO: RE_ARCHIVO, todas: todas,
     textoLimpio: textoLimpio, tipoParrafo: tipoParrafo, cmAPuntos: cmAPuntos,

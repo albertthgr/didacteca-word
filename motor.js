@@ -10,7 +10,7 @@
   var LOTE = 120;
   var COLOR = { amarillo: "#FFFF00", fucsia: "#FF00FF", verde: "#00FF00", turquesa: "#00FFFF" };
   var SUBRAYADO = "#FF0000";
-  var NO_REVISAR = ["VACIO", "FIGURA", "DE", "REFERENCIA", "FUENTE"];
+  var NO_REVISAR = ["VACIO", "FIGURA", "DE", "REFERENCIA", "FUENTE", "FICHA"];
 
   function soporta(set, ver) {
     try { return Office.context.requirements.isSetSupported(set, ver); } catch (e) { return false; }
@@ -21,7 +21,7 @@
   /* ---------- lectura y clasificación de párrafos ---------- */
   async function cargarParrafos(ctx, opc) {
     var pars = ctx.document.body.paragraphs;
-    pars.load("items/text,items/isListItem,items/tableNestingLevel,items/leftIndent,items/font/bold,items/font/name");
+    pars.load("items/text,items/isListItem,items/tableNestingLevel,items/leftIndent,items/font/bold,items/font/name,items/style");
     await ctx.sync();
     var vacios = [];
     pars.items.forEach(function (p, i) {
@@ -48,8 +48,8 @@
     var estado = { enRefs: false };
     return pars.items.map(function (p, i) {
       var t = R.textoLimpio(p.text);
-      var info = { figura: !!fig[i], enTabla: p.tableNestingLevel > 0, esLista: p.isListItem, sangriaIzq: p.leftIndent, negritas: p.font.bold };
-      return { p: p, txt: p.text, t: t, tipo: R.tipoParrafo(info, t, estado), negritas: p.font.bold, fuente: p.font.name, listString: listas[i] || "", esLista: p.isListItem };
+      var info = { figura: !!fig[i], enTabla: p.tableNestingLevel > 0, esLista: p.isListItem, sangriaIzq: p.leftIndent, negritas: p.font.bold, estilo: p.style };
+      return { p: p, txt: p.text, t: t, tipo: R.tipoParrafo(info, t, estado), negritas: p.font.bold, fuente: p.font.name, listString: listas[i] || "", esLista: p.isListItem, enTabla: info.enTabla };
     });
   }
 
@@ -107,6 +107,66 @@
     return hechos;
   }
 
+  /* ---------- zonas protegidas (v3.0) ----------
+   * Ninguna corrección ni comentario toca el texto de una URL ni los párrafos de
+   * «Creador de actividades» / «Activity maker» (sección con línea decorativa ● ● ●). */
+  var RE_CREADOR = /creador de actividades|activity maker/i;
+  function zonasURL(txt) { return R.todas(RE_NO_PALABRA, txt).map(function (m) { return [m.index, m.index + m[0].length]; }); }
+  function enZona(zonas, off, len) { return zonas.some(function (z) { return off < z[1] && off + len > z[0]; }); }
+  function saltar(txt, off, len) { return RE_CREADOR.test(txt) || enZona(zonasURL(txt), off, len); }
+  function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+
+  // Reemplazos con búsqueda de Word que respetan las zonas protegidas.
+  // tareas: [{ busca, opciones, re (RegExp global equivalente en JS), aplicar(rango) → true si cambió, cat }]
+  // Si ninguna coincidencia cae en una zona protegida se busca en todo el documento (rápido);
+  // si no, se busca párrafo por párrafo y se saltan las apariciones protegidas.
+  async function reemplazarProtegido(ctx, tareas, inf, avance, etiqueta) {
+    function ocurrencias(re, txt) { return R.todas(re, txt).map(function (m) { return [m.index, m[0].length]; }); }
+    for (var i = 0; i < tareas.length; i += LOTE) {
+      if (avance && etiqueta) avance(etiqueta);
+      // El texto se vuelve a leer en cada lote: los lotes anteriores pudieron cambiarlo
+      var pars = ctx.document.body.paragraphs;
+      pars.load("items/text");
+      await ctx.sync();
+      var ps = pars.items.map(function (p) { return { p: p, txt: p.text, creador: RE_CREADOR.test(p.text), zonas: zonasURL(p.text) }; });
+      var grupo = tareas.slice(i, i + LOTE);
+      grupo.forEach(function (t) {
+        var cand = ps.filter(function (x) { return ocurrencias(t.re, x.txt).length > 0; });
+        t.cols = [];
+        if (!cand.length) return;
+        var riesgo = cand.some(function (x) {
+          return x.creador || (x.zonas.length && ocurrencias(t.re, x.txt).some(function (o) { return enZona(x.zonas, o[0], o[1]); }));
+        });
+        if (!riesgo) {
+          var col = ctx.document.body.search(t.busca, t.opciones); col.load("text");
+          t.cols.push({ col: col, x: null });
+        } else {
+          cand.forEach(function (x) {
+            if (x.creador) return;
+            var c = x.p.search(t.busca, t.opciones); c.load("text");
+            t.cols.push({ col: c, x: x });
+          });
+        }
+      });
+      try { await ctx.sync(); }
+      catch (e) { grupo.forEach(function (t) { if (t.cols.length) sumar(inf, "(regla omitida: " + t.cat + ")", 1); t.cols = []; }); continue; }
+      grupo.forEach(function (t) {
+        var n = 0;
+        t.cols.forEach(function (c) {
+          var items = c.col.items, permitidos = items;
+          if (c.x && c.x.zonas.length) {
+            var occ = ocurrencias(t.re, c.x.txt);
+            if (occ.length !== items.length) { sumar(inf, "(omitidos junto a una URL)", items.length); return; }
+            permitidos = items.filter(function (it, k) { return !enZona(c.x.zonas, occ[k][0], occ[k][1]); });
+          }
+          permitidos.forEach(function (it) { if (t.aplicar(it)) n++; });
+        });
+        sumar(inf, t.cat, n);
+      });
+      await ctx.sync();
+    }
+  }
+
   /* ---------- mayúsculas sin perder el formato de cada palabra ---------- */
   async function aMayusculas(ctx, rangos) {
     var lst = [];
@@ -159,31 +219,23 @@
           grp.pares.forEach(function (p) { tareas.push({ de: p.de, a: p.a, palabra: grp.palabra, cat: grp.cat }); });
         });
         avance("Corrigiendo grafías y abreviaturas…");
-        for (var i = 0; i < tareas.length; i += LOTE) {
-          var grupo = tareas.slice(i, i + LOTE);
-          grupo.forEach(function (t) {
-            t.col = doc.body.search(clave(t.de), { matchCase: true, matchWholeWord: t.palabra });
-            t.col.load("text");
-          });
-          await ctx.sync();
-          grupo.forEach(function (t) {
-            var n = 0;
-            t.col.items.forEach(function (it) { if (it.text === t.de) { it.insertText(t.a, "Replace"); n++; } });
-            sumar(inf, t.cat, n);
-          });
-          await ctx.sync();
-        }
+        var LW = "A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9";
+        await reemplazarProtegido(ctx, tareas.map(function (t) {
+          return { cat: t.cat, busca: clave(t.de), opciones: { matchCase: true, matchWholeWord: t.palabra },
+            re: new RegExp((t.palabra ? "(?<![" + LW + "])" : "") + escRe(t.de) + (t.palabra ? "(?![" + LW + "])" : ""), "g"),
+            aplicar: function (it) { if (it.text !== t.de) return false; it.insertText(t.a, "Replace"); return true; } };
+        }), inf);
         // 3. Punto final en viñetas (M4; en inglés depende de la estructura y se comenta)
         if (!opc.ingles) {
         avance("Revisando viñetas…");
         var pars = doc.body.paragraphs;
-        pars.load("items/text,items/isListItem");
+        pars.load("items/text,items/isListItem,items/style");
         await ctx.sync();
         var nv = 0;
         pars.items.forEach(function (p) {
           var t = R.textoLimpio(p.text);
           var esVineta = p.isListItem || R.RE_VINETA_MANUAL.test(t);
-          if (!esVineta || /^DE\s*:/.test(t) || /\s$/.test(p.text.replace(/\r$/, ""))) return;
+          if (!esVineta || R.RE.de.test(t) || R.RE.estiloDE.test(p.style || "") || RE_CREADOR.test(t) || /\s$/.test(p.text.replace(/\r$/, ""))) return;
           if (R.necesitaPunto(t)) { p.insertText(".", "End"); nv++; }
         });
         await ctx.sync();
@@ -195,10 +247,32 @@
           avance("Cambiando números con letra por cifras…");
           var psN = await cargarParrafos(ctx), itemsN = [];
           psN.forEach(function (x) {
-            if (["TITULO", "DE", "REFERENCIA", "VACIO", "FIGURA"].indexOf(x.tipo) >= 0) return;
-            R.numerosEnLetra(x.txt).forEach(function (n) { itemsN.push({ x: x, off: n.off, len: n.len, cifra: n.cifra, cat: "M1 Números con letra a cifras" }); });
+            if (["TITULO", "DE", "REFERENCIA", "FICHA", "VACIO", "FIGURA"].indexOf(x.tipo) >= 0) return;
+            R.numerosEnLetra(x.txt).forEach(function (n) { if (saltar(x.txt, n.off, n.len)) return; itemsN.push({ x: x, off: n.off, len: n.len, cifra: n.cifra, cat: "M1 Números con letra a cifras" }); });
           });
           await enLotes(ctx, itemsN, function (r, it) { r.insertText(it.cifra, "Replace"); }, inf, avance, "Números");
+        }
+
+        // 4a. Exactas: guion o guion medio de resta → signo menos (U+2212)
+        if (opc.exactas) {
+          avance("Signo menos en restas y negativos…");
+          var psM = await cargarParrafos(ctx), itemsM = [];
+          psM.forEach(function (x) {
+            if (["TITULO", "DE", "REFERENCIA", "FICHA", "VACIO", "FIGURA"].indexOf(x.tipo) >= 0) return;
+            R.menosEnExactas(x.txt).forEach(function (u) { if (saltar(x.txt, u.off, u.len)) return; itemsM.push({ x: x, off: u.off, len: u.len, nuevo: u.nuevo, cat: "EX Signo menos en lugar de guion" }); });
+          });
+          await enLotes(ctx, itemsM, function (r, it) { r.insertText(it.nuevo, "Replace"); }, inf, avance, "Signo menos");
+        }
+
+        // 4b. Espacio fino (¼ de espacio, U+2005) entre cifra y símbolo de unidad: 40 °C, 5 km
+        if (!opc.ingles) {
+          avance("Espacio fino entre cifras y unidades…");
+          var psU = await cargarParrafos(ctx), itemsU = [];
+          psU.forEach(function (x) {
+            if (["DE", "REFERENCIA", "FICHA", "VACIO", "FIGURA"].indexOf(x.tipo) >= 0) return;
+            R.espaciosUnidades(x.txt, opc.exactas).forEach(function (u) { if (saltar(x.txt, u.off, u.len)) return; itemsU.push({ x: x, off: u.off, len: u.len, nuevo: u.nuevo, cat: "M1 Espacio fino entre cifra y unidad" }); });
+          });
+          await enLotes(ctx, itemsU, function (r, it) { r.insertText(it.nuevo, "Replace"); }, inf, avance, "Unidades");
         }
 
         // 5. Signos de puntuación y espacios (M1/M4), uno por uno
@@ -208,20 +282,8 @@
         for (var k = 0; k < signos.length; k++) {
           var c = signos[k];
           avance("Corrigiendo: " + c.cat.replace(/^M\d\s/, "") + "…");
-          try {
-            var col = doc.body.search(c.busca, { matchWildcards: c.comodines, matchCase: true });
-            col.load("text");
-            await ctx.sync();
-            var n = 0;
-            col.items.forEach(function (it) {
-              var nt = c.cambiar(it.text);
-              if (nt !== it.text) { it.insertText(nt, "Replace"); n++; }
-            });
-            await ctx.sync();
-            sumar(inf, c.cat, n);
-          } catch (e) {
-            sumar(inf, "(regla omitida: " + c.cat + ")", 1);
-          }
+          await reemplazarProtegido(ctx, [{ cat: c.cat, busca: c.busca, opciones: { matchWildcards: c.comodines, matchCase: true }, re: c.js,
+            aplicar: (function (cc) { return function (it) { var nt = cc.cambiar(it.text); if (nt === it.text) return false; it.insertText(nt, "Replace"); return true; }; })(c) }], inf);
         }
       } finally {
         if (previo !== null) { doc.changeTrackingMode = previo; await ctx.sync(); }
@@ -288,14 +350,13 @@
       }
 
       function cerrarEjemplo() {
-        if (est.enSolucion && !est.tieneR && est.solX) {
-          pend.push(enPrimeraPalabra(est.solX, C.EXJ, "La solución no marca ningún resultado (R): el último proceso de cada inciso presenta el resultado con un verbo conjugado (demostramos, obtenemos, probamos, confirmamos)."));
-        }
+        // (A), (D) y (R) son solo la leyenda de la estructura (v3.0): ya no se pide marcar el resultado
         est.enEjemplo = est.enSolucion = false; est.solX = null; est.tieneR = false;
       }
 
       function cerrarTabla(siguiente) {
         var t = tabla; tabla = null; tablas.push(t);
+        if (t.plantilla) return;   // tabla de la plantilla o de cuestionario
         if (!siguiente || siguiente.tipo !== "FUENTE") {
           pend.push(enPrimeraPalabra(t.primero, C.EXT, "Debajo de toda tabla va la fuente: «Fuente: elaboración propia.» o, si el contenido es retomado, «Fuente: Apellido, año.»"));
         } else if (!EX.fuenteOk.test(siguiente.t)) {
@@ -314,10 +375,11 @@
       ps.forEach(function (x, i) {
         // ---- Estructura de Exactas: regiones de ejemplo, solución, actividad y tablas
         if (opc.exactas) {
-          if (tabla && x.tipo !== "TABLA" && x.t) cerrarTabla(x);
-          if (x.tipo === "TABLA" && !tabla) {
+          // Se usa la posición en tabla (no el tipo): «Fuente:» y «DE:» dentro de una tabla tienen su propio tipo
+          if (tabla && !x.enTabla && x.t) cerrarTabla(x);
+          if (x.enTabla && x.t && !tabla) {
             var tit = prevNE && EX.tablaTitulo.test(prevNE.t) ? prevNE : (EX.tablaTitulo.test(x.t) ? x : null);
-            tabla = { primero: x, titulo: tit, enActividad: est.enActividad, k: nTabla++ };
+            tabla = { primero: x, titulo: tit, enActividad: est.enActividad, k: nTabla++, plantilla: EX.tablaPlantilla.test(x.t) };
           }
           if (x.tipo === "TITULO" || x.tipo === "DE") { cerrarEjemplo(); if (x.tipo === "TITULO") est.enActividad = false; }
           if (x.t && x.t.length < 60 && EX.actividad.test(x.t)) { cerrarEjemplo(); est.enActividad = true; }
@@ -353,7 +415,7 @@
             pend.push(enPrimeraPalabra(x, C.ENR, "Las lecturas no deben provenir de sitios con suscripción (The New York Times, The Guardian…)."));
           }
         }
-        if (NO_REVISAR.indexOf(x.tipo) >= 0) return;
+        if (NO_REVISAR.indexOf(x.tipo) >= 0 || RE_CREADOR.test(x.t)) return;
 
         var ms;
         if (opc.ingles) {
@@ -380,6 +442,18 @@
         }
 
         // ---- Reglas de Exactas
+        // Exactas: la resta lleva signo menos; «que:» al final y «: (» antes de una operación son normales
+        if (opc.exactas) {
+          var menos = R.menosEnExactas(x.txt);
+          ms = ms.filter(function (m) {
+            if (/^No se ponen dos puntos tras/.test(m.comentario) && !x.txt.slice(m.off + m.len).trim()) return false;
+            if (/^La coma, el punto y coma y los dos puntos nunca/.test(m.comentario) && /^[:]\s*\(\s*[0-9\-–−√π]/.test(x.txt.substr(m.off, m.len + 3))) return false;
+            if (/^Guion entre espacios/.test(m.comentario) && menos.some(function (u) { return u.off >= m.off && u.off < m.off + m.len; })) {
+              m.cat = C.EXN; m.comentario = "En Exactas, la resta y los negativos llevan signo menos (−, U+2212), no guion. La corrección automática lo cambia.";
+            }
+            return true;
+          });
+        }
         if (opc.exactas && ["CUERPO", "LISTA", "ENCABEZADO", "TABLA", "CITA", "PIE"].indexOf(x.tipo) >= 0) {
           R.marcasExactas(x.txt, x.t, { inicioNumero: x.tipo === "CUERPO" && !est.enSolucion && !x.listString }).forEach(function (m) {
             if (m.ecuacion) (ecuacion[i] = ecuacion[i] || []).push(m);
@@ -399,7 +473,8 @@
           }
         }
 
-        ms.forEach(function (m) { if (m.len > 0) pend.push(marca(x, m)); });
+        var zu = zonasURL(x.txt);
+        ms.forEach(function (m) { if (m.len > 0 && !enZona(zu, m.off, m.len)) pend.push(marca(x, m)); });
       });
       if (tabla) cerrarTabla(null);
       cerrarEjemplo();
@@ -423,6 +498,7 @@
             await ctx.sync();
             var top = tbs.items.filter(function (tb) { return tb.nestingLevel === 1; });
             tablas.forEach(function (t) {
+              if (t.plantilla) return;
               var tb = top[t.k]; if (!tb || !tb.values || !tb.values.length) return;
               var v = tb.values, r = EX.tablaTitulo.test(String(v[0][0] || "").trim()) ? 1 : 0;
               var enc = (v[r] || []).map(function (c) { return String(c).trim(); }).filter(Boolean);
@@ -532,7 +608,7 @@
           case "VACIO": break;
           case "TITULO":
             p.font.bold = true;
-            if (x.t.slice(0, 2) === "T1") { mayus.push(p); p.font.size = 14; } else p.font.size = 12;
+            if (/^T1/i.test(x.t)) { mayus.push(p); p.font.size = 14; } else p.font.size = 12;
             sumar(inf, "M1 Títulos formateados", 1);
             break;
           case "DE":
@@ -584,7 +660,7 @@
           case "TITULO":
             p.font.bold = true; p.font.highlightColor = COLOR.fucsia;
             sumar(inf, "M1 Títulos (fucsia)", 1); break;
-          case "FUENTE": case "REFERENCIA":
+          case "FUENTE": case "REFERENCIA": case "FICHA":
             p.font.highlightColor = COLOR.verde;
             sumar(inf, "M1 Fuentes y referencias (verde)", 1); break;
           case "CUERPO": case "LISTA": case "TABLA": case "CITA": case "PIE": case "ENCABEZADO":
@@ -661,15 +737,20 @@
 
   // Devuelve todos los enlaces del documento, en orden: [{pi, off, len, url, contexto, clave}]
   async function enlacesEn(ctx, soloVerde) {
+    enlacesEn.yaConReferencia = 0;
     var pars = ctx.document.body.paragraphs;
     pars.load("items/text");
     await ctx.sync();
     var cand = [];
+    // Filtro (v3.0): un enlace que ya va dentro de una referencia («Apellido, I. (año). Título. … URL»)
+    // no se propone; solo se cuentan para el reporte.
+    var RE_YA_REF = /\((?:\d{4}[a-z]?(?:,[^)]{0,30})?|s\.\s?f\.|n\.\s?d\.)\)\.\s+\S/;
     pars.items.forEach(function (p, pi) {
       var txt = p.text, vistos = {};
       R.todas(RE_URL, txt).forEach(function (m) {
         var url = m[0].replace(/[.,;:)\]}»”’]+$/, "");
         vistos[url] = (vistos[url] || 0) + 1;
+        if (RE_YA_REF.test(txt.slice(0, m.index))) { enlacesEn.yaConReferencia = (enlacesEn.yaConReferencia || 0) + 1; return; }
         var a = Math.max(0, m.index - 60), b = Math.min(txt.length, m.index + url.length + 60);
         cand.push({ p: p, pi: pi, txt: txt, off: m.index, len: url.length, url: url,
           contexto: (a > 0 ? "…" : "") + txt.slice(a, b) + (b < txt.length ? "…" : ""),
@@ -711,7 +792,7 @@
       var actual = pend[0] || null;
       if (clavePreferida) actual = lst.filter(function (e) { return e.clave === clavePreferida; })[0] || null;
       if (actual) { var r = await ubicarEnlace(ctx, actual); r.select(); await ctx.sync(); }
-      return { total: lst.length, pendientes: pend.length, actual: actual ? { pi: actual.pi, off: actual.off, len: actual.len, url: actual.url, contexto: actual.contexto, clave: actual.clave } : null };
+      return { total: lst.length, yaConReferencia: enlacesEn.yaConReferencia || 0, pendientes: pend.length, actual: actual ? { pi: actual.pi, off: actual.off, len: actual.len, url: actual.url, contexto: actual.contexto, clave: actual.clave } : null };
     });
   }
 
@@ -768,7 +849,7 @@
   async function ortografiaEn(ctx, revisor, opc) {
     var ps = await cargarParrafos(ctx), memo = {}, porPalabra = {};
     ps.forEach(function (x) {
-      if (NO_REVISAR.indexOf(x.tipo) >= 0 || x.tipo === "TITULO" && /^T1\s/.test(x.t)) return;
+      if (NO_REVISAR.indexOf(x.tipo) >= 0 || RE_CREADOR.test(x.t) || x.tipo === "TITULO" && /^T1(\s*[.:]|\s)/i.test(x.t)) return;
       desconocidasEn(x.txt, revisor, memo).forEach(function (d) {
         var k = d.palabra.toLowerCase();
         (porPalabra[k] = porPalabra[k] || { palabra: d.palabra, casos: [] }).casos.push({ x: x, off: d.off, len: d.len });
@@ -815,8 +896,24 @@
     });
   }
 
+  // Pestaña APA: solo la búsqueda de citas y referencias huérfanas (borra antes las de una búsqueda anterior)
+  async function buscarHuerfanas(ingles) {
+    return Word.run(async function (ctx) {
+      var previos = (await contarDidacteca(ctx)).filter(function (c) { return (c.content || "").indexOf(R.CONFIG.ETIQUETA + " · " + R.C.REF) === 0; });
+      if (previos.length) await borrarLista(ctx, previos);
+      var ps = await cargarParrafos(ctx);
+      var rh = R.citasHuerfanas(ps, ingles);
+      var items = rh.marcas.map(function (m) {
+        return { x: ps[m.i], off: m.off, len: m.len, cat: R.C.REF, texto: R.CONFIG.ETIQUETA + " · " + R.C.REF + "] " + m.comentario };
+      });
+      var inf = {};
+      await enLotes(ctx, items, function (r, it) { r.insertComment(it.texto); }, inf, null, "");
+      return { resumen: rh.resumen, comentados: inf[R.C.REF] || 0 };
+    });
+  }
+
   global.DidactecaMotor = {
-    soporta: soporta, corregir: corregir, comentar: comentar, borrarComentarios: borrarComentarios,
+    soporta: soporta, corregir: corregir, comentar: comentar, borrarComentarios: borrarComentarios, buscarHuerfanas: buscarHuerfanas,
     contarComentarios: function () { return Word.run(async function (ctx) { return (await contarDidacteca(ctx)).length; }); },
     formato: formato, colores: colores, verificar: verificar, seleccion: seleccion, insertar: insertar,
     siguienteEnlace: siguienteEnlace, reemplazarEnlace: reemplazarEnlace,

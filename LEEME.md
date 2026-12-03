@@ -1,4 +1,4 @@
-# Complemento Didacteca para Word · v2.5
+# Complemento Didacteca para Word · v3.0
 
 Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Reúne en un solo lugar lo que hacían las macros (`Didacteca_Macros.bas`) y la búsqueda de variantes, y funciona en Word para Windows, Mac y Word en la web.
 
@@ -10,8 +10,8 @@ Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Re
 | --- | --- | --- |
 | **Revisar** | `DID_RevisionCompleta`, `DID_CorreccionesAutomaticas`, `DID_MarcarParaRevision`, `DID_VerificarDocumento`, `DID_QuitarComentariosDidacteca` | Correcciones automáticas (con control de cambios opcional), comentarios `[Didacteca · M#]` con la regla del manual y verificación de tipografía y de párrafos de más de 10 renglones. El reporte aparece en el panel. |
 | **Variantes** | (nueva) | Busca cada grupo de la lista, muestra los casos en contexto y permite cambiarlos uno por uno, omitirlos o cambiar todos (los omitidos no se tocan). |
-| **Lista** | Grafías del manual 5 de `EjecutarCorrecciones` | La lista única de variantes. Alimenta la pestaña Variantes y las correcciones automáticas. |
-| **Formato** | `DID_AplicarFormato`, `DID_AplicarResaltados`, `DID_Sel…`, `DID_Insertar…` | Plantilla del manual 1, colores, formato a la selección y raya o guion medio. |
+| **Palabras → Variantes** (incluye la lista) | Grafías del manual 5 de `EjecutarCorrecciones` | Debajo de la búsqueda de variantes está la lista única de variantes (antes era la pestaña Lista); se oculta al pasar a Ortografía. Alimenta las variantes y las correcciones automáticas. Al agregar una palabra, la categoría se elige en un desplegable. |
+| **Formato** | `DID_Sel…`, `DID_Insertar…` | Formato a la selección (DE, título, fuente, respuesta digital) e insertar aspa, punto centrado, signo menos, flecha, ✓ y ✗. El formato de plantilla se quitó en la v3.0; los colores (`DID_AplicarResaltados`) pasaron a Revisar como casilla «Aplicar colores». |
 
 ## Reglas
 
@@ -21,8 +21,13 @@ Las reglas, los umbrales y los textos de los comentarios son los del módulo VBA
 - **Comentarios:** M2-3, M4, M5, M7 y M11, más la revisión por párrafo (extensión, oraciones largas, conectores repetidos, -mente, gerundios). Se quitaron, a petición de la coordinación, los comentarios de economía y estilo (M8-9), construcción (M6), redacción (M10) y títulos.
 - **Mayúsculas:** además del comentario, el texto se marca con subrayado ondulado rojo (en Word en la web y en Mac el subrayado sale del color del texto). Se detectan cargos y profesiones, disciplinas, movimientos y corrientes, periodos prehistóricos, días, meses, estaciones, puntos cardinales, gentilicios y lenguas, siglas con puntos, mayúscula tras dos puntos y menciones genéricas de leyes. «Quitar comentarios de Didacteca» también quita el subrayado.
 - **Punto final en viñetas:** la corrección automática agrega punto a los elementos de lista que terminan sin signo. No toca los que terminan en dos puntos, coma, punto y coma, interrogación o exclamación, ni los que solo tienen cifras o fórmulas.
-- **Instrucciones para Diseño:** solo se reconocen los párrafos que empiezan con «DE:». Los que empiezan con DISEÑO, INICIA, TERMINA o FIN, o los que están todos en mayúsculas, se tratan como texto normal.
-- **No se revisan:** instrucciones DE:, referencias, líneas de «Fuente:», párrafos vacíos y figuras.
+- **Títulos:** se reconocen «T1 Título», «T1. Título» y «T1: Título» (también en minúscula, «t1:»). La mayúscula tras los dos puntos de «T1:» no se comenta.
+- **Instrucciones para Diseño:** se reconocen «DE:» (manual 1) y las variantes en uso: «DE COLOCAR…» (sin dos puntos), «De:», «de:», «DISEÑO:», «Diseño:» y «DISEÑO,». «De esta forma,…» o «De la Rosa, M.» no cuentan, porque los dos puntos o la coma deben ir pegados. Los párrafos que empiezan con INICIA, TERMINA o FIN, o los que están todos en mayúsculas, se tratan como texto normal.
+- **Disciplinas (manual 2):** minúscula para toda disciplina o rama del conocimiento (incluidas ontología, bioética, epistemología, derecho, ciencias sociales…), también tras «las», «los» o «para la». No se marca el nombre de asignatura seguido de número (Ciencias Sociales II).
+- **Zonas protegidas:** ninguna corrección automática ni comentario toca el texto de una URL ni los párrafos de «Creador de actividades» o «Activity maker». Las mayúsculas del nombre de la sección se siguen corrigiendo desde Formato.
+- **Fuentes:** «Fuente:» dentro de una tabla también se trata como fuente. «Fuente: Elaboración propia» se corrige a «elaboración».
+- **Fichas sueltas:** un párrafo corto que empieza como ficha APA («Apellido, I. (2020). …», «Institución. (2019). …») se trata como referencia aunque no haya sección de referencias: no se revisa y se pinta de verde. No entra en la búsqueda de citas huérfanas.
+- **No se revisan:** instrucciones para Diseño, referencias, fichas sueltas, líneas de «Fuente:», párrafos de «Creador de actividades», párrafos vacíos y figuras.
 - Los umbrales se cambian en `CONFIG`, al inicio de `reglas.js`.
 
 ### Diferencias con las macros
@@ -31,7 +36,6 @@ Las reglas, los umbrales y los textos de los comentarios son los del módulo VBA
 - **Verificación:** solo revisa la tipografía (Segoe UI) y lista los párrafos de más de 10 renglones (estimados). Ya no revisa nombre de archivo, número de páginas ni estructura SEGEY.
 - **Las líneas «Fuente:»** ya no se comentan; las macros generaban ahí falsos positivos («Tras dos puntos va minúscula»).
 - **Deshacer:** Ctrl+Z deshace por pasos, no toda la revisión de una vez. Con control de cambios activado, puedes rechazar las correcciones desde Revisar → Rechazar.
-- **Sangría:** el formato de plantilla ya no modifica la sangría; cada párrafo conserva la que tiene.
 - **Mayúsculas en DE y T1:** se convierten palabra por palabra para conservar cursivas y negritas internas.
 
 ## Ortografía
@@ -45,7 +49,8 @@ Revisor ortográfico propio con diccionario completo: el de LibreOffice para esp
 
 ## Citas y referencias huérfanas
 
-Casilla opcional **«Buscar citas y referencias huérfanas»** (desmarcada por defecto; el panel recuerda tu elección). Compara las citas del texto con la sección de referencias:
+
+Botón **«Buscar citas y referencias huérfanas»** en la pestaña **APA** (v3.0; antes era una casilla de Revisar). Borra antes los comentarios de una búsqueda anterior. En modo inglés la pestaña APA no aparece. Compara las citas del texto con la sección de referencias:
 
 - **Citas reconocidas:** entre paréntesis (García, 2019), (López y Ruiz, 2020; Pérez et al., 2018, p. 45); narrativas García (2019), Real Academia Española (2026); y líneas «Fuente: Apellido, año» (incluida «elaboración propia con base en…»).
 - **Referencias:** los párrafos bajo el encabezado REFERENCIAS, Referencias, FUENTES o Bibliografía (References en inglés).
@@ -54,6 +59,10 @@ Casilla opcional **«Buscar citas y referencias huérfanas»** (desmarcada por d
 ## Números con letra → cifras
 
 La corrección automática cambia los números escritos con letra por cifras (tres → 3, veinticinco → 25, ciento veinte → 120). No se tocan: «un», «uno» y «una»; el número al inicio de oración o pegado a una viñeta (1.); los títulos; las citas entre comillas; los nombres propios (Cinco de Mayo); ni «mil» o «cien» sueltos. En modo inglés no se aplica (allí del uno al diez van con letra).
+
+## Espacio fino entre cifra y unidad
+
+La corrección automática pone ¼ de espacio de Word (U+2005) entre la cifra y el símbolo de unidad o el porcentaje: 40 °C, 5 km, 250 mL, 90 km/h, 2 m², 15 %. Cambia el espacio normal, el de no separación o el fino que ya haya; sin espacio solo corrige «40°C», «40°F», «15%» y «15‰», porque «2m» o «3h» pueden ser álgebra. Las unidades de una sola letra mayúscula (A, V, N, J, W, K) solo se corrigen con la casilla de Exactas. No toca URL, grados de ángulo (45°) ni el modo inglés.
 
 ## Modo inglés (materias de Inglés)
 
@@ -77,6 +86,8 @@ Interruptor **Modo inglés** al inicio de la pestaña Revisar; cuando está acti
 La numeración de figuras, tablas y ejemplos también reconoce *Figure*, *Table* y *Example*. Siguen siendo revisión manual: claridad de las instrucciones, cursivas en títulos de obras y publicaciones, negritas en estructuras gramaticales, títulos de audios y transcripción de puzzles.
 
 ## Pestaña APA: enlaces → referencias
+
+- **Filtro:** no se proponen los enlaces que ya van dentro de una referencia («Apellido, I. (año). Título. … URL»); el reporte los cuenta aparte. Si no se obtienen datos, la plantilla con [Autor] y [Título] no se puede reemplazar hasta completarla. Sin fecha se escribe «s.f.».
 
 Recorre los enlaces del documento (por defecto, los que están en verde, ya sea el texto o el resaltado) uno por uno:
 
@@ -163,12 +174,12 @@ El botón **Didacteca** aparece en la pestaña **Inicio**.
 1. Trabaja sobre una copia del manuscrito.
 2. **Revisar** → deja marcadas las tres opciones y el control de cambios → *Revisar documento*.
 3. Acepta o rechaza las correcciones marcadas y atiende los comentarios `[Didacteca · …]`.
-4. **Formato** → *Aplicar formato de plantilla y colores* cuando el texto esté limpio.
+4. **Revisar** con la casilla *Aplicar colores* cuando el texto esté limpio (instrucciones en amarillo, títulos en fucsia, fuentes, fichas y citas en verde).
 5. Antes de entregar: **Revisar** → *Quitar comentarios de Didacteca*.
 
 ## 4. Editar la lista de variantes
 
-En la pestaña **Lista**: escribe la forma correcta y su variante, elige si se corrige automáticamente y pulsa *Agregar a la lista*. Los chips de categoría filtran la lista; puedes buscar y quitar con × las palabras que agregaste. Tus palabras también se editan en «Mis palabras como texto (avanzado)».
+En **Palabras → Variantes**, sección «Lista de variantes»: escribe la forma correcta y su variante, elige si se corrige automáticamente y pulsa *Agregar a la lista*. Los botones de categoría filtran la lista; puedes buscar y quitar con × las palabras que agregaste. Tus palabras también se editan en «Mis palabras como texto (avanzado)».
 
 Formato del archivo `lista.txt`:
 

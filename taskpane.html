@@ -38,11 +38,11 @@
     main { padding: 14px; }
     .oculto { display: none !important; }
     label.campo { display: block; font-size: 11px; color: var(--gris); margin-bottom: 4px; }
-    input[type=text], textarea {
+    input[type=text], textarea, select.campo-sel {
       width: 100%; padding: 7px 9px; font: inherit; color: var(--azul);
       border: 1px solid var(--borde); border-radius: 4px; background: #fff;
     }
-    input[type=text]:focus, textarea:focus { outline: 2px solid var(--verde); border-color: transparent; }
+    input[type=text]:focus, textarea:focus, select.campo-sel:focus { outline: 2px solid var(--verde); border-color: transparent; }
     textarea { font-family: Consolas, "Courier New", monospace; font-size: 12px; min-height: 340px; resize: vertical; line-height: 1.45; }
     .check { display: flex; align-items: center; gap: 6px; margin: 10px 0 12px; color: var(--gris); }
     .btn {
@@ -89,6 +89,11 @@
     h2.sec:first-child { margin-top: 0; }
     .check.sub, details.sub { margin: -6px 0 10px 22px; font-size: 12px; }
     details.sub summary { cursor: pointer; color: var(--gris); margin-bottom: 6px; }
+    details.grupo-rev { border: 1px solid var(--borde); border-radius: 6px; background: #fff; padding: 6px 10px 2px; margin: 10px 0; }
+    details.grupo-rev > summary { cursor: pointer; font-weight: 600; color: var(--azul); padding: 2px 0 4px; }
+    details.grupo-sub { margin: 4px 0 6px 2px; padding-left: 9px; border-left: 2px solid var(--borde); }
+    details.grupo-sub > summary { cursor: pointer; font-weight: 600; font-size: 12px; color: var(--gris); padding: 2px 0; }
+    details.grupo-rev .check { margin: 8px 0 10px; }
     .avance { margin: 10px 0; font-size: 12px; color: var(--verde-osc); min-height: 16px; }
     .bloque { background: #fff; border: 1px solid var(--borde); border-radius: 4px; padding: 10px; margin-bottom: 8px; }
     .bloque h3 { margin: 0 0 6px; font-size: 13px; }
@@ -123,6 +128,7 @@
     body.modo-ingles { --verde: #7EB0E6; --verde-claro: #E4EFFB; --verde-osc: #2F64A8; --fondo: #F3F7FC; --borde: #CCDAEC; --azul: #1E3A64; --gris: #56657A; }
     body.modo-ingles header img { filter: hue-rotate(62deg) saturate(1.2); }
     body.modo-ingles #fila-exactas { display: none; }
+    body.modo-ingles nav button[data-tab="apa"] { display: none; }   /* sin APA ni citas huérfanas en modo inglés */
     body.modo-ingles mark { background: #FDECEA; }
     body.modo-ingles header { background: #1E3A64; }
     body.modo-ingles .interruptor { border-color: var(--verde); background: var(--verde-claro); }
@@ -158,7 +164,6 @@
   <nav>
     <button data-tab="revisar" class="activo">Revisar</button>
     <button data-tab="variantes">Palabras</button>
-    <button data-tab="lista">Lista</button>
     <button data-tab="formato">Formato</button>
     <button data-tab="apa">APA</button>
   </nav>
@@ -175,21 +180,34 @@
         <span><strong>Modo inglés</strong> <span id="estado-ingles" class="etq-modo">Desactivado</span><br>
           <span class="nota" style="margin:0">Aplica la guía editorial de Inglés en lugar de las reglas del español.</span></span>
       </label>
-      <label class="check"><input type="checkbox" id="op-corr" checked> Correcciones automáticas</label>
-      <label class="check sub"><input type="checkbox" id="op-cc" checked> Con control de cambios (recomendado)</label>
-      <label class="check"><input type="checkbox" id="op-com" checked> Comentarios para revisión</label>
-      <label class="check sub"><input type="checkbox" id="op-borrar" checked> Borrar antes los comentarios previos de Didacteca</label>
-      <label class="check sub"><input type="checkbox" id="op-orto" checked> Revisar ortografía (diccionario completo)</label>
-      <label class="check sub"><input type="checkbox" id="op-citas"> Buscar citas y referencias huérfanas</label>
-      <label class="check sub"><input type="checkbox" id="op-num" checked> Revisar numeración de figuras, tablas y ejemplos</label>
-      <label class="check sub" id="fila-exactas"><input type="checkbox" id="op-exactas"> Incluir criterios de Exactas (Matemáticas)</label>
-      <label class="check"><input type="checkbox" id="op-ver" checked> Verificar tipografía y párrafos de más de 10 renglones</label>
+      <!-- v3.0: opciones agrupadas en desplegables -->
+      <details class="grupo-rev" open>
+        <summary>Formato</summary>
+        <label class="check"><input type="checkbox" id="op-colores" checked> Aplicar colores: instrucciones para Diseño en amarillo y mayúsculas, títulos en fucsia, fuentes, fichas y citas en verde</label>
+        <label class="check"><input type="checkbox" id="op-ver" checked> Verificar tipografía y párrafos de más de 10 renglones</label>
+      </details>
+      <details class="grupo-rev" open>
+        <summary>Correcciones</summary>
+        <details class="grupo-sub" open>
+          <summary>Automáticas</summary>
+          <label class="check"><input type="checkbox" id="op-corr" checked> Aplicar correcciones automáticas</label>
+          <label class="check sub"><input type="checkbox" id="op-cc" checked> Con control de cambios (recomendado)</label>
+        </details>
+        <details class="grupo-sub" open>
+          <summary>Comentarios</summary>
+          <label class="check"><input type="checkbox" id="op-com" checked> Dejar comentarios para revisión</label>
+          <label class="check sub"><input type="checkbox" id="op-borrar" checked> Borrar antes los comentarios previos de Didacteca</label>
+          <label class="check sub"><input type="checkbox" id="op-orto" checked> Revisar ortografía (diccionario completo)</label>
+          <label class="check sub"><input type="checkbox" id="op-num" checked> Revisar numeración de figuras, tablas y ejemplos</label>
+          <label class="check sub" id="fila-exactas"><input type="checkbox" id="op-exactas"> Incluir criterios de Exactas (Matemáticas)</label>
+        </details>
+      </details>
       <button class="btn primario" id="btn-revisar">Revisar documento</button>
       <div id="avance" class="avance"></div>
       <div id="reporte"></div>
       <button class="btn chico ancho" id="btn-quitar-com">Quitar comentarios de Didacteca</button>
       <p class="nota">
-        Las correcciones automáticas solo tocan casos sin ambigüedad: grafías de la pestaña Lista,
+        Las correcciones automáticas solo tocan casos sin ambigüedad: grafías de la lista de variantes (pestaña Palabras),
         términos históricos, abreviaturas, comillas, espacios y signos. Todo lo que requiere criterio
         queda como comentario con la etiqueta <code>[Didacteca · M#]</code> y la regla del manual.
         Puedes deshacer con Ctrl+Z.
@@ -229,11 +247,10 @@
         Si el control de cambios está activo, los cambios quedan marcados. Revisa el cuerpo del documento
         (incluidas las tablas); no revisa notas al pie, encabezados ni cuadros de texto.
       </p>
-      </div>
-    </section>
 
-    <!-- LISTA -->
-    <section id="panel-lista" class="oculto">
+      <!-- LISTA DE VARIANTES (v3.0: antes era una pestaña aparte; se oculta junto con Variantes al pasar a Ortografía) -->
+      <div id="vista-lista" style="margin-top:14px;border-top:1px solid var(--borde);padding-top:10px">
+        <h3 style="margin:0 0 6px">Lista de variantes</h3>
       <div id="aviso-lista"></div>
 
       <div class="bloque">
@@ -242,10 +259,10 @@
         <input type="text" id="nueva-pref" placeholder="Ej. periodo">
         <label class="campo" for="nueva-var" style="margin-top:8px">Variante o variantes a revisar</label>
         <input type="text" id="nueva-var" placeholder="Ej. período (separa varias con comas)">
-        <label class="campo" style="margin-top:8px">Categoría</label>
-        <div id="chips-cat-form" class="chips-cat"></div>
+        <label class="campo" for="sel-cat-form" style="margin-top:8px">Categoría</label>
+        <select id="sel-cat-form" class="campo-sel"></select>
         <label class="check" style="margin:10px 0"><input type="checkbox" id="nueva-auto" checked> Corregir automáticamente en la revisión</label>
-        <p class="nota" style="margin:-4px 0 10px">Si la desmarcas, la palabra solo aparece en la pestaña Variantes para que decidas caso por caso.</p>
+        <p class="nota" style="margin:-4px 0 10px">Si la desmarcas, la palabra solo aparece en la búsqueda de variantes para que decidas caso por caso.</p>
         <button class="btn primario" id="btn-agregar">Agregar a la lista</button>
         <div id="msg-agregar"></div>
       </div>
@@ -272,26 +289,19 @@
       </details>
 
       <p class="nota">
-        Esta lista alimenta la pestaña Variantes y las correcciones automáticas de la revisión.
+        Esta lista alimenta la búsqueda de variantes y las correcciones automáticas de la revisión.
         Lo que agregues aquí se guarda solo en esta computadora y sigues recibiendo las actualizaciones de la lista del equipo.
         Para que todo el equipo tenga una palabra, hay que agregarla a <code>lista.txt</code> en GitHub.
       </p>
+      </div>
+      </div>
     </section>
+
 
     <!-- FORMATO -->
     <section id="panel-formato" class="oculto">
-      <h2 class="sec">Plantilla del manual 1</h2>
-      <ul class="nota">
-        <li>Segoe UI 12 (T1 en 14 y en mayúsculas), justificado, interlineado sencillo, 8 pt después.</li>
-        <li>La sangría no se modifica.</li>
-        <li>Instrucciones que empiezan con «DE:» en mayúsculas, negritas y amarillo; títulos en negritas y fucsia; fuentes y citas en verde.</li>
-        <li>Nombres de sección (Evaluación Formativa…) y ladillos (RUTA DIGITAL…).</li>
-      </ul>
-      <button class="btn primario" id="btn-formato">Aplicar formato de plantilla y colores</button>
-      <button class="btn ancho" id="btn-colores">Aplicar solo colores</button>
       <div id="msg-formato"></div>
-
-      <h2 class="sec">Formato a la selección</h2>
+      <h2 class="sec" style="margin-top:0">Formato a la selección</h2>
       <div class="rejilla">
         <button class="btn chico" data-sel="de"><span class="muestra" style="background:#FFFF00"></span>Instrucción DE</button>
         <button class="btn chico" data-sel="titulo"><span class="muestra" style="background:#FF00FF"></span>Título</button>
@@ -303,7 +313,6 @@
       <h2 class="sec">Insertar</h2>
       <p class="nota" style="margin:0 0 6px">Exactas: aspa entre números (5 × 3), punto centrado entre unidades (kg · m²), paréntesis entre expresiones y sin signo entre variables (A = bh).</p>
       <div class="rejilla">
-        <button class="btn chico" data-ins="—">Raya (—)</button>
         <button class="btn chico" data-ins="×">Aspa (×)</button>
         <button class="btn chico" data-ins="·">Punto centrado (·)</button>
         <button class="btn chico" data-ins="−" title="Signo menos (U+2212), distinto del guion">Signo menos (−)</button>
@@ -335,6 +344,13 @@
       </div>
       <div id="apa-msg"></div>
       <button class="btn chico ancho" id="apa-reiniciar">Volver a empezar (incluye los omitidos)</button>
+
+      <div class="bloque" style="margin-top:12px">
+        <h3>Citas y referencias huérfanas</h3>
+        <p class="nota" style="margin:0 0 8px">Compara las citas del texto con la sección de referencias (primer apellido y año) y deja un comentario «Citas y referencias» en cada cita sin referencia y en cada referencia sin citar. Antes borra los comentarios de una búsqueda anterior.</p>
+        <button class="btn ancho" id="btn-huerfanas">Buscar citas y referencias huérfanas</button>
+        <div id="huerfanas-res"></div>
+      </div>
     </section>
   </main>
 

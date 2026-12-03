@@ -121,9 +121,22 @@
     return h;
   }
 
+  // Pestaña APA: búsqueda de citas y referencias huérfanas (v3.0; antes era una casilla en Revisar)
+  async function buscarHuerfanas() {
+    ocupado(true);
+    $("huerfanas-res").innerHTML = '<p class="nota">Buscando…</p>';
+    try {
+      var r = await M.buscarHuerfanas($("op-ingles").checked);
+      $("huerfanas-res").innerHTML = bloqueCitas(r.resumen);
+    } catch (e) {
+      console.error(e);
+      $("huerfanas-res").innerHTML = '<div class="aviso error">No se pudo completar la búsqueda: ' + esc(e.message || String(e)) + "</div>";
+    } finally { ocupado(false); }
+  }
+
   async function revisar() {
-    var hacerCorr = $("op-corr").checked, hacerCom = $("op-com").checked && hay14, hacerVer = $("op-ver").checked;
-    if (!hacerCorr && !hacerCom && !hacerVer) { $("reporte").innerHTML = '<div class="aviso error">Marca al menos una opción.</div>'; return; }
+    var hacerCorr = $("op-corr").checked, hacerCom = $("op-com").checked && hay14, hacerVer = $("op-ver").checked, hacerCol = $("op-colores").checked;
+    if (!hacerCorr && !hacerCom && !hacerVer && !hacerCol) { $("reporte").innerHTML = '<div class="aviso error">Marca al menos una opción.</div>'; return; }
     var avance = function (t) { $("avance").textContent = t; };
     var html = "";
     $("reporte").innerHTML = "";
@@ -131,13 +144,13 @@
     try {
       if (hacerCorr) {
         var infC = {};
-        await M.corregir(grupos, { controlCambios: $("op-cc").checked && hay14, ingles: $("op-ingles").checked }, infC, avance);
+        await M.corregir(grupos, { controlCambios: $("op-cc").checked && hay14, ingles: $("op-ingles").checked, exactas: $("op-exactas").checked && !$("op-ingles").checked }, infC, avance);
         html += '<div class="bloque"><h3>Correcciones automáticas</h3>' + tabla(infC) + "</div>";
         $("reporte").innerHTML = html;
       }
       if (hacerCom) {
         var infM = {};
-        var opcM = { categorias: categoriasElegidas(), borrarPrevios: $("op-borrar").checked, exactas: $("op-exactas").checked && !$("op-ingles").checked, numeracion: $("op-num").checked, ingles: $("op-ingles").checked, huerfanas: $("op-citas").checked };
+        var opcM = { categorias: categoriasElegidas(), borrarPrevios: $("op-borrar").checked, exactas: $("op-exactas").checked && !$("op-ingles").checked, numeracion: $("op-num").checked, ingles: $("op-ingles").checked, huerfanas: false };   // la búsqueda de huérfanas vive en la pestaña APA (v3.0)
         if ($("op-orto").checked) {
           avance("Cargando el diccionario…");
           try { opcM.revisor = await cargarRevisor(); } catch (e) { html += '<div class="aviso error">No se pudo cargar el diccionario; se omitió la ortografía.</div>'; }
@@ -146,6 +159,13 @@
         html += '<div class="bloque"><h3>Comentarios para revisión</h3>' + tabla(infM) + "</div>";
         if (opcM.salidaCitas) html += '<div class="bloque"><h3>Citas y referencias</h3>' + bloqueCitas(opcM.salidaCitas) + "</div>";
         if (opcM.salidaNumeracion) html += '<div class="bloque"><h3>Numeración</h3>' + bloqueNumeracion(opcM.salidaNumeracion, infM["Numeración"] || 0) + "</div>";
+        $("reporte").innerHTML = html;
+      }
+      // Colores (v3.0: antes en la pestaña Formato; el formato de plantilla se quitó)
+      if (hacerCol) {
+        var infK = {};
+        await M.colores(infK, avance);
+        html += '<div class="bloque"><h3>Colores</h3>' + tabla(infK) + "</div>";
         $("reporte").innerHTML = html;
       }
       if (hacerVer) {
@@ -168,21 +188,6 @@
       var n = await M.borrarComentarios();
       $("avance").textContent = n + " comentario(s) de Didacteca eliminado(s).";
     } catch (e) { $("avance").textContent = "Error: " + (e.message || e); }
-    finally { ocupado(false); }
-  }
-
-  /* ==========================================================================
-   * PESTAÑA FORMATO
-   * ========================================================================== */
-  async function ejecutarFormato(conPlantilla) {
-    var avance = function (t) { aviso("msg-formato", esc(t)); };
-    var inf = {};
-    ocupado(true);
-    try {
-      if (conPlantilla) await M.formato(inf, avance);
-      await M.colores(inf, avance);
-      $("msg-formato").innerHTML = '<div class="bloque" style="margin-top:10px"><h3>' + (conPlantilla ? "Formato aplicado" : "Colores aplicados") + "</h3>" + tabla(inf) + "</div>";
-    } catch (e) { console.error(e); aviso("msg-formato", "Ocurrió un error: " + textoError(e), true); }
     finally { ocupado(false); }
   }
 
@@ -243,10 +248,11 @@
     $("chips-cat-filtro").innerHTML = h;
     var deEquipo = cats.filter(function (c) { return c.nombre !== CAT_LOCAL && !/^LISTA DE VARIANTES|^Formato|^Singular|^La línea/i.test(c.nombre); });
     if (catNueva && !deEquipo.some(function (c) { return c.nombre === catNueva; }) && catNueva !== "Otras") catNueva = null;
-    var f = deEquipo.map(function (c) {
-      return '<button class="chip-cat' + (catNueva === c.nombre ? " activo" : "") + '" data-cat="' + esc(c.nombre) + '">' + esc(c.nombre.replace(/\s*\(.*?\)\s*$/, "")) + "</button>";
-    }).join("") + '<button class="chip-cat' + (catNueva === "Otras" ? " activo" : "") + '" data-cat="Otras">Otras</button>';
-    $("chips-cat-form").innerHTML = f;
+    // Desplegable de categoría para agregar una palabra (v3.0; antes eran botones)
+    var f = '<option value="">Elige una categoría…</option>' + deEquipo.map(function (c) {
+      return '<option value="' + esc(c.nombre) + '"' + (catNueva === c.nombre ? " selected" : "") + ">" + esc(c.nombre.replace(/\s*\(.*?\)\s*$/, "")) + "</option>";
+    }).join("") + '<option value="Otras"' + (catNueva === "Otras" ? " selected" : "") + ">Otras</option>";
+    $("sel-cat-form").innerHTML = f;
   }
 
   function pintarLista() {
@@ -368,7 +374,7 @@
   }
 
   async function buscar() {
-    if (!grupos.length) { mensaje("La lista está vacía. Agrega grupos en la pestaña Lista.", true); return; }
+    if (!grupos.length) { mensaje("La lista está vacía. Agrega grupos en «Lista de variantes», más abajo.", true); return; }
     var filtro = $("palabra").value.trim(), gs = grupos;
     if (filtro) {
       var n = R.normaliza(filtro);
@@ -376,7 +382,7 @@
         return [g.preferida].concat(g.variantes).some(function (f) { return R.normaliza(f) === n; });
       });
       if (!gs.length) {
-        mensaje("«" + esc(filtro) + "» no está en la lista. Agrégala en la pestaña Lista, por ejemplo: <code>" + esc(filtro) + ": variante</code>", true);
+        mensaje("«" + esc(filtro) + "» no está en la lista. Agrégala en «Lista de variantes», más abajo, por ejemplo: <code>" + esc(filtro) + ": variante</code>", true);
         resultados = []; pintar(); return;
       }
     }
@@ -607,7 +613,8 @@
   function pintarAPA(res) {
     apa.actual = res.actual;
     var tipo = $("apa-verde").checked ? "en verde" : "en el documento";
-    var est = res.pendientes + " por revisar de " + res.total + " enlace(s) " + tipo + " · " + apa.reemplazados + " reemplazado(s) · " + apa.omitidos.length + " omitido(s)";
+    var est = res.pendientes + " por revisar de " + res.total + " enlace(s) " + tipo + " · " + apa.reemplazados + " reemplazado(s) · " + apa.omitidos.length + " omitido(s)" +
+      (res.yaConReferencia ? " · " + res.yaConReferencia + " ya con referencia (no se proponen)" : "");
     $("apa-estado").innerHTML = est;
     $("apa-actual").classList.toggle("oculto", !res.actual);
     if (!res.actual) {
@@ -636,6 +643,8 @@
     if (!apa.actual) return;
     var ref = limpiarReferencia($("apa-ref"));
     if (!ref.texto) { aviso("apa-msg", "Pega la referencia en APA antes de reemplazar.", true); return; }
+    // Filtro (v3.0): no se reemplaza un enlace por una plantilla sin completar
+    if (/\[(Autor|Título|Author|Title)\]/.test(ref.texto)) { aviso("apa-msg", "La referencia tiene datos sin completar ([Autor], [Título]). Complétalos o pulsa «Omitir».", true); return; }
     ocupado(true);
     try {
       await M.reemplazarEnlace(apa.actual, ref.html, ref.texto);
@@ -785,7 +794,7 @@
    * ========================================================================== */
   function cambiarPestana(cual) {
     Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) { b.classList.toggle("activo", b.dataset.tab === cual); });
-    ["revisar", "variantes", "lista", "formato", "apa"].forEach(function (t) { $("panel-" + t).classList.toggle("oculto", t !== cual); });
+    ["revisar", "variantes", "formato", "apa"].forEach(function (t) { $("panel-" + t).classList.toggle("oculto", t !== cual); });
   }
 
   function revisarVersion() {
@@ -808,6 +817,8 @@
     document.body.classList.toggle("modo-ingles", on);
     $("estado-ingles").textContent = on ? "Activado" : "Desactivado";
     $("subtitulo").textContent = on ? "Coordinación de Edición · Modo inglés" : "Coordinación de Edición";
+    // En modo inglés no se usan la pestaña APA ni la búsqueda de citas y referencias huérfanas
+    if (on && !$("panel-apa").classList.contains("oculto")) cambiarPestana("revisar");
   }
 
   function iniciarExactas() {
@@ -815,8 +826,7 @@
     try { nombre = decodeURIComponent(((Office.context.document && Office.context.document.url) || "").split(/[\\/]/).pop()); } catch (e) {}
     $("op-exactas").checked = guardado !== null ? guardado === "1" : /matem|exactas/i.test(nombre);
     $("op-exactas").addEventListener("change", function () { guardarLS(K_EXACTAS, this.checked ? "1" : "0"); });
-    $("op-citas").checked = leerLS("didacteca.citas") === "1";
-    $("op-citas").addEventListener("change", function () { guardarLS("didacteca.citas", this.checked ? "1" : "0"); });
+    $("btn-huerfanas").addEventListener("click", buscarHuerfanas);
     var gIng = leerLS(K_INGLES);
     $("op-ingles").checked = gIng !== null ? gIng === "1" : /ingl[eé]s|english/i.test(nombre);
     aplicarModoIngles();
@@ -834,10 +844,8 @@
       conConfirmacion(this, "¿Borrar los comentarios de Didacteca? Clic para confirmar", quitarComentarios);
     });
 
-    $("btn-formato").addEventListener("click", function () {
-      conConfirmacion(this, "Se cambiará el formato de todo el documento. Clic para confirmar", function () { ejecutarFormato(true); });
-    });
-    $("btn-colores").addEventListener("click", function () { ejecutarFormato(false); });
+    $("op-colores").checked = leerLS("didacteca.colores") !== "0";
+    $("op-colores").addEventListener("change", function () { guardarLS("didacteca.colores", this.checked ? "1" : "0"); });
     Array.prototype.forEach.call(document.querySelectorAll("[data-sel]"), function (b) {
       b.addEventListener("click", function () { M.seleccion(b.dataset.sel).catch(function (e) { aviso("msg-formato", textoError(e), true); }); });
     });
@@ -864,10 +872,7 @@
       var b = e.target.closest(".chip-cat"); if (!b) return;
       catFiltro = b.dataset.cat || null; pintarLista();
     });
-    $("chips-cat-form").addEventListener("click", function (e) {
-      var b = e.target.closest(".chip-cat"); if (!b) return;
-      catNueva = catNueva === b.dataset.cat ? null : b.dataset.cat; pintarChips();
-    });
+    $("sel-cat-form").addEventListener("change", function () { catNueva = this.value || null; });
     $("lista-grupos").addEventListener("click", function (e) {
       var b = e.target.closest("button.quitar"); if (!b) return;
       conConfirmacion(b, "¿Quitar?", function () { quitarGrupo(+b.dataset.gi); });

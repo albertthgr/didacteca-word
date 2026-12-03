@@ -11,7 +11,7 @@
            xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
            xsi:type="TaskPaneApp">
   <Id>578e98d9-5766-4d0d-9d89-b77574515ebf</Id>
-  <Version>1.2.0.0</Version>
+  <Version>3.0.0.0</Version>
   <ProviderName>Didacteca</ProviderName>
   <DefaultLocale>es-MX</DefaultLocale>
   <DisplayName DefaultValue="Didacteca"/>
