@@ -188,6 +188,8 @@
     details.grupo-rev[open] > summary::after { transform: rotate(-135deg); margin-bottom: -3px; }
     details.grupo-rev[open] > summary { border-bottom: 1px solid #EEF0F3; margin-bottom: 4px; }
     details.grupo-rev .cuerpo { padding: 2px 0 8px; }
+    details.desplegable-lista .cuerpo { padding: 6px 0 12px; }
+    details.desplegable-lista .check { align-items: center; margin: 10px 0; font-size: 12.5px; color: var(--azul); }
     .subgrupo { margin: 8px 0 4px; }
     .subgrupo + .subgrupo { margin-top: 14px; }
     .subtitulo-grupo { margin: 0 0 2px; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--gris); }
@@ -327,8 +329,9 @@
         <h3 style="margin:0 0 6px">Lista de variantes</h3>
       <div id="aviso-lista"></div>
 
-      <div class="bloque">
-        <h3>Agregar una palabra</h3>
+      <details class="grupo-rev desplegable-lista">
+        <summary>Agregar una palabra</summary>
+        <div class="cuerpo">
         <label class="campo" for="nueva-pref">Forma correcta</label>
         <input type="text" id="nueva-pref" placeholder="Ej. periodo">
         <label class="campo" for="nueva-var" style="margin-top:8px">Variante o variantes a revisar</label>
@@ -339,14 +342,17 @@
         <p class="nota" style="margin:-4px 0 10px">Si la desmarcas, la palabra solo aparece en la búsqueda de variantes para que decidas caso por caso.</p>
         <button class="btn primario" id="btn-agregar">Agregar a la lista</button>
         <div id="msg-agregar"></div>
-      </div>
+        </div>
+      </details>
 
-      <div class="bloque">
-        <h3>Palabras en la lista <span id="n-lista" style="font-weight:400;color:var(--gris)"></span></h3>
+      <details class="grupo-rev desplegable-lista">
+        <summary><span>Palabras en la lista <span id="n-lista" style="font-weight:400;color:var(--gris)"></span></span></summary>
+        <div class="cuerpo">
         <div id="chips-cat-filtro" class="chips-cat"></div>
         <input type="text" id="filtro-lista" placeholder="Buscar en la lista…">
         <div id="lista-grupos" style="margin-top:8px;max-height:360px;overflow:auto"></div>
-      </div>
+        </div>
+      </details>
 
       <div id="estado-lista" class="resumen"></div>
       <div class="fila">
