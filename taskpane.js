@@ -79,6 +79,18 @@
     return html;
   }
 
+  function bloqueCitas(r) {
+    if (r.sinSeccion) return '<p class="nota" style="margin:0"><span class="mal">No se encontró la sección de referencias.</span> Se reconoce por un encabezado «REFERENCIAS», «Referencias», «FUENTES» o «Bibliografía» (o «References» en inglés). Se encontraron ' + r.citas + " cita(s) en el texto.</p>";
+    var h = "<table>";
+    h += "<tr><td>Citas en el texto</td><td class=\"n\">" + r.citas + "</td></tr>";
+    h += "<tr><td>Referencias</td><td class=\"n\">" + r.referencias + "</td></tr>";
+    h += "<tr><td>Citas sin referencia</td><td class=\"n " + (r.citasSinRef ? "mal" : "ok") + "\">" + r.citasSinRef + "</td></tr>";
+    h += "<tr><td>Referencias sin citar</td><td class=\"n " + (r.refsSinCita ? "mal" : "ok") + "\">" + r.refsSinCita + "</td></tr>";
+    h += "</table>";
+    if (r.citasSinRef || r.refsSinCita) h += '<p class="nota" style="margin:6px 0 0">Cada caso quedó marcado con un comentario «Citas y referencias». Se comparan el primer apellido y el año.</p>';
+    return h;
+  }
+
   function bloqueNumeracion(r, problemas) {
     var nombres = { figura: "Figuras", tabla: "Tablas", ejemplo: "Ejemplos" };
     var h = "<table>";
@@ -125,13 +137,14 @@
       }
       if (hacerCom) {
         var infM = {};
-        var opcM = { categorias: categoriasElegidas(), borrarPrevios: $("op-borrar").checked, exactas: $("op-exactas").checked && !$("op-ingles").checked, numeracion: $("op-num").checked, ingles: $("op-ingles").checked };
+        var opcM = { categorias: categoriasElegidas(), borrarPrevios: $("op-borrar").checked, exactas: $("op-exactas").checked && !$("op-ingles").checked, numeracion: $("op-num").checked, ingles: $("op-ingles").checked, huerfanas: $("op-citas").checked };
         if ($("op-orto").checked) {
           avance("Cargando el diccionario…");
           try { opcM.revisor = await cargarRevisor(); } catch (e) { html += '<div class="aviso error">No se pudo cargar el diccionario; se omitió la ortografía.</div>'; }
         }
         await M.comentar(opcM, infM, avance);
         html += '<div class="bloque"><h3>Comentarios para revisión</h3>' + tabla(infM) + "</div>";
+        if (opcM.salidaCitas) html += '<div class="bloque"><h3>Citas y referencias</h3>' + bloqueCitas(opcM.salidaCitas) + "</div>";
         if (opcM.salidaNumeracion) html += '<div class="bloque"><h3>Numeración</h3>' + bloqueNumeracion(opcM.salidaNumeracion, infM["Numeración"] || 0) + "</div>";
         $("reporte").innerHTML = html;
       }
@@ -802,6 +815,8 @@
     try { nombre = decodeURIComponent(((Office.context.document && Office.context.document.url) || "").split(/[\\/]/).pop()); } catch (e) {}
     $("op-exactas").checked = guardado !== null ? guardado === "1" : /matem|exactas/i.test(nombre);
     $("op-exactas").addEventListener("change", function () { guardarLS(K_EXACTAS, this.checked ? "1" : "0"); });
+    $("op-citas").checked = leerLS("didacteca.citas") === "1";
+    $("op-citas").addEventListener("change", function () { guardarLS("didacteca.citas", this.checked ? "1" : "0"); });
     var gIng = leerLS(K_INGLES);
     $("op-ingles").checked = gIng !== null ? gIng === "1" : /ingl[eé]s|english/i.test(nombre);
     aplicarModoIngles();

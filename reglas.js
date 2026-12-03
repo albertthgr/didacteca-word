@@ -42,6 +42,7 @@
     EXT: "EX Tablas",
     NUM: "Numeración",
     ORT: "Ortografía",
+    REF: "Citas y referencias",
     ENP: "EN Puntuación",
     ENM: "EN Mayúsculas",
     ENN: "EN Números",
@@ -49,7 +50,7 @@
     ENR: "EN Recursos",
     ENE: "EN Extensión"
   };
-  var CATEGORIAS = [C.PER, C.PUN, C.MAY, C.ACE, C.INC, C.PAR, C.NUM, C.ORT];
+  var CATEGORIAS = [C.PER, C.PUN, C.MAY, C.ACE, C.INC, C.PAR, C.NUM, C.ORT, C.REF];
   var CATEGORIAS_EX = [C.EXN, C.EXE, C.EXJ, C.EXT];
   var CATEGORIAS_EN = [C.ENP, C.ENM, C.ENN, C.ENT, C.ENR, C.ENE, C.NUM];
 
@@ -253,7 +254,7 @@
   /* ---------- Clasificación de párrafos ---------- */
   var RE = {
     titulo: /^(T[1-4]|TP)(\.|\s|$)/,
-    refs: /^(T[1-4]\.?\s+)?(REFERENCIAS|Referencias|FUENTES|Fuentes|BIBLIOGRAFÍA|Bibliografía|FUENTES CONSULTADAS|Fuentes consultadas)\s*:?\s*$/,
+    refs: /^(T[1-4]\.?\s+)?(REFERENCIAS|Referencias|FUENTES|Fuentes|BIBLIOGRAFÍA|Bibliografía|FUENTES CONSULTADAS|Fuentes consultadas|REFERENCES|References|BIBLIOGRAPHY|Bibliography)\s*:?\s*$/,
     de: /^DE\s*:/,   // una instrucción para Diseño empieza forzosamente con «DE:»
     fuente: /^Fuentes?\s*[:.]/,
     pie: /^(Figura|FIGURA|Tabla|TABLA|Gráfica|GRÁFICA|Imagen|IMAGEN|Esquema|ESQUEMA)\s*(\d+|#)/,
@@ -851,12 +852,119 @@
     return out;
   }
 
+  /* ==========================================================================
+   * CITAS Y REFERENCIAS HUÉRFANAS (APA)
+   * Clave de cada obra: primer apellido (o primera palabra del autor) + año.
+   * ========================================================================== */
+  var ANIO = "(\\d{4}[a-z]?|s\\.\\s?f\\.|n\\.d\\.)";
+  var MAY = "A-ZÁÉÍÓÚÑ";
+  var RE_PAREN = /\(([^()]*?(?:\d{4}[a-z]?|s\.\s?f\.|n\.d\.)[^()]*)\)/g;
+  var RE_NARRATIVA = new RegExp("((?:[" + MAY + "][" + L + "'\\-]+)(?:\\s+(?:(?:de|del|la|las|los|y|e|&)\\s+)?[" + MAY + "][" + L + "'\\-]+){0,5})(\\s+et\\s+al\\.)?\\s*\\(" + ANIO + "(?:,\\s*pp?\\.\\s*[\\d–\\-]+)?\\)", "g");
+  var IGNORAR_AUTOR = /^(elaboración|elaboracion|fuente|ver|véase|cfr|p|pp|tabla|figura|cap|vol|no|núm|siglo|años?|entre|desde|hacia|en|de|del|la|el|los|las|y|o|a|fig|art|apud|cit)$/i;
+
+  function normAnio(a) { a = a.replace(/\s+/g, "").toLowerCase(); return a === "n.d." ? "s.f." : a; }
+  function claveCita(autor, anio) {
+    var w = (autor.match(new RegExp("[" + MAY + "][" + L + "'\\-]+")) || [""])[0];
+    return normaliza(w) + "|" + normAnio(anio);
+  }
+
+  // Citas de un párrafo: [{off, len, clave, etiqueta}]
+  function citasEn(txt) {
+    var out = [], usados = [];
+    todas(RE_PAREN, txt).forEach(function (m) {
+      var dentro = m[1], base = m.index + 1, pos = 0;
+      dentro.split(";").forEach(function (parte) {
+        var ini = dentro.indexOf(parte, pos); pos = ini + parte.length;
+        var mm = new RegExp("^\\s*(.*?[" + L + "].*?)(?:\\s+et\\s+al\\.)?\\s*,\\s*" + ANIO + "(?:\\s*,.*)?\\s*$").exec(parte);
+        if (!mm) return;
+        var autor = mm[1].trim();
+        if (/^(elaboración propia|elaboracion propia)/i.test(autor) || IGNORAR_AUTOR.test(autor.split(/\s+/)[0])) return;
+        if (!new RegExp("^[" + MAY + "]").test(autor) || /^[IVXLCDM]+$/.test(autor.split(/\s+/)[0])) return;
+        var o = base + ini + parte.indexOf(autor);
+        out.push({ off: o, len: parte.trim().length - (parte.trim().indexOf(autor)), clave: claveCita(autor, mm[2]), etiqueta: autor + ", " + mm[2] });
+        usados.push([m.index, m.index + m[0].length]);
+      });
+    });
+    todas(RE_NARRATIVA, txt).forEach(function (m) {
+      if (usados.some(function (u) { return m.index >= u[0] && m.index < u[1]; })) return;
+      var autor = m[1];
+      // quitar palabras de inicio de oración que no son autor (Según García → García)
+      var partes = autor.split(/\s+/);
+      while (partes.length > 1 && IGNORAR_AUTOR.test(partes[0]) || partes.length > 1 && /^(Según|Como|Para|De|En|Por|Así|Asimismo|Además|Sin|Con|Ante|Tras|Desde|According|As)$/.test(partes[0])) partes.shift();
+      autor = partes.join(" ");
+      if (IGNORAR_AUTOR.test(partes[0]) || /^[IVXLCDM]+$/.test(partes[0]) || /^(Siglo|Capítulo|Unidad|Bloque|Progresión|Propósito)$/i.test(partes[0])) return;
+      var off = m.index + m[0].indexOf(autor);
+      out.push({ off: off, len: m.index + m[0].length - off, clave: claveCita(autor, m[3]), etiqueta: autor + " (" + m[3] + ")" });
+    });
+    return out;
+  }
+
+  // Línea de «Fuente: Apellido, año; Apellido, año.»
+  function citasDeFuente(txt) {
+    var m = /^\s*Fuentes?\s*:\s*/i.exec(txt);
+    if (!m) return [];
+    var out = [], cuerpo = txt.slice(m[0].length), base = m[0].length, pos = 0;
+    cuerpo.split(";").forEach(function (parte) {
+      var ini = cuerpo.indexOf(parte, pos); pos = ini + parte.length;
+      var mm = new RegExp("^\\s*(.*?)\\s*,\\s*" + ANIO + "\\.?\\s*$").exec(parte);
+      if (!mm) return;
+      var autor = mm[1].replace(/^(elaboraci[oó]n propia\s+)?(con base en|a partir de|basad[oa] en)\s+/i, "").trim();
+      if (/^elaboraci[oó]n propia$/i.test(autor)) return;
+      if (!new RegExp("^[" + MAY + "]").test(autor)) return;
+      out.push({ off: base + ini + parte.indexOf(autor), len: autor.length, clave: claveCita(autor, mm[2]), etiqueta: autor + ", " + mm[2] });
+    });
+    return out;
+  }
+
+  function claveReferencia(t) {
+    var a = new RegExp("\\(" + ANIO + "[^)]*\\)").exec(t);
+    if (!a) return null;
+    var autor = t.slice(0, a.index);
+    if (!new RegExp("[" + MAY + "]").test(autor)) return null;
+    return claveCita(autor, a[1]);
+  }
+
+  // pars: [{t, txt, tipo}] → { marcas: [{i, off, len, comentario}], resumen }
+  function citasHuerfanas(pars, ingles) {
+    var citas = [], refs = [], marcas = [];
+    pars.forEach(function (p, i) {
+      if (!p.t || p.tipo === "DE" || p.tipo === "TITULO") return;
+      if (p.tipo === "REFERENCIA") {
+        var k = claveReferencia(p.t);
+        if (k) refs.push({ i: i, clave: k, txt: p.txt });
+        return;
+      }
+      var lst = p.tipo === "FUENTE" ? citasDeFuente(p.txt) : citasEn(p.txt);
+      lst.forEach(function (c) { c.i = i; citas.push(c); });
+    });
+    var resumen = { citas: citas.length, referencias: refs.length, citasSinRef: 0, refsSinCita: 0, sinSeccion: !refs.length };
+    if (!refs.length) return { marcas: marcas, resumen: resumen };
+    var claveRef = {}, apellidoRef = {};
+    refs.forEach(function (r) { claveRef[r.clave] = true; var ap = r.clave.split("|")[0]; (apellidoRef[ap] = apellidoRef[ap] || []).push(r.clave.split("|")[1]); });
+    var citadas = {};
+    citas.forEach(function (c) {
+      citadas[c.clave] = true;
+      if (claveRef[c.clave]) return;
+      var ap = c.clave.split("|")[0], otros = apellidoRef[ap];
+      resumen.citasSinRef++;
+      marcas.push({ i: c.i, off: c.off, len: c.len, comentario: "Cita sin referencia: no hay una entrada para «" + c.etiqueta + "» en las referencias." +
+        (otros ? " Hay una del mismo autor con año " + otros.join(", ") + ": revisa el año." : "") });
+    });
+    refs.forEach(function (r) {
+      if (citadas[r.clave]) return;
+      resumen.refsSinCita++;
+      var m = /\S+/.exec(r.txt);
+      marcas.push({ i: r.i, off: m ? m.index : 0, len: m ? m[0].length : 0, comentario: "Referencia sin citar: esta obra no se cita en el texto (ni en las líneas de «Fuente:»)." });
+    });
+    return { marcas: marcas, resumen: resumen };
+  }
+
   var API = {
     CONFIG: CONFIG, C: C, CATEGORIAS: CATEGORIAS, CATEGORIAS_EX: CATEGORIAS_EX, REGLAS: REGLAS, RE: RE,
     EX: EX, marcasExactas: marcasExactas, notasTituloEjemplo: notasTituloEjemplo, revisarPaso: revisarPaso,
     marcasEnunciado: marcasEnunciado, notasTituloTabla: notasTituloTabla, SEGEY: SEGEY, INDICADORES: INDICADORES,
     marcaPrimeraPalabra: marcaPrimeraPalabra, revisarNumeracion: revisarNumeracion,
-    CATEGORIAS_EN: CATEGORIAS_EN, numerosEnLetra: numerosEnLetra, valorNumero: valorNumero, marcasIngles: marcasIngles, marcasTituloIngles: marcasTituloIngles, marcasParrafoIngles: marcasParrafoIngles,
+    CATEGORIAS_EN: CATEGORIAS_EN, citasHuerfanas: citasHuerfanas, citasEn: citasEn, numerosEnLetra: numerosEnLetra, valorNumero: valorNumero, marcasIngles: marcasIngles, marcasTituloIngles: marcasTituloIngles, marcasParrafoIngles: marcasParrafoIngles,
     marcaVinetaIngles: marcaVinetaIngles, EN_CORRECCIONES_PALABRAS: EN_CORRECCIONES_PALABRAS, EN_CORRECCIONES_SIGNOS: EN_CORRECCIONES_SIGNOS,
     EN_SIGNOS_FUERA: EN_SIGNOS_FUERA, RE_EN_SUSCRIPCION: RE_EN_SUSCRIPCION, necesitaPunto: necesitaPunto, RE_VINETA_MANUAL: RE_VINETA_MANUAL,
     CORRECCIONES_PALABRAS: CORRECCIONES_PALABRAS, CORRECCIONES_SIGNOS: CORRECCIONES_SIGNOS,

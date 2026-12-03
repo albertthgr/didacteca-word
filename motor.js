@@ -445,6 +445,15 @@
         }
       }
 
+      // Citas y referencias huérfanas
+      if (opc.huerfanas) {
+        var rh = R.citasHuerfanas(ps, opc.ingles);
+        rh.marcas.forEach(function (m) {
+          pend.push({ x: ps[m.i], off: m.off, len: m.len, cat: C.REF, texto: R.CONFIG.ETIQUETA + " · " + C.REF + "] " + m.comentario });
+        });
+        opc.salidaCitas = rh.resumen;
+      }
+
       // Ortografía: comentario con sugerencias (hasta 3 por palabra) y subrayado rojo en todas
       if (opc.revisor) {
         avance("Revisando ortografía…");

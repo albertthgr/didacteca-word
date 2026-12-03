@@ -1,4 +1,4 @@
-# Complemento Didacteca para Word · v2.4
+# Complemento Didacteca para Word · v2.5
 
 Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Reúne en un solo lugar lo que hacían las macros (`Didacteca_Macros.bas`) y la búsqueda de variantes, y funciona en Word para Windows, Mac y Word en la web.
 
@@ -42,6 +42,14 @@ Revisor ortográfico propio con diccionario completo: el de LibreOffice para esp
 - **Palabras → Ortografía:** lista de palabras desconocidas con su número de apariciones y sugerencias. Por palabra: cambiar todas por una sugerencia, ir a cada aparición, aceptar la palabra u omitirla.
 - No se revisan nombres propios (mayúscula fuera de inicio de oración), siglas, palabras pegadas a cifras, enlaces, correos, instrucciones DE: ni referencias.
 - **Palabras aceptadas:** `aceptadas.txt` (equipo) más las que cada quien acepta en su computadora; las formas preferidas de la lista de variantes se aceptan solas.
+
+## Citas y referencias huérfanas
+
+Casilla opcional **«Buscar citas y referencias huérfanas»** (desmarcada por defecto; el panel recuerda tu elección). Compara las citas del texto con la sección de referencias:
+
+- **Citas reconocidas:** entre paréntesis (García, 2019), (López y Ruiz, 2020; Pérez et al., 2018, p. 45); narrativas García (2019), Real Academia Española (2026); y líneas «Fuente: Apellido, año» (incluida «elaboración propia con base en…»).
+- **Referencias:** los párrafos bajo el encabezado REFERENCIAS, Referencias, FUENTES o Bibliografía (References en inglés).
+- Se comparan el **primer apellido y el año**. Deja comentario «Citas y referencias» en cada cita sin referencia (y avisa si hay una del mismo autor con otro año) y en cada referencia que no se cita. El reporte muestra los totales.
 
 ## Números con letra → cifras
 
