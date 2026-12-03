@@ -86,8 +86,7 @@
   // M4 Puntuación
   regla(C.PUN, M_CRUDO, ", porque",
     "No se escribe coma ante “porque” cuando expresa la causa real de lo enunciado. Revisa si es explicativa.");
-  regla(C.PUN, M_CRUDO, ", para (que " + W + "+|" + W + "+(ar|er|ir))(?![a-záéíóúñ])",
-    "No se escribe coma ante una oración que expresa la finalidad real de lo enunciado.");
+  // v3.1: se quitó el comentario de coma ante «para» / «para que» (finalidad)
   regla(C.PUN, M_NORMAL, "que:", "No se ponen dos puntos tras “que” en estilo indirecto. Ej.: “Juan dijo que vendría mañana”.");
   regla(C.PUN, M_NORMAL, "(de|para|en|con|por|entre|sobre|hacia|desde|según|sin|hasta):\\s",
     "Nunca se escriben dos puntos para separar una preposición de los elementos que introduce.");

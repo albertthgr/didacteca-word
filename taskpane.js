@@ -43,7 +43,7 @@
     fija("op-cc", $("op-corr").checked && hay14);
     var com = $("op-com").checked && hay14;
     fija("op-com", hay14);
-    ["op-borrar", "op-orto", "op-num", "op-exactas"].forEach(function (id) { fija(id, com); });
+    ["op-borrar", "op-num", "op-exactas"].forEach(function (id) { fija(id, com); });
   }
 
   // Estados del botón «Revisar documento»: normal, procesando, deshabilitado y finalizado
@@ -226,10 +226,7 @@
       if (hacerCom) {
         var infM = {};
         var opcM = { categorias: categoriasElegidas(), borrarPrevios: $("op-borrar").checked, exactas: $("op-exactas").checked && !$("op-ingles").checked, numeracion: $("op-num").checked, ingles: $("op-ingles").checked, huerfanas: false };   // la búsqueda de huérfanas vive en la pestaña APA (v3.0)
-        if ($("op-orto").checked) {
-          avance("Cargando el diccionario…");
-          try { opcM.revisor = await cargarRevisor(); } catch (e) { html += '<div class="aviso error">No se pudo cargar el diccionario; se omitió la ortografía.</div>'; }
-        }
+        // La ortografía se revisa en Palabras → Ortografía (v3.1)
         await M.comentar(opcM, infM, avance);
         html += '<div class="bloque"><h3>Comentarios para revisión</h3>' + tabla(infM) + "</div>";
         if (opcM.salidaCitas) html += '<div class="bloque"><h3>Citas y referencias</h3>' + bloqueCitas(opcM.salidaCitas) + "</div>";

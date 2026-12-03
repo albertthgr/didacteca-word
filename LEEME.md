@@ -42,7 +42,7 @@ Las reglas, los umbrales y los textos de los comentarios son los del módulo VBA
 
 Revisor ortográfico propio con diccionario completo: el de LibreOffice para español de México y el de inglés de EE. UU. en modo inglés (carpeta `diccionarios`, con sus licencias). No depende de LanguageTool ni del corrector de Word.
 
-- **Revisar → «Revisar ortografía»** (marcada por defecto): cada palabra que no está en el diccionario queda con subrayado rojo y un comentario «Ortografía» con sugerencias. «Quitar comentarios de Didacteca» quita también el subrayado.
+- La ortografía se revisa solo en **Palabras → Ortografía** (v3.1: se quitó la opción de Revisar, que hacía la misma revisión con comentarios en el documento).
 - **Palabras → Ortografía:** lista de palabras desconocidas con su número de apariciones y sugerencias. Por palabra: cambiar todas por una sugerencia, ir a cada aparición, aceptar la palabra u omitirla.
 - No se revisan nombres propios (mayúscula fuera de inicio de oración), siglas, palabras pegadas a cifras, enlaces, correos, instrucciones DE: ni referencias.
 - **Palabras aceptadas:** `aceptadas.txt` (equipo) más las que cada quien acepta en su computadora; las formas preferidas de la lista de variantes se aceptan solas.
