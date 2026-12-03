@@ -128,6 +128,7 @@
     body.modo-ingles { --verde: #7EB0E6; --verde-claro: #E4EFFB; --verde-osc: #2F64A8; --fondo: #F3F7FC; --borde: #CCDAEC; --azul: #1E3A64; --gris: #56657A; }
     body.modo-ingles header img { filter: hue-rotate(62deg) saturate(1.2); }
     body.modo-ingles #fila-exactas { display: none; }   /* modo ciencias solo en español */
+    body:not(.modo-ciencias) .solo-ciencias, body.modo-ciencias .no-ciencias { display: none !important; }   /* botones de Insertar según el modo */
     body.modo-ciencias #fila-exactas .int-estado { color: var(--verde-osc); font-weight: 600; }
     body.modo-ingles nav button[data-tab="apa"] { display: none; }   /* sin APA en modo inglés */
     body.modo-ingles mark { background: #FDECEA; }
@@ -218,6 +219,7 @@
     .accion-txt { font-size: 11.5px; color: var(--gris); line-height: 1.3; max-width: 130px; }
     .acciones.cuatro { grid-template-columns: repeat(4, 1fr); gap: 6px; }
     .acciones.tres { grid-template-columns: repeat(3, 1fr); gap: 12px 6px; }
+    body.modo-ciencias .acciones.tres { grid-template-columns: repeat(4, 1fr); }   /* 7 símbolos en modo ciencias: 4 + 3 */
     .btn-icono.chico { width: 52px; height: 52px; border-radius: 12px; }
     .btn-icono.chico .ico-accion { width: 36px; height: 36px; }
     .btn-icono.simbolo span { font-size: 28px; line-height: 1; font-weight: 600; font-family: "Segoe UI", "Segoe UI Symbol", sans-serif; }
@@ -482,17 +484,33 @@
           <button class="btn-icono chico simbolo" data-ins="−" title="Signo menos (U+2212), distinto del guion" aria-label="Signo menos (U+2212), distinto del guion"><span style="color:var(--marca-azul)">−</span></button>
           <span class="accion-txt">Menos</span>
         </div>
-        <div class="accion">
+        <div class="accion no-ciencias">
           <button class="btn-icono chico simbolo" data-ins="→" title="Flecha de los ejemplos de corrección" aria-label="Flecha de los ejemplos de corrección"><span style="color:var(--marca-azul)">→</span></button>
           <span class="accion-txt">Flecha</span>
         </div>
-        <div class="accion">
+        <div class="accion no-ciencias">
           <button class="btn-icono chico simbolo" data-ins="✓" title="Recuadros de correcto" aria-label="Recuadros de correcto"><span style="color:var(--marca-verde)">✓</span></button>
           <span class="accion-txt">Correcto</span>
         </div>
-        <div class="accion">
+        <div class="accion no-ciencias">
           <button class="btn-icono chico simbolo" data-ins="✗" title="Recuadros de incorrecto" aria-label="Recuadros de incorrecto"><span style="color:var(--alerta)">✗</span></button>
           <span class="accion-txt">Incorrecto</span>
+        </div>
+        <div class="accion solo-ciencias">
+          <button class="btn-icono chico simbolo" data-ins="π" title="Pi (π)" aria-label="Pi (π)"><span style="color:var(--marca-azul)">π</span></button>
+          <span class="accion-txt">Pi</span>
+        </div>
+        <div class="accion solo-ciencias">
+          <button class="btn-icono chico simbolo" data-ins="e" title="Número de Euler (e), en redondas" aria-label="Número de Euler (e), en redondas"><span style="color:var(--marca-azul)">e</span></button>
+          <span class="accion-txt">Euler</span>
+        </div>
+        <div class="accion solo-ciencias">
+          <button class="btn-icono chico simbolo" data-ins="α" title="Alfa (α)" aria-label="Alfa (α)"><span style="color:var(--marca-azul)">α</span></button>
+          <span class="accion-txt">Alfa</span>
+        </div>
+        <div class="accion solo-ciencias">
+          <button class="btn-icono chico simbolo" data-ins="β" title="Beta (β)" aria-label="Beta (β)"><span style="color:var(--marca-azul)">β</span></button>
+          <span class="accion-txt">Beta</span>
         </div>
       </div>
     </section>

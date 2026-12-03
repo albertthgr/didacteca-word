@@ -911,12 +911,13 @@
     // En modo inglés no se usa la pestaña APA
     if (on && !$("panel-apa").classList.contains("oculto")) cambiarPestana("revisar");
     if (grupos.length) pintarLista();   // los grupos «(ciencias)» se ocultan en modo inglés
+    document.body.classList.toggle("modo-ciencias", $("op-exactas").checked && !on);
   }
 
   // Modo ciencias (v3.1): interruptor para los criterios de Exactas (antes, casilla en Comentarios)
   function aplicarModoCiencias() {
     var on = $("op-exactas").checked;
-    document.body.classList.toggle("modo-ciencias", on);
+    document.body.classList.toggle("modo-ciencias", on && !$("op-ingles").checked);
     $("estado-ciencias").textContent = on ? "Activado" : "Desactivado";
     if (!$("op-ingles").checked) $("subtitulo").textContent = on ? "Coordinación de Edición · Modo ciencias" : "Coordinación de Edición";
     if (catFiltro && !gruposVisibles().some(function (g) { return (g.seccion || "Sin categoría") === catFiltro; })) catFiltro = "";
