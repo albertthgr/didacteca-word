@@ -118,7 +118,8 @@
   function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 
   // Reemplazos con búsqueda de Word que respetan las zonas protegidas.
-  // tareas: [{ busca, opciones, re (RegExp global equivalente en JS), aplicar(rango) → true si cambió, cat }]
+  // tareas: [{ busca, opciones, re (RegExp global equivalente en JS), aplicar(rango) → true si cambió, cat, filtro? }]
+  // filtro(txt, off, len) → false para saltar una coincidencia según su contexto (obliga a buscar párrafo por párrafo)
   // Si ninguna coincidencia cae en una zona protegida se busca en todo el documento (rápido);
   // si no, se busca párrafo por párrafo y se saltan las apariciones protegidas.
   async function reemplazarProtegido(ctx, tareas, inf, avance, etiqueta) {
@@ -135,7 +136,7 @@
         var cand = ps.filter(function (x) { return ocurrencias(t.re, x.txt).length > 0; });
         t.cols = [];
         if (!cand.length) return;
-        var riesgo = cand.some(function (x) {
+        var riesgo = !!t.filtro || cand.some(function (x) {
           return x.creador || (x.zonas.length && ocurrencias(t.re, x.txt).some(function (o) { return enZona(x.zonas, o[0], o[1]); }));
         });
         if (!riesgo) {
@@ -155,10 +156,10 @@
         var n = 0;
         t.cols.forEach(function (c) {
           var items = c.col.items, permitidos = items;
-          if (c.x && c.x.zonas.length) {
+          if (c.x && (c.x.zonas.length || t.filtro)) {
             var occ = ocurrencias(t.re, c.x.txt);
-            if (occ.length !== items.length) { sumar(inf, "(omitidos junto a una URL)", items.length); return; }
-            permitidos = items.filter(function (it, k) { return !enZona(c.x.zonas, occ[k][0], occ[k][1]); });
+            if (occ.length !== items.length) { sumar(inf, t.filtro ? "(omitidos: no se pudo ubicar el contexto)" : "(omitidos junto a una URL)", items.length); return; }
+            permitidos = items.filter(function (it, k) { return !enZona(c.x.zonas, occ[k][0], occ[k][1]) && (!t.filtro || t.filtro(c.x.txt, occ[k][0], occ[k][1])); });
           }
           permitidos.forEach(function (it) { if (t.aplicar(it)) n++; });
         });
@@ -215,14 +216,17 @@
             if (v.toUpperCase() !== cv) tareas.push({ de: v.toUpperCase(), a: g.preferida.toUpperCase(), palabra: true, cat: cat });
           });
         });
-        // 2. Términos históricos y abreviaturas (M3)
-        if (!opc.ingles) R.CORRECCIONES_PALABRAS.forEach(function (grp) {
-          grp.pares.forEach(function (p) { tareas.push({ de: p.de, a: p.a, palabra: grp.palabra, cat: grp.cat }); });
-        });
+        // 2. Términos históricos y abreviaturas (M3); leyes, teorías y teoremas; en modo ciencias, leyes y elementos químicos
+        if (!opc.ingles) {
+          var grs = R.CORRECCIONES_PALABRAS.concat(R.CORRECCIONES_ENUNCIADOS, opc.exactas ? R.CORRECCIONES_LEYES.concat(R.CORRECCIONES_ELEMENTOS) : []);
+          grs.forEach(function (grp) {
+            grp.pares.forEach(function (p) { tareas.push({ de: p.de, a: p.a, palabra: grp.palabra, cat: grp.cat, filtro: grp.filtro }); });
+          });
+        }
         avance("Corrigiendo grafías y abreviaturas…");
         var LW = "A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9";
         await reemplazarProtegido(ctx, tareas.map(function (t) {
-          return { cat: t.cat, busca: clave(t.de), opciones: { matchCase: true, matchWholeWord: t.palabra },
+          return { cat: t.cat, filtro: t.filtro, busca: clave(t.de), opciones: { matchCase: true, matchWholeWord: t.palabra },
             re: new RegExp((t.palabra ? "(?<![" + LW + "])" : "") + escRe(t.de) + (t.palabra ? "(?![" + LW + "])" : ""), "g"),
             aplicar: function (it) { if (it.text !== t.de) return false; it.insertText(t.a, "Replace"); return true; } };
         }), inf);
@@ -456,6 +460,12 @@
           });
         }
         if (opc.exactas && ["CUERPO", "LISTA", "ENCABEZADO", "TABLA", "CITA", "PIE"].indexOf(x.tipo) >= 0) {
+          // Ciencias: «sp.», «spp.», «aff.» y unidades tras una cifra van en redondas
+          R.marcasCiencias(x.txt).forEach(function (m) {
+            if (enZona(zonasURL(x.txt), m.off, m.len)) return;
+            formato.push({ x: x, off: m.off, len: m.len, cat: m.cat, props: ["italic"],
+              ok: function (f) { return f.italic !== true; }, texto: R.CONFIG.ETIQUETA + " · " + m.cat + "] " + m.comentario });
+          });
           R.marcasExactas(x.txt, x.t, { inicioNumero: x.tipo === "CUERPO" && !est.enSolucion && !x.listString }).forEach(function (m) {
             if (m.ecuacion) (ecuacion[i] = ecuacion[i] || []).push(m);
             else if (m.sup) formato.push({ x: x, off: m.off, len: m.len, cat: m.cat, props: ["superscript"],

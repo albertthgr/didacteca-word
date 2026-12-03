@@ -11,7 +11,7 @@ Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Re
 | **Revisar** | `DID_RevisionCompleta`, `DID_CorreccionesAutomaticas`, `DID_MarcarParaRevision`, `DID_VerificarDocumento`, `DID_QuitarComentariosDidacteca` | Correcciones automáticas (con control de cambios opcional), comentarios `[Didacteca · M#]` con la regla del manual y verificación de tipografía y de párrafos de más de 10 renglones. El reporte aparece en el panel. |
 | **Variantes** | (nueva) | Busca cada grupo de la lista, muestra los casos en contexto y permite cambiarlos uno por uno, omitirlos o cambiar todos (los omitidos no se tocan). |
 | **Palabras → Variantes** (incluye la lista) | Grafías del manual 5 de `EjecutarCorrecciones` | Debajo de la búsqueda de variantes está la lista única de variantes (antes era la pestaña Lista); se oculta al pasar a Ortografía. Alimenta las variantes y las correcciones automáticas. Al agregar una palabra, la categoría se elige en un desplegable. |
-| **Formato** | `DID_Sel…`, `DID_Insertar…` | Formato a la selección (DE, título, fuente, respuesta digital) e insertar aspa, punto centrado, signo menos, flecha, ✓ y ✗. Con el modo ciencias, en lugar de flecha, ✓ y ✗ aparecen π, θ, α y β. El formato de plantilla se quitó en la v3.0; los colores (`DID_AplicarResaltados`) y la verificación pasaron a Revisar → Formato como botones «Colores» y «Verificar», que se ejecutan con un clic. |
+| **Formato** | `DID_Sel…`, `DID_Insertar…` | Formato a la selección (DE, título, fuente, respuesta digital) e insertar aspa, punto centrado, signo menos, flecha, ✓ y ✗. Con el modo ciencias, en lugar de flecha, ✓ y ✗ aparecen π, θ, α, β, flecha de reacción y ⇌. El formato de plantilla se quitó en la v3.0; los colores (`DID_AplicarResaltados`) y la verificación pasaron a Revisar → Formato como botones «Colores» y «Verificar», que se ejecutan con un clic. |
 
 ## Reglas
 
@@ -143,6 +143,15 @@ Además:
 Siguen siendo revisión manual: si un procedimiento debe ir con o sin formato de ecuación (sumas, restas y ecuaciones lineales van sin formato), la numeración continua o independiente entre incisos, los verbos de resultado y las guías de referencias y fuentes sugeridas (están como códigos QR en la presentación).
 
 
+
+**Ciencias (v3.1, manual «Ciencias Exactas: manual de edición»):**
+
+- **Colores:** con el modo ciencias el panel cambia a tinto (como el modo inglés cambia a azul).
+- **Leyes, teorías y teoremas en minúscula** (corrección automática, solo a mitad de oración; el nombre propio conserva la mayúscula): «el Teorema de Pitágoras» → «el teorema de Pitágoras», «el Principio de Arquímedes» → «el principio de Arquímedes», también postulado, axioma y conjetura; una lista de teorías («la Teoría de la Relatividad» → «la teoría de la relatividad», celular, atómica, de la evolución…); «Teoría de» solo si sigue un nombre propio («la teoría de Darwin»), para no tocar títulos de libros. Esto aplica siempre. **Solo en modo ciencias:** «la Ley de Ohm» → «la ley de Ohm», «la Primera Ley de Newton» → «la primera ley de Newton» (fuera de él, «Ley de…» suele ser una ley jurídica).
+- **Elementos químicos en minúscula** (modo ciencias, a mitad de oración): «el Oxígeno» → «el oxígeno», 113 nombres. Quedan fuera Mercurio, Plata, Oro, Cobre, Hierro, Indio, Estaño, Radio y Curio, que también son nombres propios frecuentes.
+- **En redondas** (comentario «EX Nombres científicos y unidades» si van en cursiva): «sp.», «spp.» y «aff.» tras un género (Boletus spp.), y los símbolos de unidades después de una cifra (25 kg, 3 ml, 30 °C).
+- **Insertar:** π, θ, α, β, flecha de reacción (→) y reacción reversible (⇌), en lugar de flecha, ✓ y ✗.
+
 ## Qué hay en la carpeta
 
 | Archivo | Para qué sirve |
@@ -213,6 +222,14 @@ júnior: !junior       ← solo en minúscula (no toca «Junior»)
 - **Autores (nombres en español):** Immanuel Kant, Karl Marx, Friedrich Nietzsche, Fiódor Dostoievski, León Tolstói, Antón Chéjov, Nikolái Gógol, Máximo Gorki, León Trotski, Iósif Stalin, Mijaíl Gorbachov, Piotr Chaikovski y Aleksandr Solzhenitsyn. Van con nombre completo para no tocar las fichas («Kant, E.»).
 - **Lista del equipo:** edita `lista.txt` en GitHub (lápiz → *Commit changes*). Todos la reciben al abrir el panel.
 - **Palabras propias:** lo que agregas en la pestaña *Lista* se guarda solo en esa computadora y se suma a la lista del equipo, que se sigue actualizando. Cuando una palabra tuya se sube a `lista.txt`, la copia local se quita sola.
+
+## Si no ves los cambios del panel
+
+Word guarda una copia del panel. Cierra Word por completo, borra el **contenido** de esta carpeta y vuelve a abrirlo (el panel también lo recuerda al pie):
+
+- Windows: `%LOCALAPPDATA%\Microsoft\Office\16.0\Wef` (tecla Windows + R, pega la ruta y Enter).
+- Mac: `~/Library/Containers/com.microsoft.Word/Data/Library/Caches`.
+- Word en la web: borra la caché del navegador.
 
 ## Pendiente de validar
 

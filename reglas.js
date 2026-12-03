@@ -40,6 +40,7 @@
     EXE: "EX Ecuaciones",
     EXJ: "EX Ejemplos",
     EXT: "EX Tablas",
+    EXC: "EX Nombres científicos y unidades",
     NUM: "Numeración",
     ORT: "Ortografía",
     REF: "Citas y referencias",
@@ -52,7 +53,7 @@
     ENE: "EN Extensión"
   };
   var CATEGORIAS = [C.PER, C.PUN, C.MAY, C.ACE, C.INC, C.PAR, C.NUM, C.ORT, C.REF];
-  var CATEGORIAS_EX = [C.EXN, C.EXE, C.EXJ, C.EXT];
+  var CATEGORIAS_EX = [C.EXN, C.EXE, C.EXJ, C.EXT, C.EXC];
   var CATEGORIAS_EN = [C.ENP, C.ENM, C.ENN, C.ENT, C.ENR, C.ENE, C.NUM];
 
   /* ---------- Reglas para comentarios ---------- */
@@ -1229,7 +1230,72 @@
     return out;
   }
 
+  /* ==========================================================================
+   * CIENCIAS (v3.1) · manual «Ciencias Exactas: manual de edición»
+   * ========================================================================== */
+  // A mitad de oración: la palabra va después de otra en minúscula, una cifra o una coma (no al inicio)
+  function aMitadDeOracion(txt, off) { return /[a-záéíóúüñ0-9,;)»”]\s+$/.test(txt.slice(0, off)); }
+
+  // Elementos químicos: nombres comunes, con minúscula aunque vengan de un nombre propio (RAE, 2010, p. 507).
+  // Fuera: Mercurio (planeta), Plata, Oro, Cobre, Hierro, Indio y Estaño, que también son nombres propios frecuentes.
+  var ELEMENTOS = ("hidrógeno helio litio berilio boro carbono nitrógeno oxígeno flúor neón sodio magnesio aluminio silicio fósforo azufre cloro argón " +
+    "potasio calcio escandio titanio vanadio cromo manganeso cobalto níquel cinc zinc galio germanio arsénico selenio bromo kriptón criptón " +
+    "rubidio estroncio itrio circonio zirconio niobio molibdeno tecnecio rutenio rodio paladio cadmio antimonio telurio yodo xenón " +
+    "cesio bario lantano cerio praseodimio neodimio prometio samario europio gadolinio terbio disprosio holmio erbio tulio iterbio lutecio " +
+    "hafnio tantalio wolframio tungsteno renio osmio iridio platino talio plomo bismuto polonio astato radón francio radio actinio torio " +
+    "protactinio uranio neptunio plutonio americio curio berkelio californio einstenio fermio mendelevio nobelio laurencio rutherfordio " +
+    "dubnio seaborgio bohrio hasio meitnerio darmstatio roentgenio copernicio nihonio flerovio moscovio livermorio teneso oganesón").split(" ");
+  var CORRECCIONES_ELEMENTOS = [{ cat: "M3 Elementos químicos en minúscula", palabra: true, filtro: aMitadDeOracion,
+    pares: ELEMENTOS.filter(function (e) { return e !== "radio" && e !== "curio"; }).map(function (e) { return { de: capitalizar(e), a: e }; }) }];
+
+  // Leyes, teorías, principios y teoremas: minúscula; solo el nombre propio conserva la mayúscula (RAE, 2010, p. 501)
+  function minusc(par) { return par.split("|").map(function (p) { return { de: p, a: p.toLowerCase() }; }); }
+  var ENUNCIADOS_FIJOS = "Teoría de la Relatividad|Teoría General de la Relatividad|Teoría Especial de la Relatividad|Teoría de la Evolución|" +
+    "Teoría Celular|Teoría Atómica|Teoría Cinética|Teoría Cuántica|Teoría Cinético-Molecular|Teoría de Cuerdas|Teoría del Caos|" +
+    "Teoría de la Deriva Continental|Teoría de la Tectónica de Placas|Teoría Heliocéntrica|Teoría Geocéntrica|Teoría de Conjuntos|" +
+    "Teoría de Números|Teoría de Grafos|Teoría de la Probabilidad|Principio de Conservación de la Energía|Principio de Conservación de la Masa|" +
+    "Principio de Incertidumbre|Principio de Exclusión";
+  var CORRECCIONES_ENUNCIADOS = [
+    { cat: "M3 Leyes, teorías y teoremas en minúscula", palabra: true, filtro: aMitadDeOracion, pares: minusc(ENUNCIADOS_FIJOS) },
+    // «el Teorema de Pitágoras» → «el teorema de Pitágoras»: solo la palabra genérica
+    { cat: "M3 Leyes, teorías y teoremas en minúscula", palabra: true, filtro: aMitadDeOracion,
+      pares: minusc("Teorema de|Teoremas de|Principio de|Principios de|Postulado de|Postulados de|Conjetura de|Axioma de|Axiomas de") },
+    // «la Teoría de Darwin»: solo si sigue un nombre propio (si no, puede ser el título de un libro)
+    { cat: "M3 Leyes, teorías y teoremas en minúscula", palabra: true,
+      filtro: function (txt, off, len) { return aMitadDeOracion(txt, off) && /^\s*[A-ZÁÉÍÓÚÑ]/.test(txt.slice(off + len)); }, pares: minusc("Teoría de|Teorías de") }
+  ];
+  // Leyes: solo en modo ciencias (fuera de él, «Ley de…» suele ser el nombre de una ley jurídica)
+  var CORRECCIONES_LEYES = [
+    { cat: "M3 Leyes, teorías y teoremas en minúscula", palabra: true, filtro: aMitadDeOracion,
+      pares: minusc("Ley de la Gravitación Universal|Ley de Gravitación Universal|Ley de la Gravedad|Ley de Conservación de la Masa|Ley de Conservación de la Energía|" +
+        "Leyes de la Termodinámica|Primera Ley de la Termodinámica|Segunda Ley de la Termodinámica|Tercera Ley de la Termodinámica|Ley Cero de la Termodinámica|" +
+        "Ley de las Proporciones Definidas|Ley de las Proporciones Múltiples|Ley de los Gases Ideales|Ley Periódica") },
+    { cat: "M3 Leyes, teorías y teoremas en minúscula", palabra: true, filtro: aMitadDeOracion,
+      pares: minusc("Primera Ley de|Segunda Ley de|Tercera Ley de|Ley Cero de|Leyes de|Ley de") }
+  ];
+
+  // Marcas de formato (se comentan si el texto está en cursiva):
+  //  - «sp.», «spp.» y «aff.» de los nombres científicos van en redondas;
+  //  - los símbolos de unidades después de una cifra van en redondas.
+  var UNIDADES_REDONDA = "km/h|m/s|kWh|km²|m²|m³|cm²|cm³|mm²|kHz|MHz|GHz|kPa|mol|min|kg|mg|µg|km|cm|mm|µm|nm|mL|ml|dL|cL|ha|ms|kJ|kW|Hz|Pa|kB|KB|MB|GB|TB|dB|°C|°F|ppm|m|g|s|h|L|K|N|J|W|V|A";
+  var RE_UNIDAD_TRAS_CIFRA = new RegExp("(\\d[\\s\\u00A0\\u2005\\u2009]?)(" + UNIDADES_REDONDA.replace(/\//g, "\\/") + ")(?![A-Za-zÁÉÍÓÚáéíóúñÑ0-9²³])", "g");
+  function marcasCiencias(txt) {
+    var out = [];
+    todas(/([A-ZÁÉÍÓÚ][a-zé]+)\s+(sp|spp|aff)\.(?=[\s,;:)]|$)/g, txt).forEach(function (m) {
+      var off = m.index + m[0].length - m[2].length - 1;
+      out.push({ off: off, len: m[2].length + 1, cat: C.EXC, redonda: true,
+        comentario: "«" + m[2] + ".» va en redondas, aunque el nombre científico vaya en cursiva (Boletus spp.)." });
+    });
+    todas(RE_UNIDAD_TRAS_CIFRA, txt).forEach(function (m) {
+      out.push({ off: m.index + m[1].length, len: m[2].length, cat: C.EXC, redonda: true,
+        comentario: "Los símbolos de las unidades van en redondas, no en cursiva (25 kg, 3 ml)." });
+    });
+    return out;
+  }
+
   var API = {
+    marcasCiencias: marcasCiencias, aMitadDeOracion: aMitadDeOracion, ELEMENTOS: ELEMENTOS,
+    CORRECCIONES_ELEMENTOS: CORRECCIONES_ELEMENTOS, CORRECCIONES_ENUNCIADOS: CORRECCIONES_ENUNCIADOS, CORRECCIONES_LEYES: CORRECCIONES_LEYES,
     revisarListaRefs: revisarListaRefs, zonasDE: zonasDE, identificarAgrupacion: identificarAgrupacion, clasificarReferencia: clasificarReferencia,
     recolectarReferencias: recolectarReferencias, ordenarApartados: ordenarApartados, APARTADOS: APARTADOS,
     CONFIG: CONFIG, C: C, CATEGORIAS: CATEGORIAS, CATEGORIAS_EX: CATEGORIAS_EX, REGLAS: REGLAS, RE: RE,

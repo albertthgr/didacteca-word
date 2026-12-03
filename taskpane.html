@@ -135,6 +135,12 @@
     body.modo-ingles header { background: #1E3A64; }
     body.modo-ingles .interruptor { border-color: var(--verde); background: var(--verde-claro); }
     body.modo-ingles .etq-modo { background: var(--verde-osc); color: #fff; }
+    /* Modo ciencias (v3.1): tinto */
+    body.modo-ciencias { --verde: #C2718A; --verde-claro: #F7E6EC; --verde-osc: #7A1F3D; --fondo: #FBF5F7; --borde: #EBD3DB; --azul: #4A1426; --gris: #6B5860; }
+    body.modo-ciencias header img { filter: hue-rotate(190deg) saturate(1.3); }
+    body.modo-ciencias mark { background: #FBE3EA; }
+    body.modo-ciencias header { background: #5C1730; }
+    body.modo-ciencias .etq-modo { background: var(--verde-osc); color: #fff; }
 
     .apa-ref { min-height: 70px; background: #fff; border: 1px solid var(--borde); border-radius: 4px; padding: 7px 9px; font-size: 12px; line-height: 1.45; }
     .apa-ref:focus { outline: 2px solid var(--verde); border-color: transparent; }
@@ -185,6 +191,7 @@
     .interruptor .int-desc { grid-column: 1 / -1; grid-row: 2; font-size: 11px; color: var(--gris); opacity: .85; line-height: 1.35; }
     body.modo-ingles .interruptor { border-color: var(--borde); background: #fff; }
     body.modo-ingles .interruptor .int-estado { color: var(--verde-osc); font-weight: 600; }
+    body.modo-ciencias .interruptor { border-color: var(--borde); background: #fff; }
 
     /* Secciones desplegables: un solo borde por sección, indicador discreto, subgrupos con subtítulo */
     details.grupo-rev { border: 1px solid var(--borde); border-radius: 8px; background: #fff; padding: 0 12px; margin: 10px 0; }
@@ -210,6 +217,7 @@
     /* Colores de la marca (logo): verde #72C19F y azul marino #24244E */
     :root { --marca-verde: #72C19F; --marca-azul: #24244E; }
     body.modo-ingles { --marca-verde: #7EB0E6; --marca-azul: #1E3A64; }
+    body.modo-ciencias { --marca-verde: #C2718A; --marca-azul: #5C1730; }
     svg.ic { width: 15px; height: 15px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
     nav button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 7px; }
     nav button svg.ic { width: 17px; height: 17px; }
@@ -219,7 +227,6 @@
     .accion-txt { font-size: 11.5px; color: var(--gris); line-height: 1.3; max-width: 130px; }
     .acciones.cuatro { grid-template-columns: repeat(4, 1fr); gap: 6px; }
     .acciones.tres { grid-template-columns: repeat(3, 1fr); gap: 12px 6px; }
-    body.modo-ciencias .acciones.tres { grid-template-columns: repeat(4, 1fr); }   /* 7 símbolos en modo ciencias: 4 + 3 */
     .btn-icono.chico { width: 52px; height: 52px; border-radius: 12px; }
     .btn-icono.chico .ico-accion { width: 36px; height: 36px; }
     .btn-icono.simbolo span { font-size: 28px; line-height: 1; font-weight: 600; font-family: "Segoe UI", "Segoe UI Symbol", sans-serif; }
@@ -249,6 +256,12 @@
     @keyframes giro { to { transform: rotate(360deg); } }
     body.modo-ingles { --verde-boton: #2F64A8; --verde-boton-h: #234D84; }
     body.modo-ingles #btn-revisar.procesando:disabled { background: var(--verde-boton); border-color: var(--verde-boton); }
+    body.modo-ciencias { --verde-boton: #7A1F3D; --verde-boton-h: #5E1730; }
+    body.modo-ciencias #btn-revisar.procesando:disabled { background: var(--verde-boton); border-color: var(--verde-boton); }
+    /* Aviso de caché al pie */
+    .pie-cache { margin: 18px 12px 14px; padding: 9px 11px; border: 1px dashed var(--borde); border-radius: 8px; font-size: 11px; color: var(--gris); line-height: 1.45; }
+    .pie-cache summary { cursor: pointer; font-weight: 600; color: var(--azul); }
+    .pie-cache code { display: block; margin: 5px 0; padding: 5px 7px; background: #fff; border: 1px solid var(--borde); border-radius: 5px; font-size: 11px; user-select: all; word-break: break-all; }
   </style>
 </head>
 <body>
@@ -512,6 +525,14 @@
           <button class="btn-icono chico simbolo" data-ins="β" title="Beta (β)" aria-label="Beta (β)"><span style="color:var(--marca-azul)">β</span></button>
           <span class="accion-txt">Beta</span>
         </div>
+        <div class="accion solo-ciencias">
+          <button class="btn-icono chico simbolo" data-ins="→" title="Flecha de reacción (→)" aria-label="Flecha de reacción (→)"><span style="color:var(--marca-azul)">→</span></button>
+          <span class="accion-txt">Reacción</span>
+        </div>
+        <div class="accion solo-ciencias">
+          <button class="btn-icono chico simbolo" data-ins="⇌" title="Reacción reversible (⇌, U+21CC)" aria-label="Reacción reversible (⇌, U+21CC)"><span style="color:var(--marca-azul)">⇌</span></button>
+          <span class="accion-txt">Reversible</span>
+        </div>
       </div>
     </section>
     <!-- APA -->
@@ -561,6 +582,12 @@
 
     </section>
   </main>
+  <details class="pie-cache">
+    <summary>¿No ves los últimos cambios del panel?</summary>
+    Cierra Word por completo y borra el contenido de esta carpeta (no la carpeta), luego vuelve a abrirlo:
+    <code>%LOCALAPPDATA%\Microsoft\Office\16.0\Wef</code>
+    En Windows: tecla Windows + R, pega la ruta y Enter. En Mac: <code>~/Library/Containers/com.microsoft.Word/Data/Library/Caches</code> En Word en la web: borra la caché del navegador.
+  </details>
 
   <script>
     // Comprobación de navegador: el panel necesita un Word reciente.
