@@ -57,6 +57,13 @@
     [/(^|\.)pxhere\.com$/, "PxHere", true],
     [/(^|\.)pixabay\.com$/, "Pixabay", true],
     [/(^|\.)unsplash\.com$/, "Unsplash", true],
+    [/(^|\.)pixnio\.com$/, "Pixnio", true],
+    [/(^|\.)deviantart\.com$/, "DeviantArt", true],
+    [/(^|\.)flickr\.com$/, "Flickr", true],
+    [/(^|\.)rawpixel\.com$/, "Rawpixel", true],
+    [/(^|\.)stock\.adobe\.com$/, "Adobe Stock", true],
+    [/(^|\.)istockphoto\.com$/, "iStock", true],
+    [/(^|\.)vecteezy\.com$/, "Vecteezy", true],
     [/(^|\.)worldhistory\.org$/, "World History Encyclopedia"],
     [/(^|\.)khanacademy\.org$/, "Khan Academy"],
     [/(^|\.)gob\.mx$/, "Gobierno de México"],
@@ -106,7 +113,7 @@
   function capital(s) { s = limpio(s); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
 
   // Título de una página de banco de imágenes sin el sitio, medidas, identificadores ni etiquetas
-  var BASURA_TITULO = /^(fotos?|im[aá]genes|vectores|vector|ilustraci[oó]n(es)?|psd)\s+(gratis|premium|de stock)$|^(gratis|premium|free|royalty[- ]free|stock (photo|vector|illustration|image)s?|[\d\s]+|\d{2,5}\s?[x×]\s?\d{2,5}|descarga gratuita|download free)$/i;
+  var BASURA_TITULO = /^(fotos?|im[aá]gen(es)?|vectores|vector|ilustraci[oó]n(es)?|psd)\s+(gratis|premium|de stock|de dominio p[uú]blico)$|^(gratis|premium|free|royalty[- ]free|stock (photo|vector|illustration|image)s?|[\d\s]+|\d{2,5}\s?[x×]\s?\d{2,5}|descarga gratuita|download free)$/i;
   function limpiarTitulo(t, sitio) {
     t = limpio(t);
     if (!t) return { titulo: "", etiquetas: false };
@@ -117,7 +124,7 @@
       return !BASURA_TITULO.test(x);
     });
     t = partes.length ? partes[0] : "";
-    t = t.replace(/^(fotos?|im[aá]genes|vectores?)\s+(gratis|premium)\s*:\s*/i, "")
+    t = t.replace(/^(fotos?|im[aá]gen(es)?|vectores?|ilustraci[oó]n(es)?)\s+(gratis|premium|de dominio p[uú]blico)\s*:\s*/i, "")
       .replace(/\s*[:\-–]?\s*(foto|fotografía|imagen|ilustración|vector|vídeo|video)\s+(de\s+)?(stock|gratis|premium)\b.*$/i, "")
       .replace(/\s+(stock\s+(photo|vector|illustration|image)|royalty[- ]free|free\s+(photo|vector)).*$/i, "")
       .replace(/\s*\d{2,5}\s?[x×]\s?\d{2,5}\b/g, "")
@@ -126,8 +133,8 @@
     // Lista de etiquetas («casa, árbol, río, cielo, …»): se toma la última y se avisa
     var items = t.split(/\s*,\s*/);
     var etiquetas = items.length >= 4 && items.every(function (x) { return x.split(/\s+/).length <= 3; });
-    if (etiquetas) t = items[items.length - 1];
-    return { titulo: capital(t), etiquetas: etiquetas };
+    if (etiquetas) return { titulo: "", etiquetas: items.map(function (x) { return x.toLowerCase(); }).join(", ") };
+    return { titulo: capital(t), etiquetas: "" };
   }
 
   // Título tomado de la dirección de un banco de imágenes (sin acentos; Shutterstock, en inglés)
@@ -290,19 +297,31 @@
     // Bancos de imágenes: imagen con el nombre correcto del sitio y un título limpio
     if (sit && sit.banco && !archivo) {
       var deURL = tituloDeURL(url);
-      var lt = limpiarTitulo(item ? item.title : "", sit.nombre);
+      var bruto = item ? limpio(item.title) : "", autorSitio = "";
+      // DeviantArt: «Título by Autor on DeviantArt» / «Título por Autor en DeviantArt»
+      if (sit.nombre === "DeviantArt") {
+        var da = /^(.*?)\s+(?:by|por)\s+(.+?)\s+(?:on|en)\s+DeviantArt\s*$/i.exec(bruto);
+        if (da) { bruto = da[1]; autorSitio = da[2]; }
+        else { var du = /deviantart\.com\/([^\/?#]+)\/art\//i.exec(url); if (du) autorSitio = du[1]; }
+        if (!bruto) { var ds = /\/art\/(.+?)-\d+\/?$/i.exec(url); if (ds) { bruto = ds[1].replace(/-/g, " "); avisos.push("El título se tomó de la dirección: revisa los acentos."); } }
+      }
+      var lt = limpiarTitulo(bruto, sit.nombre);
       var titulo = lt.titulo;
       if (sit.nombre === "Shutterstock" && deURL) { titulo = deURL; avisos.push("El título viene en inglés: tradúcelo al español."); }
       else if (!titulo && deURL) { titulo = deURL; avisos.push("El título se tomó de la dirección: revisa los acentos."); }
-      else if (lt.etiquetas) avisos.push("La página solo trae etiquetas: escribe un título descriptivo de la imagen.");
+      else if (lt.etiquetas) { titulo = idioma === "en" ? "[Title]" : "[Título]"; avisos.push("La página solo trae etiquetas (" + lt.etiquetas + "): escribe un título descriptivo de la imagen en lugar de [Título]."); }
       if (titulo) {
         var cre = ((item && item.creators) || []).map(function (c) { return c.name ? comoPersona(limpiarNombre(c.name)) : c; })
           .filter(function (c) { return !(c.name && c.name.toLowerCase() === sit.nombre.toLowerCase()); });
+        if (!cre.length && autorSitio) cre = [{ name: limpiarNombre(autorSitio) }];
         item = { itemType: "artwork", title: titulo, creators: cre, date: item && item.date, websiteTitle: sit.nombre, url: url };
       }
     } else if (item && sit) {
       if (!item.websiteTitle || /\.[a-z]{2,4}$/i.test(item.websiteTitle)) item.websiteTitle = sit.nombre;
       if (item.title) item.title = limpiarTitulo(item.title, sit.nombre).titulo || item.title;
+    } else if (item && item.websiteTitle) {
+      // «www.ejemplo.com» → «ejemplo.com»; «Sitio - Lema del sitio» → «Sitio»
+      item.websiteTitle = limpio(item.websiteTitle).replace(/^www\./i, "").replace(/\s+[-–—|]\s+.*$/, "");
     }
     if (item && item.creators) item.creators = item.creators.map(function (c) { return c.name ? { name: limpiarNombre(c.name), creatorType: c.creatorType } : c; });
     if (item) item.url = url;

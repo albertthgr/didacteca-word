@@ -1076,6 +1076,14 @@
         var o = m.index + 1;
         marca(i, o, m[0].length - 1, "Quita el punto antes del corchete: «Título [Imagen].»");
       });
+      // Dominio en lugar del nombre del sitio: «www.ejemplo.com.», «pxhere.com.»
+      todas(/(^|\s)((?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|edu|gob|mx|es|info)(?:\.[a-z]{2})?)\.(?=\s|$)/g, t.slice(0, urlIni)).forEach(function (m) {
+        marca(i, m.index + m[1].length, m[2].length, "Escribe el nombre del sitio, no su dominio (por ejemplo, «PxHere», no «pxhere.com»).");
+      });
+      // Título copiado tal cual de la página
+      todas(/(?:^|[\s.:])((?:Fotos?|Im[aá]gen(?:es)?|Vectore?s?|Ilustraci[oó]n(?:es)?)\s+(?:gratis|premium|de stock)\b|\b(?:por|by)\s+\S+\s+(?:en|on)\s+DeviantArt\b|\b\d{3,5}\s?[x×]\s?\d{3,5}\b)/gi, t.slice(0, urlIni)).forEach(function (m) {
+        marca(i, m.index + m[0].indexOf(m[1]), m[1].length, "El título parece copiado de la página (etiquetas, «Imagen gratis», medidas o «por… en DeviantArt»): escribe el título de la obra.");
+      });
       // Descripción en minúscula
       todas(/\[(imagen|fotografía|ilustración|infografía|video|vídeo|mapa|gráfica|pintura)\]/g, t).forEach(function (m) {
         marca(i, m.index, m[0].length, "La descripción va con mayúscula inicial: «[" + m[1].charAt(0).toUpperCase() + m[1].slice(1) + "]».");
