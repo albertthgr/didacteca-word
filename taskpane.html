@@ -127,7 +127,8 @@
     input[type=checkbox] { accent-color: var(--verde-osc); }
     body.modo-ingles { --verde: #7EB0E6; --verde-claro: #E4EFFB; --verde-osc: #2F64A8; --fondo: #F3F7FC; --borde: #CCDAEC; --azul: #1E3A64; --gris: #56657A; }
     body.modo-ingles header img { filter: hue-rotate(62deg) saturate(1.2); }
-    body.modo-ingles #fila-exactas { display: none; }
+    body.modo-ingles #fila-exactas { display: none; }   /* modo ciencias solo en español */
+    body.modo-ciencias #fila-exactas .int-estado { color: var(--verde-osc); font-weight: 600; }
     body.modo-ingles nav button[data-tab="apa"] { display: none; }   /* sin APA en modo inglés */
     body.modo-ingles mark { background: #FDECEA; }
     body.modo-ingles header { background: #1E3A64; }
@@ -300,6 +301,12 @@
         <span class="pista"><span class="perilla"></span></span>
         <span class="int-desc">Aplica la guía editorial de Inglés en lugar de las reglas del español.</span>
       </label>
+      <label class="interruptor" id="fila-exactas">
+        <span class="int-nombre"><strong>Modo ciencias</strong><span id="estado-ciencias" class="int-estado">Desactivado</span></span>
+        <input type="checkbox" id="op-exactas">
+        <span class="pista"><span class="perilla"></span></span>
+        <span class="int-desc">Suma los criterios de Exactas: signo menos, espacio fino con unidades, números, ecuaciones, ejemplos y tablas.</span>
+      </label>
       <!-- v3.0: opciones agrupadas en desplegables -->
       <details class="grupo-rev" open>
         <summary>Formato</summary>
@@ -329,7 +336,6 @@
             <label class="check"><input type="checkbox" id="op-com" checked> <span>Dejar comentarios para revisión</span></label>
             <label class="check sub"><input type="checkbox" id="op-borrar" checked> <span>Borrar antes los comentarios previos de Didacteca</span></label>
             <label class="check sub"><input type="checkbox" id="op-num" checked> <span>Revisar numeración de figuras, tablas y ejemplos</span></label>
-            <label class="check sub" id="fila-exactas"><input type="checkbox" id="op-exactas"> <span>Incluir criterios de Exactas (Matemáticas)</span></label>
           </div>
         </div>
       </details>

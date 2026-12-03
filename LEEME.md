@@ -53,7 +53,7 @@ La corrección automática cambia los números escritos con letra por cifras (tr
 
 ## Espacio fino entre cifra y unidad
 
-La corrección automática pone ¼ de espacio de Word (U+2005) entre la cifra y el símbolo de unidad o el porcentaje: 40 °C, 5 km, 250 mL, 90 km/h, 2 m², 15 %. Cambia el espacio normal, el de no separación o el fino que ya haya; sin espacio solo corrige «40°C», «40°F», «15%» y «15‰», porque «2m» o «3h» pueden ser álgebra. Las unidades de una sola letra mayúscula (A, V, N, J, W, K) solo se corrigen con la casilla de Exactas. No toca URL, grados de ángulo (45°) ni el modo inglés.
+La corrección automática pone ¼ de espacio de Word (U+2005) entre la cifra y el símbolo de unidad o el porcentaje: 40 °C, 5 km, 250 mL, 90 km/h, 2 m², 15 %. Cambia el espacio normal, el de no separación o el fino que ya haya; sin espacio solo corrige «40°C», «40°F», «15%» y «15‰», porque «2m» o «3h» pueden ser álgebra. Las unidades de una sola letra mayúscula (A, V, N, J, W, K) solo se corrigen con el modo ciencias. No toca URL, grados de ángulo (45°) ni el modo inglés.
 
 ## Modo inglés (materias de Inglés)
 
@@ -123,9 +123,9 @@ Casilla **Revisar numeración de figuras, tablas y ejemplos**, debajo de «Comen
 
 El reporte muestra además la secuencia encontrada de cada tipo.
 
-## Criterios de Exactas (Matemáticas)
+## Modo ciencias (criterios de Exactas)
 
-Se activan con **Incluir criterios de Exactas (Matemáticas)**, debajo de «Comentarios para revisión». La casilla se marca sola si el nombre del archivo contiene «Matem», y el panel recuerda tu elección. Fuente: *Matemáticas · Criterios editoriales* (nov. 2026).
+Se activan con el interruptor **Modo ciencias**, arriba de Revisar, debajo del de modo inglés (v3.1; antes era una casilla en «Comentarios»). Sirve para correcciones y comentarios. Se activa solo si el nombre del archivo contiene Matem, Exactas, PM, Mate, Cálculo, Física, Química o CNEyT, y el panel recuerda tu elección. En modo inglés no aparece. Fuente: *Matemáticas · Criterios editoriales* (nov. 2026).
 
 | Categoría | Qué revisa |
 | --- | --- |

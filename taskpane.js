@@ -43,7 +43,7 @@
     fija("op-cc", $("op-corr").checked && hay14);
     var com = $("op-com").checked && hay14;
     fija("op-com", hay14);
-    ["op-borrar", "op-num", "op-exactas"].forEach(function (id) { fija(id, com); });
+    ["op-borrar", "op-num"].forEach(function (id) { fija(id, com); });
   }
 
   // Estados del botón «Revisar documento»: normal, procesando, deshabilitado y finalizado
@@ -902,16 +902,25 @@
     var on = $("op-ingles").checked;
     document.body.classList.toggle("modo-ingles", on);
     $("estado-ingles").textContent = on ? "Activado" : "Desactivado";
-    $("subtitulo").textContent = on ? "Coordinación de Edición · Modo inglés" : "Coordinación de Edición";
+    $("subtitulo").textContent = on ? "Coordinación de Edición · Modo inglés" : ($("op-exactas").checked ? "Coordinación de Edición · Modo ciencias" : "Coordinación de Edición");
     // En modo inglés no se usa la pestaña APA
     if (on && !$("panel-apa").classList.contains("oculto")) cambiarPestana("revisar");
+  }
+
+  // Modo ciencias (v3.1): interruptor para los criterios de Exactas (antes, casilla en Comentarios)
+  function aplicarModoCiencias() {
+    var on = $("op-exactas").checked;
+    document.body.classList.toggle("modo-ciencias", on);
+    $("estado-ciencias").textContent = on ? "Activado" : "Desactivado";
+    if (!$("op-ingles").checked) $("subtitulo").textContent = on ? "Coordinación de Edición · Modo ciencias" : "Coordinación de Edición";
   }
 
   function iniciarExactas() {
     var guardado = leerLS(K_EXACTAS), nombre = "";
     try { nombre = decodeURIComponent(((Office.context.document && Office.context.document.url) || "").split(/[\\/]/).pop()); } catch (e) {}
-    $("op-exactas").checked = guardado !== null ? guardado === "1" : /matem|exactas/i.test(nombre);
-    $("op-exactas").addEventListener("change", function () { guardarLS(K_EXACTAS, this.checked ? "1" : "0"); });
+    $("op-exactas").checked = guardado !== null ? guardado === "1" : /matem|exactas|(^|[_\s-])(PM|Mate)[-_\s]|c[aá]lculo|f[ií]sica|qu[ií]mica|CNE[yY]T/i.test(nombre);
+    aplicarModoCiencias();
+    $("op-exactas").addEventListener("change", function () { guardarLS(K_EXACTAS, this.checked ? "1" : "0"); aplicarModoCiencias(); });
     var gIng = leerLS(K_INGLES);
     $("op-ingles").checked = gIng !== null ? gIng === "1" : /ingl[eé]s|english/i.test(nombre);
     aplicarModoIngles();
