@@ -209,6 +209,11 @@
     .btn, .segmentos button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
     .btn.ancho, .btn.primario { display: flex; }
     .accion-txt { font-size: 11.5px; color: var(--gris); line-height: 1.3; max-width: 130px; }
+    .acciones.cuatro { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .acciones.tres { grid-template-columns: repeat(3, 1fr); gap: 12px 6px; }
+    .btn-icono.chico { width: 52px; height: 52px; border-radius: 12px; }
+    .btn-icono.chico .ico-accion { width: 36px; height: 36px; }
+    .btn-icono.simbolo span { font-size: 28px; line-height: 1; font-weight: 600; font-family: "Segoe UI", "Segoe UI Symbol", sans-serif; }
     details.desplegable-lista .check { align-items: center; margin: 10px 0; font-size: 12.5px; color: var(--azul); }
     .subgrupo { margin: 8px 0 4px; }
     .subgrupo + .subgrupo { margin-top: 14px; }
@@ -431,23 +436,53 @@
     <section id="panel-formato" class="oculto">
       <div id="msg-formato"></div>
       <h2 class="sec" style="margin-top:0">Formato a la selección</h2>
-      <div class="rejilla">
-        <button class="btn chico" data-sel="de"><span class="muestra" style="background:#FFFF00"></span>Instrucción DE</button>
-        <button class="btn chico" data-sel="titulo"><span class="muestra" style="background:#FF00FF"></span>Título</button>
-        <button class="btn chico" data-sel="fuente"><span class="muestra" style="background:#00FF00"></span>Fuente</button>
-        <button class="btn chico" data-sel="digital"><span class="muestra" style="background:#00FFFF"></span>Respuesta digital</button>
+      <div class="acciones cuatro">
+        <div class="accion">
+          <button class="btn-icono chico" data-sel="de" title="Instrucción para Diseño (amarillo)" aria-label="Instrucción para Diseño (amarillo)"><svg class="ico-accion" viewBox="0 0 48 48" aria-hidden="true"><text x="24" y="28" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700" style="fill:var(--marca-azul)">DE</text><rect x="10" y="35" width="28" height="5" rx="2.5" fill="#FFFF00" stroke="rgba(36,36,78,.25)" stroke-width=".8"/></svg></button>
+          <span class="accion-txt">Diseño</span>
+        </div>
+        <div class="accion">
+          <button class="btn-icono chico" data-sel="titulo" title="Título (fucsia)" aria-label="Título (fucsia)"><svg class="ico-accion" viewBox="0 0 48 48" aria-hidden="true"><text x="24" y="28" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700" style="fill:var(--marca-azul)">T1</text><rect x="10" y="35" width="28" height="5" rx="2.5" fill="#FF00FF" stroke="rgba(36,36,78,.25)" stroke-width=".8"/></svg></button>
+          <span class="accion-txt">Título</span>
+        </div>
+        <div class="accion">
+          <button class="btn-icono chico" data-sel="fuente" title="Fuente (verde)" aria-label="Fuente (verde)"><svg class="ico-accion" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" style="stroke:var(--marca-azul)" stroke-width="2.2" stroke-linejoin="round"><path d="M10 12h9a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H10z"/><path d="M38 12h-9a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h10z"/></g><rect x="10" y="35" width="28" height="5" rx="2.5" fill="#00FF00" stroke="rgba(36,36,78,.25)" stroke-width=".8"/></svg></button>
+          <span class="accion-txt">Fuente</span>
+        </div>
+        <div class="accion">
+          <button class="btn-icono chico" data-sel="digital" title="Respuesta digital (turquesa)" aria-label="Respuesta digital (turquesa)"><svg class="ico-accion" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" style="stroke:var(--marca-azul)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="11" y="10" width="26" height="17" rx="2.5"/><path d="M20 31h8M24 27v4"/></g><rect x="10" y="35" width="28" height="5" rx="2.5" fill="#00FFFF" stroke="rgba(36,36,78,.25)" stroke-width=".8"/></svg></button>
+          <span class="accion-txt">Digital</span>
+        </div>
       </div>
       <p class="nota" style="margin-top:6px">Si no hay texto seleccionado, se aplica al párrafo donde está el cursor.</p>
 
       <h2 class="sec">Insertar</h2>
       <p class="nota" style="margin:0 0 6px">Exactas: aspa entre números (5 × 3), punto centrado entre unidades (kg · m²), paréntesis entre expresiones y sin signo entre variables (A = bh).</p>
-      <div class="rejilla">
-        <button class="btn chico" data-ins="×">Aspa (×)</button>
-        <button class="btn chico" data-ins="·">Punto centrado (·)</button>
-        <button class="btn chico" data-ins="−" title="Signo menos (U+2212), distinto del guion">Signo menos (−)</button>
-        <button class="btn chico" data-ins="→" title="Flecha de los ejemplos de corrección">Flecha (→)</button>
-        <button class="btn chico" data-ins="✓" title="Recuadros de correcto">Correcto (✓)</button>
-        <button class="btn chico" data-ins="✗" title="Recuadros de incorrecto">Incorrecto (✗)</button>
+      <div class="acciones tres">
+        <div class="accion">
+          <button class="btn-icono chico simbolo" data-ins="×" title="Aspa (×): multiplicación entre números" aria-label="Aspa (×): multiplicación entre números"><span style="color:var(--marca-azul)">×</span></button>
+          <span class="accion-txt">Aspa</span>
+        </div>
+        <div class="accion">
+          <button class="btn-icono chico simbolo" data-ins="·" title="Punto centrado (·): entre unidades" aria-label="Punto centrado (·): entre unidades"><span style="color:var(--marca-azul)">·</span></button>
+          <span class="accion-txt">Punto medio</span>
+        </div>
+        <div class="accion">
+          <button class="btn-icono chico simbolo" data-ins="−" title="Signo menos (U+2212), distinto del guion" aria-label="Signo menos (U+2212), distinto del guion"><span style="color:var(--marca-azul)">−</span></button>
+          <span class="accion-txt">Menos</span>
+        </div>
+        <div class="accion">
+          <button class="btn-icono chico simbolo" data-ins="→" title="Flecha de los ejemplos de corrección" aria-label="Flecha de los ejemplos de corrección"><span style="color:var(--marca-azul)">→</span></button>
+          <span class="accion-txt">Flecha</span>
+        </div>
+        <div class="accion">
+          <button class="btn-icono chico simbolo" data-ins="✓" title="Recuadros de correcto" aria-label="Recuadros de correcto"><span style="color:var(--marca-verde)">✓</span></button>
+          <span class="accion-txt">Correcto</span>
+        </div>
+        <div class="accion">
+          <button class="btn-icono chico simbolo" data-ins="✗" title="Recuadros de incorrecto" aria-label="Recuadros de incorrecto"><span style="color:var(--alerta)">✗</span></button>
+          <span class="accion-txt">Incorrecto</span>
+        </div>
       </div>
     </section>
     <!-- APA -->
