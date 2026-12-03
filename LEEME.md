@@ -109,21 +109,6 @@ Si la página no da autor o fecha, el panel lo avisa; si no se pudo leer, deja u
 
 **Completar datos (v3.1):** en páginas web e imágenes, debajo de la referencia aparece el desplegable «Completar datos» con Autor, Fecha, Título, Descripción y Sitio, ya llenos con lo que dio la página. Se abre solo cuando falta algo (los campos vacíos se marcan en amarillo) y la referencia se vuelve a armar mientras escribes, con el estilo de la casa. Si la fecha queda vacía se escribe (s.f.); si una imagen no tiene autor, va el sitio. Artículos de revista, libros y notas de periódico no lo muestran, para no perder su formato. Escribir en el formulario reemplaza lo que se haya editado a mano en el recuadro.
 
-## Formato de la lista de referencias
-
-Botón **«Revisar lista de referencias»** en la pestaña **APA** (v3.1). Revisa los párrafos de la sección de referencias y las fichas de figuras, y deja un comentario «APA Lista de referencias» en cada caso (solo comenta; no cambia el texto). Borra antes los comentarios de una revisión anterior.
-
-- Nombre del sitio mal escrito («Wikipedia Commons» → «Wikimedia Commons», errores en Shutterstock, Freepik, Pexels, Pixabay).
-- Sin fecha distinta de «(s.f.)»: «(s. f.)», «(n.d.)», «(sin fecha)».
-- « y » entre autores en lugar de «&».
-- Falta el punto después del autor o después de la fecha.
-- Punto antes del corchete («Título. [Imagen]» → «Título [Imagen].») y descripción en minúscula.
-- Dos o más espacios seguidos.
-- Dominio en lugar del nombre del sitio («www.deviantart.com.», «pxhere.com.»).
-- Título copiado de la página: «Imagen gratis», «Fotos gratis», medidas («2048x1365») o «por… en DeviantArt».
-- Enlace directo al archivo de la imagen en lugar de la página.
-- URL con parámetros de rastreo, URL partida por un espacio y enlaces de búsqueda de Shutterstock.
-
 ## Numeración de figuras, tablas y ejemplos
 
 Casilla **Revisar numeración de figuras, tablas y ejemplos**, debajo de «Comentarios para revisión». Revisa los pies y títulos que empiezan con «Figura», «Tabla» o «Ejemplo» y deja comentarios «Numeración» cuando:

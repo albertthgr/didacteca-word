@@ -913,26 +913,7 @@
     });
   }
 
-  // Revisión de la lista de referencias (formato de la casa): solo comentarios
-  async function revisarListaRefs() {
-    return Word.run(async function (ctx) {
-      var pref = R.CONFIG.ETIQUETA + " · " + R.C.LRF;
-      var previos = (await contarDidacteca(ctx)).filter(function (c) { return (c.content || "").indexOf(pref) === 0; });
-      if (previos.length) await borrarLista(ctx, previos);
-      var ps = await cargarParrafos(ctx);
-      var refs = ps.filter(function (x) { return x.tipo === "REFERENCIA" || x.tipo === "FICHA"; }).length;
-      var marcas = R.revisarListaRefs(ps);
-      var items = marcas.map(function (m) {
-        return { x: ps[m.i], off: m.off, len: m.len, cat: R.C.LRF, texto: pref + "] " + m.comentario };
-      });
-      var inf = {};
-      await enLotes(ctx, items, function (r, it) { r.insertComment(it.texto); }, inf, null, "");
-      return { referencias: refs, comentados: inf[R.C.LRF] || 0, noUbicados: inf["(no ubicados)"] || 0 };
-    });
-  }
-
   global.DidactecaMotor = {
-    revisarListaRefs: revisarListaRefs,
     soporta: soporta, corregir: corregir, comentar: comentar, borrarComentarios: borrarComentarios, buscarHuerfanas: buscarHuerfanas,
     contarComentarios: function () { return Word.run(async function (ctx) { return (await contarDidacteca(ctx)).length; }); },
     formato: formato, colores: colores, verificar: verificar, seleccion: seleccion, insertar: insertar,
