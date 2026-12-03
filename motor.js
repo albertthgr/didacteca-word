@@ -8,7 +8,7 @@
 
   var R = global.DidactecaReglas;
   var LOTE = 120;
-  var COLOR = { amarillo: "#FFFF00", morado: "#800080", verde: "#00FF00", turquesa: "#00FFFF" };
+  var COLOR = { amarillo: "#FFFF00", fucsia: "#FF00FF", verde: "#00FF00", turquesa: "#00FFFF" };
   var SUBRAYADO = "#FF0000";
   var NO_REVISAR = ["VACIO", "FIGURA", "DE", "REFERENCIA", "FUENTE"];
 
@@ -534,7 +534,7 @@
     await ctx.sync();
   }
 
-  // Manual 1: DE en amarillo, títulos en morado, fuentes y citas en verde
+  // Manual 1: DE en amarillo, títulos en fucsia, fuentes y citas en verde
   async function colores(inf, avance) {
     await Word.run(async function (ctx) {
       avance("Aplicando colores…");
@@ -546,8 +546,8 @@
             mayus.push(p); p.font.bold = true; p.font.highlightColor = COLOR.amarillo;
             sumar(inf, "M1 Instrucciones para Diseño (amarillo)", 1); break;
           case "TITULO":
-            p.font.bold = true; p.font.highlightColor = COLOR.morado;
-            sumar(inf, "M1 Títulos (morado)", 1); break;
+            p.font.bold = true; p.font.highlightColor = COLOR.fucsia;
+            sumar(inf, "M1 Títulos (fucsia)", 1); break;
           case "FUENTE": case "REFERENCIA":
             p.font.highlightColor = COLOR.verde;
             sumar(inf, "M1 Fuentes y referencias (verde)", 1); break;
@@ -592,7 +592,7 @@
       await ctx.sync();
       if (!r.text) { r = r.paragraphs.getFirst(); r.load("text"); await ctx.sync(); }
       if (tipo === "de") { r.font.bold = true; r.font.highlightColor = COLOR.amarillo; await ctx.sync(); await aMayusculas(ctx, [r]); }
-      else if (tipo === "titulo") { r.font.bold = true; r.font.highlightColor = COLOR.morado; }
+      else if (tipo === "titulo") { r.font.bold = true; r.font.highlightColor = COLOR.fucsia; }
       else if (tipo === "fuente") { r.font.highlightColor = COLOR.verde; }
       else if (tipo === "digital") { r.font.highlightColor = COLOR.turquesa; }
       await ctx.sync();
