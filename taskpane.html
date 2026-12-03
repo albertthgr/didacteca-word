@@ -291,18 +291,18 @@
     <!-- VARIANTES -->
     <section id="panel-variantes" class="oculto">
       <div class="segmentos">
-        <button id="seg-variantes" class="activo">Variantes</button>
-        <button id="seg-orto">Ortografía</button>
+        <button id="seg-orto" class="activo">Ortografía</button>
+        <button id="seg-variantes">Variantes</button>
       </div>
-      <div id="vista-orto" class="oculto">
+      <div id="vista-orto">
         <p class="nota" style="margin-top:0">Busca las palabras que no están en el diccionario (español o inglés, según el modo).
-          No se revisan nombres propios, siglas ni instrucciones DE:.</p>
+          No se revisan nombres propios, siglas ni instrucciones para Diseño.</p>
         <button class="btn primario" id="btn-orto">Revisar ortografía</button>
         <div id="orto-estado" class="resumen"></div>
         <div id="orto-lista"></div>
         <p class="nota">Las palabras que aceptes se guardan en esta computadora. Para todo el equipo, hay que agregarlas a <code>aceptadas.txt</code> en GitHub.</p>
       </div>
-      <div id="vista-variantes">
+      <div id="vista-variantes" class="oculto">
       <label class="campo" for="palabra">Palabra (opcional)</label>
       <input type="text" id="palabra" placeholder="Ej. joules. Vacío = toda la lista">
       <label class="check"><input type="checkbox" id="solo-seleccion"> Buscar solo en el texto seleccionado</label>
@@ -354,7 +354,7 @@
         <button class="btn" id="btn-restaurar" style="flex:1">Quitar las mías</button>
       </div>
 
-      <details class="bloque" style="margin-top:10px">
+      <details class="bloque oculto" style="margin-top:10px">   <!-- oculto en v3.0 -->
         <summary style="cursor:pointer;font-weight:600">Mis palabras como texto (avanzado)</summary>
         <p class="nota" style="margin:6px 0">Una línea por grupo: <code>preferida: variante, variante</code>.
           <code>?</code> al inicio = solo revisión manual; <code>!</code> antes de una variante = solo en minúscula.</p>
