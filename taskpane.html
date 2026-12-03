@@ -189,6 +189,11 @@
     details.grupo-rev[open] > summary { border-bottom: 1px solid #EEF0F3; margin-bottom: 4px; }
     details.grupo-rev .cuerpo { padding: 2px 0 8px; }
     details.desplegable-lista .cuerpo { padding: 6px 0 12px; }
+    /* Acciones inmediatas de Formato: botón con palabra clave y explicación al lado */
+    .accion { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: center; margin: 8px 0 10px; }
+    .accion-btn { width: 100%; padding: 7px 6px; font-weight: 600; color: var(--verde-osc); border-color: var(--verde); background: #fff; border-radius: 8px; }
+    .accion-btn:hover { background: var(--verde-claro); border-color: var(--verde-osc); }
+    .accion-txt { font-size: 11.5px; color: var(--gris); line-height: 1.35; }
     details.desplegable-lista .check { align-items: center; margin: 10px 0; font-size: 12.5px; color: var(--azul); }
     .subgrupo { margin: 8px 0 4px; }
     .subgrupo + .subgrupo { margin-top: 14px; }
@@ -252,8 +257,14 @@
       <details class="grupo-rev" open>
         <summary>Formato</summary>
         <div class="cuerpo">
-          <label class="check"><input type="checkbox" id="op-colores" checked> <span>Aplicar colores: instrucciones para Diseño en amarillo y mayúsculas, títulos en fucsia, fuentes, fichas y citas en verde</span></label>
-          <label class="check"><input type="checkbox" id="op-ver" checked> <span>Verificar tipografía y párrafos de más de 10 renglones</span></label>
+          <div class="accion">
+            <button class="btn accion-btn" id="btn-colores">Colores</button>
+            <span class="accion-txt">Instrucciones para Diseño en amarillo y mayúsculas; títulos en fucsia; fuentes, fichas y citas en verde.</span>
+          </div>
+          <div class="accion">
+            <button class="btn accion-btn" id="btn-verificar">Verificar</button>
+            <span class="accion-txt">Tipografía Segoe UI y párrafos de más de 10 renglones.</span>
+          </div>
         </div>
       </details>
       <details class="grupo-rev" open>

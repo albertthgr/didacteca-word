@@ -160,9 +160,34 @@
     } finally { ocupado(false); }
   }
 
+  // Formato (v3.0): acciones que se ejecutan con un clic
+  async function aplicarColores() {
+    var avance = function (t) { $("avance").textContent = t; };
+    ocupado(true);
+    try {
+      var inf = {};
+      await M.colores(inf, avance);
+      avance("");
+      $("reporte").innerHTML = '<div class="bloque"><h3>Colores aplicados</h3>' + tabla(inf) + "</div>";
+    } catch (e) { console.error(e); avance(""); $("reporte").innerHTML = '<div class="aviso error">Ocurrió un error: ' + textoError(e) + "</div>"; }
+    finally { ocupado(false); }
+  }
+
+  async function verificarDocumento() {
+    var avance = function (t) { $("avance").textContent = t; };
+    ocupado(true);
+    try {
+      avance("Verificando el documento…");
+      var v = await M.verificar();
+      avance("");
+      $("reporte").innerHTML = '<div class="bloque"><h3>Verificación</h3>' + bloqueVerificacion(v) + "</div>";
+    } catch (e) { console.error(e); avance(""); $("reporte").innerHTML = '<div class="aviso error">Ocurrió un error: ' + textoError(e) + "</div>"; }
+    finally { ocupado(false); }
+  }
+
   async function revisar() {
-    var hacerCorr = $("op-corr").checked, hacerCom = $("op-com").checked && hay14, hacerVer = $("op-ver").checked, hacerCol = $("op-colores").checked;
-    if (!hacerCorr && !hacerCom && !hacerVer && !hacerCol) { $("reporte").innerHTML = '<div class="aviso error">Marca al menos una opción.</div>'; return; }
+    var hacerCorr = $("op-corr").checked, hacerCom = $("op-com").checked && hay14;
+    if (!hacerCorr && !hacerCom) { $("reporte").innerHTML = '<div class="aviso error">Marca al menos una opción.</div>'; return; }
     var avance = function (t) { $("avance").textContent = t; };
     var html = "";
     $("reporte").innerHTML = "";
@@ -187,19 +212,6 @@
         html += '<div class="bloque"><h3>Comentarios para revisión</h3>' + tabla(infM) + "</div>";
         if (opcM.salidaCitas) html += '<div class="bloque"><h3>Citas y referencias</h3>' + bloqueCitas(opcM.salidaCitas) + "</div>";
         if (opcM.salidaNumeracion) html += '<div class="bloque"><h3>Numeración</h3>' + bloqueNumeracion(opcM.salidaNumeracion, infM["Numeración"] || 0) + "</div>";
-        $("reporte").innerHTML = html;
-      }
-      // Colores (v3.0: antes en la pestaña Formato; el formato de plantilla se quitó)
-      if (hacerCol) {
-        var infK = {};
-        await M.colores(infK, avance);
-        html += '<div class="bloque"><h3>Colores</h3>' + tabla(infK) + "</div>";
-        $("reporte").innerHTML = html;
-      }
-      if (hacerVer) {
-        avance("Verificando el documento…");
-        var v = await M.verificar();
-        html += '<div class="bloque"><h3>Verificación</h3>' + bloqueVerificacion(v) + "</div>";
         $("reporte").innerHTML = html;
       }
       avance("Revisión terminada.");
@@ -875,8 +887,8 @@
       conConfirmacion(this, "¿Borrar los comentarios de Didacteca? Clic para confirmar", quitarComentarios);
     });
 
-    $("op-colores").checked = leerLS("didacteca.colores") !== "0";
-    $("op-colores").addEventListener("change", function () { guardarLS("didacteca.colores", this.checked ? "1" : "0"); });
+    $("btn-colores").addEventListener("click", aplicarColores);
+    $("btn-verificar").addEventListener("click", verificarDocumento);
     Array.prototype.forEach.call(document.querySelectorAll("[data-sel]"), function (b) {
       b.addEventListener("click", function () { M.seleccion(b.dataset.sel).catch(function (e) { aviso("msg-formato", textoError(e), true); }); });
     });

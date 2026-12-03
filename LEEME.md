@@ -11,7 +11,7 @@ Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Re
 | **Revisar** | `DID_RevisionCompleta`, `DID_CorreccionesAutomaticas`, `DID_MarcarParaRevision`, `DID_VerificarDocumento`, `DID_QuitarComentariosDidacteca` | Correcciones automáticas (con control de cambios opcional), comentarios `[Didacteca · M#]` con la regla del manual y verificación de tipografía y de párrafos de más de 10 renglones. El reporte aparece en el panel. |
 | **Variantes** | (nueva) | Busca cada grupo de la lista, muestra los casos en contexto y permite cambiarlos uno por uno, omitirlos o cambiar todos (los omitidos no se tocan). |
 | **Palabras → Variantes** (incluye la lista) | Grafías del manual 5 de `EjecutarCorrecciones` | Debajo de la búsqueda de variantes está la lista única de variantes (antes era la pestaña Lista); se oculta al pasar a Ortografía. Alimenta las variantes y las correcciones automáticas. Al agregar una palabra, la categoría se elige en un desplegable. |
-| **Formato** | `DID_Sel…`, `DID_Insertar…` | Formato a la selección (DE, título, fuente, respuesta digital) e insertar aspa, punto centrado, signo menos, flecha, ✓ y ✗. El formato de plantilla se quitó en la v3.0; los colores (`DID_AplicarResaltados`) pasaron a Revisar como casilla «Aplicar colores». |
+| **Formato** | `DID_Sel…`, `DID_Insertar…` | Formato a la selección (DE, título, fuente, respuesta digital) e insertar aspa, punto centrado, signo menos, flecha, ✓ y ✗. El formato de plantilla se quitó en la v3.0; los colores (`DID_AplicarResaltados`) y la verificación pasaron a Revisar → Formato como botones «Colores» y «Verificar», que se ejecutan con un clic. |
 
 ## Reglas
 
@@ -174,7 +174,7 @@ El botón **Didacteca** aparece en la pestaña **Inicio**.
 1. Trabaja sobre una copia del manuscrito.
 2. **Revisar** → deja marcadas las tres opciones y el control de cambios → *Revisar documento*.
 3. Acepta o rechaza las correcciones marcadas y atiende los comentarios `[Didacteca · …]`.
-4. **Revisar** con la casilla *Aplicar colores* cuando el texto esté limpio (instrucciones en amarillo, títulos en fucsia, fuentes, fichas y citas en verde).
+4. **Revisar → Formato → Colores** cuando el texto esté limpio (instrucciones en amarillo, títulos en fucsia, fuentes, fichas y citas en verde). **Verificar** revisa la tipografía y los párrafos largos.
 5. Antes de entregar: **Revisar** → *Quitar comentarios de Didacteca*.
 
 ## 4. Editar la lista de variantes
