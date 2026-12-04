@@ -166,7 +166,7 @@ Siguen siendo revisión manual: si un procedimiento debe ir con o sin formato de
 - **Coma antes de una ecuación → dos puntos** (automático): «Despejamos x y obtenemos,» seguido de una ecuación → «…obtenemos:».
 - **Gerundios** (comentario «EX Ejemplos»): en la solución de un ejemplo, el paso que empieza con gerundio («Factorizando,») y no tiene ningún verbo en primera persona del plural; y el título de ejemplo que empieza con gerundio («Determinando…» → «Determinación de…»).
 - **Términos:** «intercepción» → «intersección» (lista, categoría de ciencias).
-- **Aspa:** «5x2» solo recibe el comentario del aspa si el número que sigue a la x no está en superíndice («5x²y» es una potencia).
+- **Aspa:** «5 x 3» o «20 X 30 cm» (x entre números, con espacios) → «5 × 3» en automático. Pegada («5x3») puede ser 5x³: solo se comenta, y solo si el número que sigue a la x no está en superíndice («5x²y» es una potencia).
 - **Menos ruido:** sin comentario de «que:», ni de minúscula tras dos puntos antes de una fórmula, símbolo, variable o número («NaCl: Cl = −1»); un guion pegado a una cifra recibe el comentario del signo menos, no el de raya de diálogo.
 
 ## Qué hay en la carpeta

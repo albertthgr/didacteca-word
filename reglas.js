@@ -1431,6 +1431,12 @@
       var nb = " " + (guion ? "−" : op) + " ";
       if (nb !== m[0]) out.push({ off: i, len: m[0].length, nuevo: nb, cat: guion ? CAT_MENOS : CAT_OPERADORES });
     }
+    // Aspa: «5 x 3» → «5 × 3» (la x entre dos números y separada por espacios; «5x3» puede ser 5x³ y solo se comenta)
+    todas(/(\d)( +)[xX]( +)(?=\d)/g, txt).forEach(function (a) {
+      var o = a.index + 1;
+      if (urls.some(function (z) { return o >= z[0] && o < z[1]; })) return;
+      out.push({ off: o, len: a[0].length - 1, nuevo: " × ", cat: "EX Aspa en lugar de x" });
+    });
     return out;
   }
 
