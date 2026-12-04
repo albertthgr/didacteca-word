@@ -270,7 +270,7 @@
         sumar(inf, "M4 Punto final en viñetas", nv);
         }
 
-        // 3b. Instrucción a Diseño con punto: «Diseño. Agrega…» → «Diseño: agrega…» (v3.1)
+        // 3b. Instrucción a Diseño unificada: «Diseño. Agrega…», «DISEÑO:», «DE.» → «DE: agrega…» (v3.1)
         if (!opc.ingles) {
           var psD = await cargarParrafos(ctx), itemsD = [];
           psD.forEach(function (x) { var d = R.disenoConPunto(x.txt); if (d) itemsD.push({ x: x, off: d.off, len: d.len, nuevo: d.nuevo, cat: d.cat }); });

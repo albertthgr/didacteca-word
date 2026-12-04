@@ -1473,15 +1473,20 @@
     });
   }
 
-  /* ---------- Ciencias v3.1 (3): «Diseño.» → «Diseño:» con minúscula después ---------- */
+  /* ---------- v3.1 (3): instrucción a Diseño unificada en «DE:» ----------
+   * «DISEÑO:», «Diseño:», «diseño:», «DISEÑO.», «Diseño.», «diseño.» y «DE.» al inicio del párrafo → «DE: ».
+   * «DE» solo cuenta con punto pegado: la preposición en mayúsculas («DE LA ROSA», «TABLA DE…») nunca lo lleva.
+   * Después va minúscula, salvo que la instrucción esté toda en mayúsculas. */
   function disenoConPunto(txt) {
-    var m = /^(\s*)(Diseño|DISEÑO)\s*\.(\s*)(\S)/.exec(txt);   // v3.1: «DE.» no se toca
+    var m = /^(\s*)((?:DISEÑO|Diseño|diseño)\s*[:.]|DE\s*\.)(\s*)(\S)/.exec(txt);
     if (!m) return null;
     var resto = txt.slice(m[0].length - 1), mayus = resto.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, "");
     var todoMayus = mayus.length > 3 && mayus === mayus.toUpperCase();
-    var off = m.index + m[1].length + m[2].length, len = m[0].length - m[1].length - m[2].length;
     var letra = todoMayus ? m[4] : m[4].toLowerCase();
-    return { off: off, len: len, nuevo: ": " + letra, cat: "M4 Instrucción a Diseño con dos puntos" };
+    var off = m.index + m[1].length, len = m[0].length - m[1].length;
+    var nuevo = "DE: " + letra;
+    if (nuevo === txt.substr(off, len)) return null;
+    return { off: off, len: len, nuevo: nuevo, cat: "M4 Instrucción a Diseño como «DE:»" };
   }
 
   /* ---------- Ciencias v3.1 (5): gerundios en la solución y en los títulos de ejemplo ---------- */
