@@ -322,6 +322,21 @@
           await enLotesPorParrafo(ctx, itemsU, function (r, it) { r.insertText(it.nuevo, "Replace"); }, inf, avance, "Unidades");
         }
 
+        // 4b2. Ciencias: exponente con carácter especial («x⁴», «m²») → cifra normal con formato de superíndice (v3.1)
+        if (opc.exactas) {
+          var psS = await cargarParrafos(ctx), itemsS = [];
+          psS.forEach(function (x) {
+            if (["DE", "REFERENCIA", "FICHA", "VACIO", "FIGURA"].indexOf(x.tipo) >= 0) return;
+            R.superindicesEspeciales(x.txt).forEach(function (u) { if (saltar(x.txt, u.off, u.len)) return; itemsS.push({ x: x, off: u.off, len: u.len, nuevo: u.nuevo, cat: u.cat }); });
+          });
+          var ecS = await conEcuacion(ctx, itemsS.map(function (it) { return it.x; }));
+          itemsS = itemsS.filter(function (it) { return ecS.indexOf(it.x) < 0; });
+          await enLotesPorParrafo(ctx, itemsS, function (r, it) {
+            var nr = r.insertText(it.nuevo, "Replace") || r;
+            if (nr.font) nr.font.superscript = true;
+          }, inf, avance, "Superíndices");
+        }
+
         // 4c. Punto final en celdas de tabla (materiales y contenido; no en encabezados, química, cifras ni tablas para llenar) (v3.1)
         if (!opc.ingles) {
           avance("Punto final en celdas de tabla…");

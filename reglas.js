@@ -1440,6 +1440,18 @@
     return out;
   }
 
+  /* ---------- Ciencias v3.1: exponentes con carácter especial → cifra normal con formato de superíndice ----------
+   * «x⁴» (U+2074) → «x4» con el 4 en superíndice. Los subíndices especiales (₀…₉) no se tocan. */
+  var SUP_ESPECIAL = { "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "⁺": "+", "⁻": "−" };
+  function superindicesEspeciales(txt) {
+    var urls = todas(/(https?:\/\/|www\.)\S+/g, txt).map(function (u) { return [u.index, u.index + u[0].length]; });
+    return todas(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+/g, txt).filter(function (m) {
+      return !urls.some(function (z) { return m.index >= z[0] && m.index < z[1]; });
+    }).map(function (m) {
+      return { off: m.index, len: m[0].length, nuevo: m[0].split("").map(function (c) { return SUP_ESPECIAL[c]; }).join(""), cat: "EX Superíndice tipográfico en lugar de carácter especial" };
+    });
+  }
+
   /* ---------- Ciencias v3.1 (3): «Diseño.» → «Diseño:» con minúscula después ---------- */
   function disenoConPunto(txt) {
     var m = /^(\s*)(Diseño|DISEÑO|DE)\s*\.(\s*)(\S)/.exec(txt);
@@ -1513,6 +1525,7 @@
   }
 
   var API = {
+    superindicesEspeciales: superindicesEspeciales,
     planNumeracion: planNumeracion, formatoPieFigura: formatoPieFigura,
     expresionesCiencias: expresionesCiencias, disenoConPunto: disenoConPunto, marcaGerundioPaso: marcaGerundioPaso, marcaGerundioTitulo: marcaGerundioTitulo,
     tieneNosotros: tieneNosotros, formulaTrasDosPuntos: formulaTrasDosPuntos, celdaNecesitaPunto: celdaNecesitaPunto, pareceEcuacion: pareceEcuacion,
