@@ -117,7 +117,7 @@ Botón **«Generar documento de referencias»** en la pestaña **APA**. Junta la
 
 ## Numeración de figuras, tablas y ejemplos
 
-Apartado **Numeración** de Revisar (casillas Figuras, Tablas y, en modo ciencias, Ejemplos). Revisa los pies y títulos que empiezan con «Figura», «Tabla» o «Ejemplo» y deja comentarios «Numeración» cuando:
+Apartado **Numeración** de Revisar (casilla «Revisar numeración» y, debajo, Figuras, Tablas y, en modo ciencias, Ejemplos). Revisa los pies y títulos que empiezan con «Figura», «Tabla» o «Ejemplo» y deja comentarios «Numeración» cuando:
 
 - falta el formato #.# (p. ej., «Figura 3» en lugar de «Figura 1.3»);
 - el primer número no coincide con la progresión o el propósito (se toma del nombre del archivo o del último encabezado «Progresión N» / «Propósito N»);
@@ -131,7 +131,7 @@ El reporte muestra además la secuencia encontrada de cada tipo.
 
 **Pies de figura (v3.1, corrección automática):** «Figura 5.1: Título», «figura 5.1 Título» o «Fig. 5.1. Título» → «FIGURA 5.1. Título». No toca las frases que empiezan con «Figura 5.1 muestra…».
 
-**Opciones (v3.1):** en Revisar → Correcciones, el apartado «Comentarios y verificaciones» tiene «Comentarios sobre manual» y, dependiendo de ella, «Borrar antes los comentarios previos de Didacteca». La numeración tiene su propio apartado, «Numeración», con casillas para Figuras, Tablas y, solo en modo ciencias, Ejemplos; el corrector paso a paso usa los mismos tipos. Para revisar solo la numeración, desmarca «Comentarios sobre manual».
+**Opciones (v3.1):** en Revisar → Correcciones, el apartado «Comentarios y verificaciones» tiene «Comentarios sobre manual» y, dependiendo de ella, «Borrar antes los comentarios previos de Didacteca». La numeración tiene su propio apartado, «Numeración», con la casilla general «Revisar numeración» y, debajo, Figuras, Tablas y, solo en modo ciencias, Ejemplos; el corrector paso a paso usa los mismos tipos. Para revisar solo la numeración, desmarca «Comentarios sobre manual».
 
 ## Modo ciencias (criterios de Exactas)
 

@@ -44,7 +44,10 @@
     var com = $("op-com").checked && hay14;
     fija("op-com", hay14);
     fija("op-borrar", com);
-    ["op-num-fig", "op-num-tab", "op-num-ej"].forEach(function (id) { fija(id, hay14); });
+    fija("op-num", hay14);
+    var num = $("op-num").checked && hay14;
+    ["op-num-fig", "op-num-tab", "op-num-ej"].forEach(function (id) { fija(id, num); });
+    fija("btn-num-plan", num);
   }
 
   // Estados del botón «Revisar documento»: normal, procesando, deshabilitado y finalizado
@@ -92,6 +95,7 @@
   // Numeración por tipo (v3.1): figuras, tablas y, en modo ciencias, ejemplos
   function tiposNumeracion() {
     var t = [];
+    if (!$("op-num").checked) return t;
     if ($("op-num-fig").checked) t.push("figura");
     if ($("op-num-tab").checked) t.push("tabla");
     if ($("op-num-ej").checked && document.body.classList.contains("modo-ciencias")) t.push("ejemplo");
@@ -1002,6 +1006,7 @@
     });
     $("op-corr").addEventListener("change", dependencias);
     $("op-com").addEventListener("change", dependencias);
+    $("op-num").addEventListener("change", dependencias);
     dependencias();
     $("btn-revisar").addEventListener("click", revisar);
     $("btn-quitar-com").addEventListener("click", function () {
