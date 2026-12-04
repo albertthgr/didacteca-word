@@ -34,6 +34,10 @@ curios: !curies
 roentgen: !röntgen
 roentgens: !röntgens
 
+# Términos de ciencias (ciencias)
+intersección: intercepción
+intersecciones: intercepciones
+
 # Símbolos de unidades
 kg: !kgs, !Kg, !Kgs, !KG
 km: !kms, !Km, !Kms, !KM

@@ -460,7 +460,7 @@
     marcaPaso: /\((A|D|R)\)\.?\s*$/,
     tablaTitulo: /^TABLA\s+\d/i,
     // Tablas de la plantilla o de cuestionario: no se les pide título, fuente ni encabezados en mayúsculas
-    tablaPlantilla: /^(Meta educativa|Propósito formativo|Contenidos? formativos?|Tipo|Enfoque|Criterios?|Niveles?( de desempeño)?|Indicadores?)\s*$|^¿/i,
+    tablaPlantilla: /^(Meta educativa|Propósito formativo|Contenidos? formativos?|Tipo|Enfoque|Criterios?|Niveles?( de desempeño)?|Indicadores?|PE\s*\d+|Objetivo|Transversalidad)\s*$|^(Escala estimativa|Lista de cotejo|R[uú]brica)|^¿/i,
     tablaOk: /^TABLA \d+\.\d+\. [^a-záéíóúñ]+$/,
     fuenteOk: /^Fuente:\s+(elaboración propia\.?|.+,\s*(\d{4}[a-z]?|s\.\s?f\.)\.?)$/,
     incisoMal: /^([a-z][.)]|[A-Z][.\-])\s/,
@@ -1234,7 +1234,12 @@
    * CIENCIAS (v3.1) · manual «Ciencias Exactas: manual de edición»
    * ========================================================================== */
   // A mitad de oración: la palabra va después de otra en minúscula, una cifra o una coma (no al inicio)
-  function aMitadDeOracion(txt, off) { return /[a-záéíóúüñ0-9,;)»”]\s+$/.test(txt.slice(0, off)); }
+  function aMitadDeOracion(txt, off) {
+    var antes = txt.slice(0, off);
+    // El inicio de un inciso o viñeta («a) Zinc», «1. Oxígeno», «• Azufre») es inicio de oración
+    if (/^\s*(?:\(?[a-zA-Z0-9]{1,3}[.)]|[•◦▪●○■‣\-–—])\s+$/.test(antes)) return false;
+    return /[a-záéíóúüñ0-9,;)»”]\s+$/.test(antes);
+  }
 
   // Elementos químicos: nombres comunes, con minúscula aunque vengan de un nombre propio (RAE, 2010, p. 507).
   // Fuera: Mercurio (planeta), Plata, Oro, Cobre, Hierro, Indio y Estaño, que también son nombres propios frecuentes.
@@ -1293,7 +1298,151 @@
     return out;
   }
 
+
+  /* ---------- Ciencias v3.1 (2): signo menos y espacios alrededor de operadores ----------
+   * En ciencias el guion nunca se usa en matemáticas: todo guion (- o –) es signo menos (−), salvo
+   * palabras unidas, códigos (COVID-19), rangos de años o páginas, nombres químicos con localizadores
+   * (2-metilpropano), fechas y teléfonos, y viñetas escritas a mano. Los operadores binarios
+   * (=, +, −, ×, ·, →, ⇌, <, >, ≤, ≥) llevan un espacio a cada lado; el signo de un negativo, no.
+   * Devuelve ediciones pequeñas [{off, len, nuevo, cat}] que solo abarcan el operador y sus espacios
+   * (así no se pierde el formato de los operandos). */
+  var EL_SIMBOLOS = "H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr".split(" ");
+  var LET = "A-Za-zÁÉÍÓÚÜÑáéíóúüñ";
+  var RE_OP_CIENCIAS = /( *)([=+\-–−×·→⇌<>≤≥])( *)/g;
+  var FIN_OPERANDO = /[0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ)\]}²³¹⁰⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉′'π∞!%°]/;
+  var INI_OPERANDO = /[0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ(\[{√π∞]/;
+  var CAT_MENOS = "EX Signo menos en lugar de guion", CAT_OPERADORES = "EX Espacios alrededor de operadores";
+  function contextoMatematico(txt) { return /[=<>≤≥×·→⇌]/.test(txt) || /(?:^|[^A-Za-z])[a-z]\d*\s*[+\-−–]\s*\d*[a-z](?![a-z])/.test(txt); }
+  function expresionesCiencias(txt) {
+    var out = [], mat = contextoMatematico(txt), m;
+    var urls = todas(/(https?:\/\/|www\.)\S+|\S+@\S+\.\S+/g, txt).map(function (u) { return [u.index, u.index + u[0].length]; });
+    RE_OP_CIENCIAS.lastIndex = 0;
+    while ((m = RE_OP_CIENCIAS.exec(txt))) {
+      var sp1 = m[1], op = m[2], sp2 = m[3], i = m.index, opIni = i + sp1.length, fin = opIni + 1 + sp2.length;
+      if (urls.some(function (z) { return opIni >= z[0] && opIni < z[1]; })) continue;
+      var antes = txt.slice(0, i), despues = txt.slice(fin), pegado = txt.slice(opIni + 1);
+      var L = antes.slice(-1), R0 = despues.charAt(0);
+      var palIzq = (antes.match(new RegExp("[" + LET + "]+$")) || [""])[0], palDer = (despues.match(new RegExp("^[" + LET + "]+")) || [""])[0];
+      var guion = op === "-" || op === "–";
+      var simbolo = /(?:^|[^A-Za-z])[A-Z][a-z]?\d*$/.test(antes) && sp1 === "";
+      // Carga de un ion («Fe3+», «Cl- y», «H+ (ac)»): el + no se toca; el guion pasa a signo menos sin espacios
+      if ((op === "+" || guion || op === "−") && simbolo && (pegado === "" || /^[\s,.;:)\]]/.test(pegado))) {
+        if (guion) out.push({ off: opIni, len: 1, nuevo: "−", cat: CAT_MENOS });
+        continue;
+      }
+      if (op === "+" && /^\s*\((ac|aq|s|l|g)\)/.test(pegado)) continue;
+      if (guion) {
+        if (palIzq.length >= 2 && palDer.length >= 2) continue;                       // físico-químico, ion - electrón
+        if (sp1 === "" && sp2 === "" && /(?:^|[^A-Za-z])[A-Z]$/.test(antes) && /^[A-Z](?![A-Za-z])/.test(despues)) continue; // segmento A–P
+        if (sp1 === "" && sp2 === "") {
+          if (/[A-Z]{2,}$/.test(antes) && /\d/.test(R0)) continue;                     // COVID-19, PE-1
+          if (palIzq.length >= 2 && /\d/.test(R0)) continue;                           // covid-19
+          if (/[\d,]$/.test(antes) && palDer.length >= 3) continue;                     // 2-metilpropano, 1,2-dicloroetano
+        }
+        var nI = antes.match(/\d+$/), nD = despues.match(/^\d+/);
+        if (nI && nD) {
+          if (/^\d{4}$/.test(nI[0]) && /^\d{4}$/.test(nD[0])) continue;                 // 1642-1727
+          if (/\b(pp?|págs?|páginas?)\.?\s*[\d\s\-–,]*$/i.test(antes)) continue;          // pp. 27-30
+          if (/\d+[\-–]\d+[\-–]\d+/.test(txt.slice(Math.max(0, i - 12), fin + 12))) continue; // fechas, teléfonos
+          if (!mat) continue;                                                           // «2-3 horas»: rango
+        }
+        if (!antes.trim() && sp2 && palDer.length >= 2) continue;                       // viñeta «- Texto»
+      }
+      var signo = op === "+" || guion || op === "−";
+      // Signo de un negativo: al inicio, tras un signo, un paréntesis o una palabra («por −1»); nunca en =, ×, ·, →…
+      // «y −9», «de +7 a +2»: conjunción o preposición suelta y el signo pegado al número
+      var conj = sp1 !== "" && /[^\s=+\-−–<>≤≥×·(\[]\s+[yeoua]$/.test(antes) && /^[\da-zA-Z(√π∞]/.test(despues) && !/^[a-zA-Z][a-zA-Z]/.test(despues);
+      var unario = signo && (!L || conj || /[(\[{,;:=<>≤≥+\-−–×·→⇌∈±]/.test(L) || palIzq.length >= 2 && !(palIzq.length <= 2 && EL_SIMBOLOS.indexOf(palIzq) >= 0) && !/^(sen|cos|tan|log|ln|kg|mg|km|cm|mm|ml|mol)$/i.test(palIzq));
+      var hayDer = INI_OPERANDO.test(R0) || (!unario && /[−\-–+]/.test(R0));
+      if (unario) {
+        if (!(guion || op === "−") || !hayDer) continue;
+        if (palDer.length >= 2 && !/^(sen|cos|tan|log|ln|exp)/.test(palDer)) continue;  // «-ción»: no es un número
+        var nu = sp1 + "−";
+        if (nu !== m[0]) out.push({ off: i, len: m[0].length, nuevo: nu, cat: guion ? CAT_MENOS : CAT_OPERADORES });
+        continue;
+      }
+      if (!FIN_OPERANDO.test(L) || !hayDer) continue;
+      var nb = " " + (guion ? "−" : op) + " ";
+      if (nb !== m[0]) out.push({ off: i, len: m[0].length, nuevo: nb, cat: guion ? CAT_MENOS : CAT_OPERADORES });
+    }
+    return out;
+  }
+
+  /* ---------- Ciencias v3.1 (3): «Diseño.» → «Diseño:» con minúscula después ---------- */
+  function disenoConPunto(txt) {
+    var m = /^(\s*)(Diseño|DISEÑO|DE)\s*\.(\s*)(\S)/.exec(txt);
+    if (!m) return null;
+    var resto = txt.slice(m[0].length - 1), mayus = resto.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, "");
+    var todoMayus = mayus.length > 3 && mayus === mayus.toUpperCase();
+    var off = m.index + m[1].length + m[2].length, len = m[0].length - m[1].length - m[2].length;
+    var letra = todoMayus ? m[4] : m[4].toLowerCase();
+    return { off: off, len: len, nuevo: ": " + letra, cat: "M4 Instrucción a Diseño con dos puntos" };
+  }
+
+  /* ---------- Ciencias v3.1 (5): gerundios en la solución y en los títulos de ejemplo ---------- */
+  var NO_GERUNDIO = /^(cuando|mando|comando|bando|blando|nefando|fernando|orlando|rolando|segundo|mundo|profundo|rotundo|fecundo|iracundo)$/i;
+  var NO_NOSOTROS = /^(gramos|kilogramos|miligramos|microgramos|decagramos|hectogramos|tramos|ramos|reclamos|extremos|supremos|remos|primos|racimos|animos)$/i;
+  function primerGerundio(t) {
+    var m = /^[\s¡¿"“(]*(?:(?:\d+|[a-zA-Z])[.)]\s+)?([A-Za-zÁÉÍÓÚáéíóúñ]+(?:ando|iendo|yendo))\b/.exec(t);
+    return m && !NO_GERUNDIO.test(m[1]) ? m[1] : null;
+  }
+  function tieneNosotros(t) {
+    return (t.match(/[a-zñ]+(?:amos|emos|imos)\b/gi) || []).some(function (w) { return !/[áéíóú]/i.test(w) && !NO_NOSOTROS.test(w); });
+  }
+  function marcaGerundioPaso(txt, t) {
+    var g = primerGerundio(t);
+    if (!g || tieneNosotros(t)) return null;
+    var off = txt.indexOf(g);
+    return { off: off < 0 ? 0 : off, len: g.length, cat: C.EXJ,
+      comentario: "En la solución, los pasos van en primera persona del plural: «" + capitalizar(g.replace(/(ando)$/i, "amos").replace(/(iendo|yendo)$/i, "imos")) + "…», no «" + g + "…»." };
+  }
+  function marcaGerundioTitulo(txt, t) {
+    var m = /^Ejemplo\s+[\d#]+(?:\.[\d#]+)?\.?\s+(\S+)/i.exec(t);
+    if (!m || !/(ando|iendo|yendo)$/i.test(m[1]) || NO_GERUNDIO.test(m[1])) return null;
+    var off = txt.indexOf(m[1]);
+    return { off: off < 0 ? 0 : off, len: m[1].length, cat: C.EXJ, comentario: "El título del ejemplo no empieza con gerundio: usa un sustantivo («Determinación de…», no «Determinando…»)." };
+  }
+
+  /* ---------- Ciencias v3.1 (1d): tras dos puntos viene una fórmula, un símbolo, una variable o un número ---------- */
+  function formulaTrasDosPuntos(txt, off) {
+    var d = txt.slice(off).replace(/^:\s*/, "");
+    return /^(?:[A-Z][a-z]?(?:\d|[A-Z(₀-₉]|\s*[=+−→:;,)]|$)|[a-z](?![a-záéíóúñ])|[\d−\-+(])/.test(d);
+  }
+
+  /* ---------- Ciencias v3.1 (6): punto final en celdas de tabla ---------- */
+  function esFormulaQuimica(tok) {
+    if (!/^[A-Z][A-Za-z0-9₀-₉()]*$/.test(tok) || !/[0-9₀-₉]|[A-Z][a-z]?[A-Z]/.test(tok)) return false;
+    var sims = tok.match(/[A-Z][a-z]?/g) || [];
+    return sims.length > 0 && sims.every(function (x) { return EL_SIMBOLOS.indexOf(x) >= 0; });
+  }
+  function celdaQuimica(t) {
+    if (/[=→⇌]|\([+−\-]\d\)|[₀-₉⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]/.test(t)) return true;
+    return t.split(/[\s,;:]+/).some(esFormulaQuimica);
+  }
+  // plantilla: tabla de la plantilla (Objetivo/Herramientas, Meta educativa), donde el contenido corto también lleva punto
+  function celdaNecesitaPunto(t, plantilla) {
+    t = (t || "").replace(/\s+$/, "");
+    if (!plantilla && t.split(/\s+/).length < 4) return false;                   // etiquetas cortas de tablas informativas
+    if (plantilla && /^(Participación|Escenario|Herramientas|Objetivo|Recomendaciones.*|Meta educativa|Contenidos? formativos?|Propósito formativo|Enunciado.*)$/i.test(t)) return false;
+    if (!t || !/[A-Za-zÁÉÍÓÚáéíóúñÑ]{2,}/.test(t)) return false;                 // cifras, símbolos, variables solas
+    if (/[.?!…:;»”")\]]$/.test(t)) return false;
+    if (t === t.toUpperCase()) return false;                                      // títulos de columna en mayúsculas
+    if (/^(TABLA|Tabla)\s+[\d#]/.test(t) || /^https?:\/\//.test(t)) return false;
+    if (celdaQuimica(t)) return false;
+    if (/^[\d\s.,]+\s*[A-Za-zµ°%²³\/]{1,4}$/.test(t)) return false;              // 3 ml, 25 kg
+    return true;
+  }
+
+  /* ---------- Ciencias v3.1 (7): renglón que es una ecuación escrita como texto ---------- */
+  function pareceEcuacion(t) {
+    t = (t || "").trim();
+    if (!t || t.length > 160 || !/[=<>≤≥→⇌]/.test(t)) return false;
+    return (t.match(/[A-Za-zÁÉÍÓÚáéíóúñ]{4,}/g) || []).length <= 2;
+  }
+
   var API = {
+    expresionesCiencias: expresionesCiencias, disenoConPunto: disenoConPunto, marcaGerundioPaso: marcaGerundioPaso, marcaGerundioTitulo: marcaGerundioTitulo,
+    tieneNosotros: tieneNosotros, formulaTrasDosPuntos: formulaTrasDosPuntos, celdaNecesitaPunto: celdaNecesitaPunto, pareceEcuacion: pareceEcuacion,
     marcasCiencias: marcasCiencias, aMitadDeOracion: aMitadDeOracion, ELEMENTOS: ELEMENTOS,
     CORRECCIONES_ELEMENTOS: CORRECCIONES_ELEMENTOS, CORRECCIONES_ENUNCIADOS: CORRECCIONES_ENUNCIADOS, CORRECCIONES_LEYES: CORRECCIONES_LEYES,
     revisarListaRefs: revisarListaRefs, zonasDE: zonasDE, identificarAgrupacion: identificarAgrupacion, clasificarReferencia: clasificarReferencia,

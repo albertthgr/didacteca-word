@@ -76,6 +76,29 @@
     return r.length === 1 ? r[0] : r[0].expandTo(r[1]);
   }
 
+  // Párrafos (de la lista xs) que contienen un objeto de ecuación de Word: no se tocan ni se comentan (v3.1)
+  async function conEcuacion(ctx, xs) {
+    var unicos = xs.filter(function (x, k) { return xs.indexOf(x) === k; }), con = [];
+    for (var i = 0; i < unicos.length; i += LOTE) {
+      var g = unicos.slice(i, i + LOTE), ox = g.map(function (x) { return x.p.getOoxml(); });
+      try { await ctx.sync(); } catch (e) { g.forEach(function (x) { con.push(x); }); continue; }   // si no se puede leer, mejor no tocar
+      g.forEach(function (x, k) { if (/<m:oMath/.test(ox[k].value || "")) con.push(x); });
+    }
+    return con;
+  }
+  // Como enLotes, pero sin repartir las ediciones de un mismo párrafo entre lotes (se ubican todas antes de cambiar el texto)
+  async function enLotesPorParrafo(ctx, items, fn, inf, avance, etiqueta) {
+    var lote = [], hechos = 0;
+    for (var i = 0; i < items.length; i++) {
+      var j = i; while (j + 1 < items.length && items[j + 1].x === items[i].x) j++;
+      var grupo = items.slice(i, j + 1);
+      if (lote.length && lote.length + grupo.length > LOTE) { hechos += await enLotes(ctx, lote, fn, inf, avance, etiqueta) || 0; lote = []; }
+      lote = lote.concat(grupo); i = j;
+    }
+    if (lote.length) hechos += await enLotes(ctx, lote, fn, inf, avance, etiqueta) || 0;
+    return hechos;
+  }
+
   // Ubica una lista de {x, off, len} y aplica fn(rango, item). Devuelve cuántos se aplicaron.
   async function enLotes(ctx, items, fn, inf, avance, etiqueta) {
     var hechos = 0;
@@ -247,26 +270,37 @@
         sumar(inf, "M4 Punto final en viñetas", nv);
         }
 
-        // 4. Números con letra → cifras (no en modo inglés: allí del uno al diez van con letra)
+        // 3b. Instrucción a Diseño con punto: «Diseño. Agrega…» → «Diseño: agrega…» (v3.1)
+        if (!opc.ingles) {
+          var psD = await cargarParrafos(ctx), itemsD = [];
+          psD.forEach(function (x) { var d = R.disenoConPunto(x.txt); if (d) itemsD.push({ x: x, off: d.off, len: d.len, nuevo: d.nuevo, cat: d.cat }); });
+          if (itemsD.length) await enLotes(ctx, itemsD, function (r, it) { r.insertText(it.nuevo, "Replace"); }, inf, avance, "Instrucciones a Diseño");
+        }
+
+        // 4. Números con letra → cifras (no en modo inglés: allí del uno al diez van con letra); también en instrucciones a Diseño (v3.1)
         if (!opc.ingles) {
           avance("Cambiando números con letra por cifras…");
           var psN = await cargarParrafos(ctx), itemsN = [];
           psN.forEach(function (x) {
-            if (["TITULO", "DE", "REFERENCIA", "FICHA", "VACIO", "FIGURA"].indexOf(x.tipo) >= 0) return;
+            if (["TITULO", "REFERENCIA", "FICHA", "VACIO", "FIGURA"].indexOf(x.tipo) >= 0) return;
             R.numerosEnLetra(x.txt).forEach(function (n) { if (saltar(x.txt, n.off, n.len)) return; itemsN.push({ x: x, off: n.off, len: n.len, cifra: n.cifra, cat: "M1 Números con letra a cifras" }); });
           });
           await enLotes(ctx, itemsN, function (r, it) { r.insertText(it.cifra, "Replace"); }, inf, avance, "Números");
         }
 
-        // 4a. Exactas: guion o guion medio de resta → signo menos (U+2212)
+        // 4a. Ciencias (v3.1): todo guion de matemáticas → signo menos (U+2212) y espacios alrededor de los operadores.
+        //     Los párrafos con formato de ecuación de Word no se tocan.
         if (opc.exactas) {
-          avance("Signo menos en restas y negativos…");
+          avance("Signo menos y espacios en expresiones…");
           var psM = await cargarParrafos(ctx), itemsM = [];
           psM.forEach(function (x) {
-            if (["TITULO", "DE", "REFERENCIA", "FICHA", "VACIO", "FIGURA"].indexOf(x.tipo) >= 0) return;
-            R.menosEnExactas(x.txt).forEach(function (u) { if (saltar(x.txt, u.off, u.len)) return; itemsM.push({ x: x, off: u.off, len: u.len, nuevo: u.nuevo, cat: "EX Signo menos en lugar de guion" }); });
+            if (["TITULO", "DE", "REFERENCIA", "FICHA", "VACIO", "FIGURA", "FUENTE"].indexOf(x.tipo) >= 0) return;
+            R.expresionesCiencias(x.txt).forEach(function (u) { if (saltar(x.txt, u.off, u.len)) return; itemsM.push({ x: x, off: u.off, len: u.len, nuevo: u.nuevo, cat: u.cat }); });
           });
-          await enLotes(ctx, itemsM, function (r, it) { r.insertText(it.nuevo, "Replace"); }, inf, avance, "Signo menos");
+          var ecM = await conEcuacion(ctx, itemsM.map(function (it) { return it.x; }));
+          itemsM = itemsM.filter(function (it) { return ecM.indexOf(it.x) < 0; });
+          if (ecM.length) sumar(inf, "(párrafos con ecuación de Word sin tocar)", ecM.length);
+          await enLotesPorParrafo(ctx, itemsM, function (r, it) { r.insertText(it.nuevo, "Replace"); }, inf, avance, "Signo menos y espacios");
         }
 
         // 4b. Espacio fino (¼ de espacio, U+2005) entre cifra y símbolo de unidad: 40 °C, 5 km
@@ -277,7 +311,50 @@
             if (["DE", "REFERENCIA", "FICHA", "VACIO", "FIGURA"].indexOf(x.tipo) >= 0) return;
             R.espaciosUnidades(x.txt, opc.exactas).forEach(function (u) { if (saltar(x.txt, u.off, u.len)) return; itemsU.push({ x: x, off: u.off, len: u.len, nuevo: u.nuevo, cat: "M1 Espacio fino entre cifra y unidad" }); });
           });
-          await enLotes(ctx, itemsU, function (r, it) { r.insertText(it.nuevo, "Replace"); }, inf, avance, "Unidades");
+          if (opc.exactas) { var ecU = await conEcuacion(ctx, itemsU.map(function (it) { return it.x; })); itemsU = itemsU.filter(function (it) { return ecU.indexOf(it.x) < 0; }); }
+          await enLotesPorParrafo(ctx, itemsU, function (r, it) { r.insertText(it.nuevo, "Replace"); }, inf, avance, "Unidades");
+        }
+
+        // 4c. Punto final en celdas de tabla (materiales y contenido; no en encabezados, química, cifras ni tablas para llenar) (v3.1)
+        if (!opc.ingles) {
+          avance("Punto final en celdas de tabla…");
+          var psT = await cargarParrafos(ctx), itemsT = [];
+          // Corridas de párrafos de tabla (cualquier párrafo fuera de tabla las separa); cada tabla se juzga por sus propias celdas
+          var corridas = [], cur = null;
+          psT.forEach(function (x) { if (x.enTabla) { if (!cur) { cur = []; corridas.push(cur); } cur.push(x); } else cur = null; });
+          corridas.forEach(function (run) {
+            var txts = run.map(function (x) { return x.t; }), primeras = txts.filter(Boolean).slice(0, 6);
+            var plantilla = primeras.some(function (c) { return /^(Objetivo|Meta educativa|Contenidos? formativos?)$/i.test(c); });
+            var evaluacion = primeras.some(function (c) { return /^(Escala estimativa|Lista de cotejo|R[uú]brica|Transversalidad|PE\s*\d+)/i.test(c); });
+            var vacias = txts.filter(function (t) { return !t; }).length;
+            if (evaluacion || (!plantilla && vacias >= 2)) return;     // evaluación, transversalidad y tablas para llenar
+            run.forEach(function (x, k) {
+              if (!x.t || x.esLista || x.negritas === true || ["DE", "FUENTE", "TITULO"].indexOf(x.tipo) >= 0) return;
+              if (!plantilla && k === 0) return;                        // primera celda: título o encabezado
+              if (!R.celdaNecesitaPunto(x.t, plantilla) || /\s$/.test(x.txt.replace(/\r$/, ""))) return;
+              itemsT.push(x);
+            });
+          });
+          {
+            itemsT.forEach(function (x) { x.p.insertText(".", "End"); });
+            await ctx.sync();
+            sumar(inf, "M4 Punto final en celdas de tabla", itemsT.length);
+          }
+        }
+
+        // 4d. Ciencias: párrafo que termina en coma antes de una ecuación → dos puntos (v3.1)
+        if (opc.exactas) {
+          var psC = await cargarParrafos(ctx), candC = [];
+          psC.forEach(function (x, i) {
+            if (!x.t || !/,\s*$/.test(x.txt) || ["TITULO", "DE", "REFERENCIA", "FICHA"].indexOf(x.tipo) >= 0) return;
+            var j = i + 1; while (j < psC.length && !psC[j].t) j++;
+            if (j < psC.length) candC.push({ x: x, sig: psC[j] });
+          });
+          var ecC = await conEcuacion(ctx, candC.map(function (c) { return c.sig; }));
+          var itemsC = candC.filter(function (c) { return ecC.indexOf(c.sig) >= 0 || R.pareceEcuacion(c.sig.t); }).map(function (c) {
+            var off = c.x.txt.replace(/\s*$/, "").length - 1; return { x: c.x, off: off, len: 1, cat: "EX Dos puntos antes de una ecuación" };
+          });
+          await enLotes(ctx, itemsC, function (r) { r.insertText(":", "Replace"); }, inf, avance, "Dos puntos");
         }
 
         // 5. Signos de puntuación y espacios (M1/M4), uno por uno
@@ -362,7 +439,8 @@
       function cerrarTabla(siguiente) {
         var t = tabla; tabla = null; tablas.push(t);
         if (t.plantilla) return;   // tabla de la plantilla o de cuestionario
-        if (!siguiente || siguiente.tipo !== "FUENTE") {
+        if (t.enActividad) {}      // v3.1: las tablas para llenar de las actividades no llevan fuente
+        else if (!siguiente || siguiente.tipo !== "FUENTE") {
           pend.push(enPrimeraPalabra(t.primero, C.EXT, "Debajo de toda tabla va la fuente: «Fuente: elaboración propia.» o, si el contenido es retomado, «Fuente: Apellido, año.»"));
         } else if (!EX.fuenteOk.test(siguiente.t)) {
           pend.push(enPrimeraPalabra(siguiente, C.EXT, "Formato de la fuente: «Fuente: elaboración propia.» o «Fuente: Apellido, año.»"));
@@ -384,8 +462,9 @@
           if (tabla && !x.enTabla && x.t) cerrarTabla(x);
           if (x.enTabla && x.t && !tabla) {
             var tit = prevNE && EX.tablaTitulo.test(prevNE.t) ? prevNE : (EX.tablaTitulo.test(x.t) ? x : null);
-            tabla = { primero: x, titulo: tit, enActividad: est.enActividad, k: nTabla++, plantilla: EX.tablaPlantilla.test(x.t) };
+            tabla = { primero: x, titulo: tit, enActividad: est.enActividad, k: nTabla++, plantilla: EX.tablaPlantilla.test(x.t), celdas: 0 };
           }
+          if (tabla && x.enTabla && x.t && tabla.celdas++ < 6 && EX.tablaPlantilla.test(x.t)) tabla.plantilla = true;   // v3.1
           if (x.tipo === "TITULO" || x.tipo === "DE") { cerrarEjemplo(); if (x.tipo === "TITULO") est.enActividad = false; }
           if (x.t && x.t.length < 60 && EX.actividad.test(x.t)) { cerrarEjemplo(); est.enActividad = true; }
           // La solución termina con un encabezado que no es «Inciso» o con un párrafo de prosa largo
@@ -396,6 +475,7 @@
             cerrarEjemplo(); est.enEjemplo = true;
             var nte = R.notasTituloEjemplo(x.t);
             if (nte.length) pend.push(enPrimeraPalabra(x, C.EXJ, nte.join(" ")));
+            var gt = R.marcaGerundioTitulo(x.txt, x.t); if (gt) pend.push(marca(x, gt));   // v3.1
           } else if (est.enEjemplo && !est.enSolucion && EX.solucion.test(x.t)) {
             est.enSolucion = true; est.solX = x;
             var w = /^\S+/.exec(x.t)[0].replace(/[^A-Za-zÁÉÍÓÚáéíóúñÑ]/g, "");
@@ -451,7 +531,11 @@
         if (opc.exactas) {
           var menos = R.menosEnExactas(x.txt);
           ms = ms.filter(function (m) {
-            if (/^No se ponen dos puntos tras/.test(m.comentario) && !x.txt.slice(m.off + m.len).trim()) return false;
+            if (/^No se ponen dos puntos tras/.test(m.comentario)) return false;   // v3.1: «se obtiene que:» antes de una ecuación
+            if (/^Tras dos puntos va minúscula/.test(m.comentario) && R.formulaTrasDosPuntos(x.txt, m.off)) return false;
+            if (/^Si es un diálogo/.test(m.comentario) && /^[\-–]\s*[\da-zA-Z(]/.test(x.txt.slice(m.off)) && !/^[\-–]\s*[A-Za-zÁÉÍÓÚáéíóúñ]{2}/.test(x.txt.slice(m.off))) {
+              m.cat = C.EXN; m.comentario = "En ciencias, la resta y los negativos llevan signo menos (−, U+2212), no guion. La corrección automática lo cambia.";
+            }
             if (/^La coma, el punto y coma y los dos puntos nunca/.test(m.comentario) && /^[:]\s*\(\s*[0-9\-–−√π]/.test(x.txt.substr(m.off, m.len + 3))) return false;
             if (/^Guion entre espacios/.test(m.comentario) && menos.some(function (u) { return u.off >= m.off && u.off < m.off + m.len; })) {
               m.cat = C.EXN; m.comentario = "En Exactas, la resta y los negativos llevan signo menos (−, U+2212), no guion. La corrección automática lo cambia.";
@@ -473,6 +557,7 @@
             else ms.push(m);
           });
           if (est.enSolucion && x !== est.solX && !EX.inciso.test(x.t)) {
+            var gp = R.marcaGerundioPaso(x.txt, x.t); if (gp) ms.push(gp);   // v3.1: pasos en primera persona del plural
             var numerado = EX.pasoManual.test(x.t) || /^\d+[.)]$/.test(x.listString);
             if (numerado) {
               var rp = R.revisarPaso(x.t);
@@ -549,6 +634,10 @@
         });
       }
 
+      if (opc.exactas) {   // v3.1: el formato de ecuación de Word no se comenta
+        var ecP = await conEcuacion(ctx, pend.concat(formato).map(function (it) { return it.x; }).filter(Boolean));
+        if (ecP.length) { pend = pend.filter(function (it) { return ecP.indexOf(it.x) < 0; }); formato = formato.filter(function (it) { return ecP.indexOf(it.x) < 0; }); }
+      }
       pend = pend.filter(function (it) { return opc.categorias.indexOf(it.cat) >= 0; });
       formato = formato.filter(function (it) { return opc.categorias.indexOf(it.cat) >= 0; });
       var colorSub = soporta("WordApiDesktop", "1.3");
