@@ -730,7 +730,7 @@
       await enLotes(ctx, pend, function (r, it) {
         it.com = r.insertComment(it.texto);
         try { it.com.load("id"); } catch (e) {}
-        if (it.mayus) { r.font.underline = "Wave"; if (colorSub) r.font.underlineColor = SUBRAYADO; }
+        if (it.mayus && it.cat !== C.ENM) { r.font.underline = "Wave"; if (colorSub) r.font.underlineColor = SUBRAYADO; }   // v3.1: EN Mayúsculas sin subrayado
       }, inf, avance, "Comentando");
       var hechosF = formato.length ? await segunFormato(ctx, formato, inf, avance) : [];
       // Lista para el panel de revisión

@@ -72,7 +72,7 @@ Interruptor **Modo inglés** al inicio de la pestaña Revisar; cuando está acti
 **Comentarios**
 - **EN Números:** del uno al diez con letra; ordinales del primero al noveno con letra y, desde 10th, sin superíndice; coma para miles y punto para decimales.
 - **EN Puntuación:** rangos con *to* (5 to 10), guiones solo en palabras compuestas, coma de Oxford, comillas usadas para énfasis, coma tras palabra introductoria (Therefore,), y en listas: oraciones completas con punto y grupos nominales sin punto.
-- **EN Mayúsculas** (con subrayado rojo): días, meses, idiomas, nacionalidades, festividades, textos sagrados y acontecimientos históricos en minúscula; títulos que no siguen el uso de mayúsculas del inglés (The Art of Being a Shadow).
+- **EN Mayúsculas** (solo comentario, sin subrayado): días, meses, idiomas, nacionalidades, festividades, textos sagrados y acontecimientos históricos en minúscula; títulos que no siguen el uso de mayúsculas del inglés (The Art of Being a Shadow).
 - **EN Tipografía:** extranjerismos en cursivas; acentos del español en texto explicativo en inglés.
 - **EN Recursos:** diálogos (PERSONAJE: en altas y negritas, parlamento con mayúscula), «Example» en negritas sin cursivas y el ejemplo en cursivas, lecturas de sitios con suscripción.
 - **EN Extensión:** párrafos saturados, oraciones de más de 45 palabras y ladillos fuera de 400 a 450 caracteres (el texto entre una instrucción «DE: … LADILLO» o «SUBHEAD» y la siguiente instrucción DE:).
