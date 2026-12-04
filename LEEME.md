@@ -263,3 +263,6 @@ Después de **Revisar documento**, si quedaron comentarios por decidir, aparece 
 En los comentarios de fracción con diagonal («3/4»), el panel muestra la fracción apilada con numerador y denominador editables: **✓** la convierte en fracción de ecuación de Word y quita el comentario; **✗** la deja con diagonal, quita el comentario y no lo vuelve a poner.
 
 Las decisiones se guardan solo en esta computadora (no en el documento ni en GitHub) y se pueden olvidar desde el pie del panel. Si no hay comentarios, el panel no aparece.
+
+### Lenguaje incluyente (v3.1)
+Se comentan como máximo 3 casos por documento (los 3 primeros en el texto); el reporte dice cuántos más se dejaron sin comentar.

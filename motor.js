@@ -726,6 +726,14 @@
       var porDecision = function (it) { it.clave = claveCom(it); if (dec[it.clave] === "ig") { nIg++; return false; } it.aprobado = dec[it.clave] === "ap"; return true; };
       pend = pend.filter(porDecision); formato = formato.filter(porDecision);
       if (nIg) inf["(ignorados en revisiones anteriores)"] = nIg;
+      // v3.1: lenguaje incluyente, máximo 3 comentarios por documento (los primeros en el texto)
+      var MAX_INC = 3, ordenP = function (it) { return ps.indexOf(it.x) * 100000 + it.off; };
+      var inc = pend.concat(formato).filter(function (it) { return it.cat === C.INC; }).sort(function (a, b) { return ordenP(a) - ordenP(b); });
+      if (inc.length > MAX_INC) {
+        var fuera = inc.slice(MAX_INC);
+        pend = pend.filter(function (it) { return fuera.indexOf(it) < 0; }); formato = formato.filter(function (it) { return fuera.indexOf(it) < 0; });
+        inf["(lenguaje incluyente: solo los 3 primeros)"] = fuera.length + " sin comentar";
+      }
       var colorSub = soporta("WordApiDesktop", "1.3");
       await enLotes(ctx, pend, function (r, it) {
         it.com = r.insertComment(it.texto);
