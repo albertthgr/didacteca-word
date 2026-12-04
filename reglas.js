@@ -98,7 +98,9 @@
     "Palabra repetida: revisa si es errata (la duplicación enfática, como “café café”, sí es válida).");
   regla(C.PUN, M_CRUDO, "\\([^()]*\\([^()]*\\)", "No se coloca un paréntesis dentro de otro: usa corchetes en el interior.");
   regla(C.PUN, M_CRUDO, "[,;:]\\s*[(\\[]", "La coma, el punto y coma y los dos puntos nunca van antes de un paréntesis o corchete.");
-  regla(C.PUN, M_CRUDO, "[^.]\\.\\)", "El punto va después del paréntesis de cierre. Ignora si es el punto de una abreviatura.");
+  // v3.1: no se marca cuando el punto es de una abreviatura: (s.f.), (etc.), (et al.), (p. 3, cf.)…
+  var ABREV_PAR = "s\\.\\s?f|n\\.\\s?d|etc|et al|cf|pp?|ed|eds|vol|vols|núm|trad|comp|comps|coord|coords|ibid|ibíd|cit|a\\.\\s?C|d\\.\\s?C|aprox|fig|figs|cap|caps|ss|sigs|Dr|Dra|Sr|Sra|Ud|Uds|[A-ZÁÉÍÓÚÑ]";
+  regla(C.PUN, M_CRUDO, "[^.](?<!(?:^|[^" + L + "])(?:" + ABREV_PAR + "))\\.\\)", "El punto va después del paréntesis de cierre. Ignora si es el punto de una abreviatura.");
   regla(C.PUN, M_CRUDO, "^\\s*[-" + GMEDIO + "]\\s?[¿¡A-ZÁÉÍÓÚÑ]",
     "Si es un diálogo, ábrelo con raya (—, Alt+0151), no con guion. Para acotaciones usa guion medio (–, Alt+0150).");
   regla(C.PUN, M_CRUDO, "[" + L + "] [-" + GMEDIO + "] [" + L + "]",
