@@ -1349,7 +1349,8 @@
   //  - «sp.», «spp.» y «aff.» de los nombres científicos van en redondas;
   //  - los símbolos de unidades después de una cifra van en redondas.
   var UNIDADES_REDONDA = "km/h|m/s|kWh|km²|m²|m³|cm²|cm³|mm²|kHz|MHz|GHz|kPa|mol|min|kg|mg|µg|km|cm|mm|µm|nm|mL|ml|dL|cL|ha|ms|kJ|kW|Hz|Pa|kB|KB|MB|GB|TB|dB|°C|°F|ppm|m|g|s|h|L|K|N|J|W|V|A";
-  var RE_UNIDAD_TRAS_CIFRA = new RegExp("(\\d[\\s\\u00A0\\u2005\\u2009]?)(" + UNIDADES_REDONDA.replace(/\//g, "\\/") + ")(?![A-Za-zÁÉÍÓÚáéíóúñÑ0-9²³])", "g");
+  // v3.1: el número no va pegado a una letra («πr2h»: exponente, no cantidad)
+  var RE_UNIDAD_TRAS_CIFRA = new RegExp("((?<![A-Za-zÁÉÍÓÚáéíóúñÑπ\\d.,])\\d+(?:[.,]\\d+)?([\\s\\u00A0\\u2005\\u2009]?))(" + UNIDADES_REDONDA.replace(/\//g, "\\/") + ")(?![A-Za-zÁÉÍÓÚáéíóúñÑ0-9²³])", "g");
   function marcasCiencias(txt) {
     var out = [];
     todas(/([A-ZÁÉÍÓÚ][a-zé]+)\s+(sp|spp|aff)\.(?=[\s,;:)]|$)/g, txt).forEach(function (m) {
@@ -1358,7 +1359,8 @@
         comentario: "«" + m[2] + ".» va en redondas, aunque el nombre científico vaya en cursiva (Boletus spp.)." });
     });
     todas(RE_UNIDAD_TRAS_CIFRA, txt).forEach(function (m) {
-      out.push({ off: m.index + m[1].length, len: m[2].length, cat: C.EXC, redonda: true,
+      if (m[3].length === 1 && !m[2]) return;   // «2h», «3m»: pegadas, las de una letra suelen ser variables
+      out.push({ off: m.index + m[1].length, len: m[3].length, cat: C.EXC, redonda: true,
         comentario: "Los símbolos de las unidades van en redondas, no en cursiva (25 kg, 3 ml)." });
     });
     return out;
