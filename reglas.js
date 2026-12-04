@@ -1475,7 +1475,7 @@
 
   /* ---------- Ciencias v3.1 (3): «Diseño.» → «Diseño:» con minúscula después ---------- */
   function disenoConPunto(txt) {
-    var m = /^(\s*)(Diseño|DISEÑO|DE)\s*\.(\s*)(\S)/.exec(txt);
+    var m = /^(\s*)(Diseño|DISEÑO)\s*\.(\s*)(\S)/.exec(txt);   // v3.1: «DE.» no se toca
     if (!m) return null;
     var resto = txt.slice(m[0].length - 1), mayus = resto.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, "");
     var todoMayus = mayus.length > 3 && mayus === mayus.toUpperCase();
