@@ -456,6 +456,8 @@
     solucion: /^Soluci[oó]n\b/i,
     inciso: /^Inciso\s+[A-Z]\b/i,
     actividad: /^(Actividad|Evaluación|Creador de Actividades)\b/i,
+    // Indicación al estudiante o instrucción a Diseño que presenta una tabla para llenar (v3.1)
+    tablaParaLlenar: /^(Complet(a|en)|Llen(a|en)|Registr(a|en)|Anot(a|en)|Escrib(e|an)|Contest(a|en)|Respond(e|an)|Relacion(a|en)|Clasific(a|quen)|Calcul(a|en)|Organic(en)|Organiza|Identific(a|quen)|Ordenen|Ordena)\b|DEJAR\s+(\d+\s+)?(ESPACIO|L[IÍ]NEAS)|ESPACIO PARA (LA|LAS) RESPUESTA|tabla para (las )?respuestas|espacio para responder/i,
     pasoManual: /^(\d+)[.)]\s+/,
     marcaPaso: /\((A|D|R)\)\.?\s*$/,
     tablaTitulo: /^TABLA\s+\d/i,

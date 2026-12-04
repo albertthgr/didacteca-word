@@ -462,7 +462,15 @@
           if (tabla && !x.enTabla && x.t) cerrarTabla(x);
           if (x.enTabla && x.t && !tabla) {
             var tit = prevNE && EX.tablaTitulo.test(prevNE.t) ? prevNE : (EX.tablaTitulo.test(x.t) ? x : null);
-            tabla = { primero: x, titulo: tit, enActividad: est.enActividad, k: nTabla++, plantilla: EX.tablaPlantilla.test(x.t), celdas: 0 };
+            // v3.1: también es de actividad si la presenta una indicación al estudiante o «DE: DEJAR ESPACIO…»
+            // (una actividad puede traer su propio título T2, que corta la región de actividad)
+            var paraLlenar = false;
+            for (var jj = i - 1, vistos = 0; jj >= 0 && vistos < 3; jj--) {
+              if (!ps[jj].t || ps[jj].enTabla) continue;
+              vistos++;
+              if (EX.tablaParaLlenar.test(ps[jj].t.replace(/^(DE|Diseño|DISEÑO)\s*[:.,]\s*/, ""))) { paraLlenar = true; break; }
+            }
+            tabla = { primero: x, titulo: tit, enActividad: est.enActividad || paraLlenar, k: nTabla++, plantilla: EX.tablaPlantilla.test(x.t), celdas: 0 };
           }
           if (tabla && x.enTabla && x.t && tabla.celdas++ < 6 && EX.tablaPlantilla.test(x.t)) tabla.plantilla = true;   // v3.1
           if (x.tipo === "TITULO" || x.tipo === "DE") { cerrarEjemplo(); if (x.tipo === "TITULO") est.enActividad = false; }
