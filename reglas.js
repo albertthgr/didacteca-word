@@ -471,7 +471,8 @@
   var NO_INFINITIVO = "|primer|tercer|cualquier|lugar|mujer|poder|deber|ayer|placer|hogar|mar|par|bar|ser|ir|";
 
   var REGLAS_EX = [
-    { cat: C.EXN, re: /(\d)\s*[xX]\s*(\d)/g,
+    // v3.1: solo si el número tras la x no está en superíndice («5x²y» es una potencia, no «5 x 2»)
+    { cat: C.EXN, re: /(\d)\s*[xX]\s*(\d)/g, exponente: true,
       comentario: "Si es una multiplicación, usa el aspa (×, U+00D7): 5 × 3 = 15. Si es una potencia, escribe el exponente en superíndice." },
     { cat: C.EXN, re: /[\w)]\s*\*\s*[\w(]/g,
       comentario: "El asterisco no es signo de multiplicación: usa aspa (×) entre números, punto centrado (·) entre unidades, paréntesis entre expresiones —(3x)(2x² + 1)— o ningún signo entre variables (A = bh)." },
@@ -498,6 +499,7 @@
       todas(r.re, txt).forEach(function (m) {
         var g = r.grupo ? m[r.grupo] : m[0];
         var off = r.grupo ? m.index + m[0].length - g.length : m.index;
+        if (r.exponente) { out.push({ off: m.index + m[0].length - 1, len: 1, cat: r.cat, comentario: r.comentario, sup: true }); return; }
         out.push({ off: off, len: g.length, cat: r.cat, comentario: r.comentario, ecuacion: !!r.ecuacion });
       });
     });

@@ -446,6 +446,7 @@
       function cerrarTabla(siguiente) {
         var t = tabla; tabla = null; tablas.push(t);
         if (t.plantilla) return;   // tabla de la plantilla o de cuestionario
+        if (t.enEjemplo) return;   // v3.1: las tablas de ejemplos y soluciones no llevan título ni fuente
         if (t.enActividad) {}      // v3.1: las tablas para llenar de las actividades no llevan fuente
         else if (!siguiente || siguiente.tipo !== "FUENTE") {
           pend.push(enPrimeraPalabra(t.primero, C.EXT, "Debajo de toda tabla va la fuente: «Fuente: elaboración propia.» o, si el contenido es retomado, «Fuente: Apellido, año.»"));
@@ -477,7 +478,7 @@
               vistos++;
               if (EX.tablaParaLlenar.test(ps[jj].t.replace(/^(DE|Diseño|DISEÑO)\s*[:.,]\s*/, ""))) { paraLlenar = true; break; }
             }
-            tabla = { primero: x, titulo: tit, enActividad: est.enActividad || paraLlenar, k: nTabla++, plantilla: EX.tablaPlantilla.test(x.t), celdas: 0 };
+            tabla = { primero: x, titulo: tit, enActividad: est.enActividad || paraLlenar, enEjemplo: est.enEjemplo || est.enSolucion, k: nTabla++, plantilla: EX.tablaPlantilla.test(x.t), celdas: 0 };
           }
           if (tabla && x.enTabla && x.t && tabla.celdas++ < 6 && EX.tablaPlantilla.test(x.t)) tabla.plantilla = true;   // v3.1
           if (x.tipo === "TITULO" || x.tipo === "DE") { cerrarEjemplo(); if (x.tipo === "TITULO") est.enActividad = false; }
