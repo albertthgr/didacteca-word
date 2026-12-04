@@ -43,7 +43,8 @@
     fija("op-cc", $("op-corr").checked && hay14);
     var com = $("op-com").checked && hay14;
     fija("op-com", hay14);
-    ["op-borrar", "op-num", "op-manual"].forEach(function (id) { fija(id, com); });
+    fija("op-borrar", com);
+    ["op-num-fig", "op-num-tab", "op-num-ej"].forEach(function (id) { fija(id, hay14); });
   }
 
   // Estados del botón «Revisar documento»: normal, procesando, deshabilitado y finalizado
@@ -88,8 +89,21 @@
    * PESTAÑA REVISAR
    * ========================================================================== */
   // Se revisan siempre todas las categorías (generales y de Exactas).
-  // Sin «Comentarios de los manuales», solo quedan los de numeración (v3.1)
-  function categoriasElegidas() { return $("op-manual").checked ? R.CATEGORIAS.concat(R.CATEGORIAS_EX, R.CATEGORIAS_EN) : [R.C.NUM]; }
+  // Numeración por tipo (v3.1): figuras, tablas y, en modo ciencias, ejemplos
+  function tiposNumeracion() {
+    var t = [];
+    if ($("op-num-fig").checked) t.push("figura");
+    if ($("op-num-tab").checked) t.push("tabla");
+    if ($("op-num-ej").checked && document.body.classList.contains("modo-ciencias")) t.push("ejemplo");
+    return t;
+  }
+  // «Comentarios sobre manual» da todas las categorías; la numeración se suma si hay algún tipo marcado
+  function categoriasElegidas() {
+    var cats = $("op-com").checked ? R.CATEGORIAS.concat(R.CATEGORIAS_EX, R.CATEGORIAS_EN) : [];
+    cats = cats.filter(function (c) { return c !== R.C.NUM; });
+    if (tiposNumeracion().length) cats.push(R.C.NUM);
+    return cats;
+  }
 
   function tabla(inf) {
     var claves = Object.keys(inf);
@@ -165,7 +179,7 @@
   }
 
   async function revisar() {
-    var hacerCorr = $("op-corr").checked, hacerCom = $("op-com").checked && hay14;
+    var hacerCorr = $("op-corr").checked, hacerCom = ($("op-com").checked || tiposNumeracion().length > 0) && hay14;
     if (!hacerCorr && !hacerCom) { $("reporte").innerHTML = '<div class="aviso error">Marca al menos una opción.</div>'; return; }
     var avance = function (t) { $("avance").textContent = t; };
     var html = "";
@@ -182,7 +196,7 @@
       }
       if (hacerCom) {
         var infM = {};
-        var opcM = { categorias: categoriasElegidas(), borrarPrevios: $("op-borrar").checked, exactas: $("op-exactas").checked && !$("op-ingles").checked, numeracion: $("op-num").checked, ingles: $("op-ingles").checked };
+        var opcM = { categorias: categoriasElegidas(), borrarPrevios: $("op-com").checked && $("op-borrar").checked, exactas: $("op-exactas").checked && !$("op-ingles").checked, numeracion: tiposNumeracion().length ? tiposNumeracion() : false, ingles: $("op-ingles").checked };
         // La ortografía se revisa en Palabras → Ortografía (v3.1)
         await M.comentar(opcM, infM, avance);
         html += '<div class="bloque"><h3>Comentarios para revisión</h3>' + tabla(infM) + "</div>";
@@ -807,7 +821,9 @@
   async function planNum() {
     var nav = $("num-nav"); nav.classList.remove("oculto"); nav.innerHTML = '<p class="nota" style="margin:0">Revisando la numeración…</p>';
     try {
-      numPlan = await M.planNumeracion(nombreDocumento()); numIdx = 0; numHechos = 0;
+      var tiposN = tiposNumeracion();
+      if (!tiposN.length) { nav.innerHTML = '<p class="nota" style="margin:0">Marca al menos un tipo (figuras, tablas o ejemplos).</p>'; return; }
+      numPlan = (await M.planNumeracion(nombreDocumento())).filter(function (c) { return tiposN.indexOf(c.k) >= 0; }); numIdx = 0; numHechos = 0;
       pintarNum();
     } catch (e) { console.error(e); nav.innerHTML = '<div class="aviso error">No se pudo revisar la numeración: ' + textoError(e) + "</div>"; }
   }

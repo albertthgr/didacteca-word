@@ -10,7 +10,7 @@
   var CONFIG = {
     PAG_MIN: 20,
     PAG_MAX: 40,
-    MAX_RENGLONES: 10,
+    MAX_RENGLONES: 14,   // v3.1: 14 renglones (decisión de la Coordinación de Edición)
     CARACTERES_POR_RENGLON: 80,   // estimación: Word no da renglones por párrafo en Office.js
     MAX_PALABRAS_ORACION: 60,
     MAX_QUE_ORACION: 4,
@@ -600,7 +600,7 @@
         var a = +mc[2], b = mc[3] !== undefined ? +mc[3] : null;
         var etiqueta = b === null ? String(a) : a + "." + b;
         var off = p.txt.indexOf(mc[0]); if (off < 0) off = 0;
-        var add = function (c) { marcas.push({ i: i, off: off, len: mc[0].length, cat: C.NUM, comentario: c }); };
+        var add = function (c) { marcas.push({ i: i, off: off, len: mc[0].length, cat: C.NUM, k: k, comentario: c }); };
         resumen[k].push(etiqueta);
         if (b === null) {
           add("«" + mc[0] + "» debe numerarse con el formato " + info.T + " #.# (número de " +
@@ -627,7 +627,7 @@
 
     refs.forEach(function (r) {
       if (existen[r.k + " " + r.etiqueta]) return;
-      marcas.push({ i: r.i, off: r.off, len: r.len, cat: C.NUM,
+      marcas.push({ i: r.i, off: r.off, len: r.len, cat: C.NUM, k: r.k,
         comentario: "Se menciona " + NUM_TIPOS[r.k].art + " " + r.k + " " + r.etiqueta + ", pero no existe en el documento." });
     });
     return { resumen: resumen, marcas: marcas };

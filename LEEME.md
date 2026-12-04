@@ -8,7 +8,7 @@ Panel lateral de revisión editorial alineado a los 11 manuales de Didacteca. Re
 
 | Pestaña | Equivale a (macros) | Qué hace |
 | --- | --- | --- |
-| **Revisar** | `DID_RevisionCompleta`, `DID_CorreccionesAutomaticas`, `DID_MarcarParaRevision`, `DID_VerificarDocumento`, `DID_QuitarComentariosDidacteca` | Correcciones automáticas (con control de cambios opcional), comentarios `[Didacteca · M#]` con la regla del manual y verificación de tipografía y de párrafos de más de 10 renglones. El reporte aparece en el panel. |
+| **Revisar** | `DID_RevisionCompleta`, `DID_CorreccionesAutomaticas`, `DID_MarcarParaRevision`, `DID_VerificarDocumento`, `DID_QuitarComentariosDidacteca` | Correcciones automáticas (con control de cambios opcional), comentarios `[Didacteca · M#]` con la regla del manual y verificación de tipografía y de párrafos de más de 14 renglones. El reporte aparece en el panel. |
 | **Variantes** | (nueva) | Busca cada grupo de la lista, muestra los casos en contexto y permite cambiarlos uno por uno, omitirlos o cambiar todos (los omitidos no se tocan). |
 | **Palabras → Variantes** (incluye la lista) | Grafías del manual 5 de `EjecutarCorrecciones` | Debajo de la búsqueda de variantes está la lista única de variantes (antes era la pestaña Lista); se oculta al pasar a Ortografía. Alimenta las variantes y las correcciones automáticas. Al agregar una palabra, la categoría se elige en un desplegable. |
 | **Formato** | `DID_Sel…`, `DID_Insertar…` | Formato a la selección (DE, título, fuente, respuesta digital) e insertar aspa, punto centrado, signo menos, flecha, ✓ y ✗. Con el modo ciencias, en lugar de flecha, ✓ y ✗ aparecen π, θ, α, β, flecha de reacción y ⇌. El formato de plantilla se quitó en la v3.0; los colores (`DID_AplicarResaltados`) y la verificación pasaron a Revisar → Formato como botones «Colores» y «Verificar», que se ejecutan con un clic. |
@@ -36,7 +36,7 @@ Las reglas, los umbrales y los textos de los comentarios son los del módulo VBA
 ### Diferencias con las macros
 
 - **Renglones por párrafo:** Word no da este dato a los complementos, así que se estima con `CARACTERES_POR_RENGLON` (80) y el comentario lo indica con «≈». Igual que antes, solo se miden los párrafos de más de 650 caracteres.
-- **Verificación:** solo revisa la tipografía (Segoe UI) y lista los párrafos de más de 10 renglones (estimados). Ya no revisa nombre de archivo, número de páginas ni estructura SEGEY.
+- **Verificación:** solo revisa la tipografía (Segoe UI) y lista los párrafos de más de 14 renglones (estimados). Ya no revisa nombre de archivo, número de páginas ni estructura SEGEY.
 - **Las líneas «Fuente:»** ya no se comentan; las macros generaban ahí falsos positivos («Tras dos puntos va minúscula»).
 - **Deshacer:** Ctrl+Z deshace por pasos, no toda la revisión de una vez. Con control de cambios activado, puedes rechazar las correcciones desde Revisar → Rechazar.
 - **Mayúsculas en DE y T1:** se convierten palabra por palabra para conservar cursivas y negritas internas.
@@ -117,7 +117,7 @@ Botón **«Generar documento de referencias»** en la pestaña **APA**. Junta la
 
 ## Numeración de figuras, tablas y ejemplos
 
-Casilla **Revisar numeración de figuras, tablas y ejemplos**, debajo de «Comentarios para revisión». Revisa los pies y títulos que empiezan con «Figura», «Tabla» o «Ejemplo» y deja comentarios «Numeración» cuando:
+Apartado **Numeración** de Revisar (casillas Figuras, Tablas y, en modo ciencias, Ejemplos). Revisa los pies y títulos que empiezan con «Figura», «Tabla» o «Ejemplo» y deja comentarios «Numeración» cuando:
 
 - falta el formato #.# (p. ej., «Figura 3» en lugar de «Figura 1.3»);
 - el primer número no coincide con la progresión o el propósito (se toma del nombre del archivo o del último encabezado «Progresión N» / «Propósito N»);
@@ -131,7 +131,7 @@ El reporte muestra además la secuencia encontrada de cada tipo.
 
 **Pies de figura (v3.1, corrección automática):** «Figura 5.1: Título», «figura 5.1 Título» o «Fig. 5.1. Título» → «FIGURA 5.1. Título». No toca las frases que empiezan con «Figura 5.1 muestra…».
 
-**Comentarios de los manuales (v3.1):** casilla debajo de «Dejar comentarios para revisión». Si se desmarca, la revisión deja solo los comentarios de numeración (por ejemplo, para revisar únicamente la numeración).
+**Opciones (v3.1):** en Revisar → Correcciones, el apartado «Comentarios y verificaciones» tiene «Comentarios sobre manual» y, dependiendo de ella, «Borrar antes los comentarios previos de Didacteca». La numeración tiene su propio apartado, «Numeración», con casillas para Figuras, Tablas y, solo en modo ciencias, Ejemplos; el corrector paso a paso usa los mismos tipos. Para revisar solo la numeración, desmarca «Comentarios sobre manual».
 
 ## Modo ciencias (criterios de Exactas)
 

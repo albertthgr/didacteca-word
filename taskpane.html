@@ -260,7 +260,8 @@
     body.modo-ciencias { --verde-boton: #7A1F3D; --verde-boton-h: #5E1730; }
     body.modo-ciencias #btn-revisar.procesando:disabled { background: var(--verde-boton); border-color: var(--verde-boton); }
     /* Corrector de numeración (v3.1) */
-    .num-corrector { margin: 4px 0 0 26px; }
+    .num-corrector { margin: 6px 0 0; }
+    body:not(.modo-ciencias) .solo-ciencias-fila { display: none !important; }   /* «Ejemplos» solo en modo ciencias */
     #num-nav { margin-top: 8px; padding: 9px 10px; border: 1px solid var(--borde); border-radius: 8px; background: #fff; font-size: 12px; }
     #num-nav .ctx { margin: 6px 0 8px; line-height: 1.5; color: var(--azul); word-break: break-word; }
     #num-nav del { color: #B42318; } #num-nav ins { color: var(--verde-osc); text-decoration: none; font-weight: 600; }
@@ -366,10 +367,14 @@
           </div>
           <div class="subgrupo">
             <p class="subtitulo-grupo">Comentarios y verificaciones</p>
-            <label class="check"><input type="checkbox" id="op-com" checked> <span>Dejar comentarios para revisión</span></label>
+            <label class="check"><input type="checkbox" id="op-com" checked> <span>Comentarios sobre manual</span></label>
             <label class="check sub"><input type="checkbox" id="op-borrar" checked> <span>Borrar antes los comentarios previos de Didacteca</span></label>
-            <label class="check sub"><input type="checkbox" id="op-manual" checked> <span>Comentarios de los manuales (mayúsculas, puntuación, párrafo, Exactas…)</span></label>
-            <label class="check sub"><input type="checkbox" id="op-num" checked> <span>Revisar numeración de figuras, tablas y ejemplos</span></label>
+          </div>
+          <div class="subgrupo">
+            <p class="subtitulo-grupo">Numeración</p>
+            <label class="check"><input type="checkbox" id="op-num-fig" checked> <span>Figuras</span></label>
+            <label class="check"><input type="checkbox" id="op-num-tab" checked> <span>Tablas</span></label>
+            <label class="check solo-ciencias-fila" id="fila-num-ej"><input type="checkbox" id="op-num-ej" checked> <span>Ejemplos</span></label>
             <div class="num-corrector">
               <button class="btn chico" id="btn-num-plan" type="button"><svg class="ic"><use href="#i-lista"/></svg><span>Corregir numeración paso a paso</span></button>
               <div id="num-nav" class="oculto"></div>

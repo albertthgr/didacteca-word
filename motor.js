@@ -596,7 +596,8 @@
         var url = (Office.context.document && Office.context.document.url) || "", archivo = url.split(/[\\/]/).pop();
         try { archivo = decodeURIComponent(archivo); } catch (e) {}
         var rn = R.revisarNumeracion(ps, archivo);
-        rn.marcas.forEach(function (m) { pend.push(marca(ps[m.i], m)); });
+        var tiposN = Array.isArray(opc.numeracion) ? opc.numeracion : ["figura", "tabla", "ejemplo"];   // v3.1: por tipo
+        rn.marcas.forEach(function (m) { if (!m.k || tiposN.indexOf(m.k) >= 0) pend.push(marca(ps[m.i], m)); });
         opc.salidaNumeracion = rn.resumen;
       }
 
