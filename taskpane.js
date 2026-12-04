@@ -127,6 +127,10 @@
     return html;
   }
 
+  // Sello de verificación con los colores de la marca (v3.1)
+  var SELLO = '<svg class="sello-ok" viewBox="0 0 48 48" aria-label="Sin errores"><path d="M24.00 6.50 Q30.41 0.06 32.75 8.84 Q41.52 6.48 39.16 15.25 Q47.94 17.59 41.50 24.00 Q47.94 30.41 39.16 32.75 Q41.52 41.52 32.75 39.16 Q30.41 47.94 24.00 41.50 Q17.59 47.94 15.25 39.16 Q6.48 41.52 8.84 32.75 Q0.06 30.41 6.50 24.00 Q0.06 17.59 8.84 15.25 Q6.48 6.48 15.25 8.84 Q17.59 0.06 24.00 6.50 Z" style="fill:var(--marca-verde)"/><path d="M15.5 24.5l6 6 11-12" fill="none" style="stroke:var(--marca-azul)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function bloqueNumeracionOk() { return '<div class="bloque bloque-ok"><h3>Numeración ' + SELLO + "</h3></div>"; }
+
   function bloqueNumeracion(r, problemas) {
     var nombres = { figura: "Figuras", tabla: "Tablas", ejemplo: "Ejemplos" };
     var h = "<table>";
@@ -204,7 +208,8 @@
         // La ortografía se revisa en Palabras → Ortografía (v3.1)
         await M.comentar(opcM, infM, avance);
         html += '<div class="bloque"><h3>Comentarios para revisión</h3>' + tabla(infM) + "</div>";
-        if (opcM.salidaNumeracion) html += '<div class="bloque"><h3>Numeración</h3>' + bloqueNumeracion(opcM.salidaNumeracion, infM["Numeración"] || 0) + "</div>";
+        // Sin errores de numeración, el bloque se reduce al título y el sello (v3.1)
+        if (opcM.salidaNumeracion) html += (infM["Numeración"] || 0) ? '<div class="bloque"><h3>Numeración</h3>' + bloqueNumeracion(opcM.salidaNumeracion, infM["Numeración"]) + "</div>" : bloqueNumeracionOk();
         $("reporte").innerHTML = html;
       }
       avance("Revisión terminada.");
@@ -799,7 +804,11 @@
   function pintarNum() {
     var nav = $("num-nav"); nav.classList.remove("oculto");
     if (numIdx >= numPlan.length) {
-      nav.innerHTML = '<p class="nota" style="margin:0">' + (numPlan.length || numHechos ? "Listo: " + numHechos + " cambio(s) aplicado(s)" + (numPlan.length ? ", " + numPlan.length + " omitido(s)" : "") + "." : "La numeración está en orden: no hay cambios que proponer.") +
+      if (!numPlan.length && !numHechos) {   // sin errores: solo «Numeración» y el sello
+        nav.innerHTML = '<div class="num-ok">Numeración ' + SELLO + "</div>";
+        return;
+      }
+      nav.innerHTML = '<p class="nota" style="margin:0">Listo: ' + numHechos + " cambio(s) aplicado(s)" + (numPlan.length ? ", " + numPlan.length + " omitido(s)" : "") + "." +
         '</p><div class="botones" style="margin-top:6px"><button class="btn chico" id="num-cerrar" type="button">Cerrar</button></div>';
       $("num-cerrar").onclick = function () { nav.classList.add("oculto"); };
       return;
