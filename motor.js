@@ -1146,7 +1146,33 @@
     });
   }
 
+  /* Fracciones apiladas (v3.1): se insertan como ecuación de Word */
+  function xmlEsc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
+  function ooxmlFraccion(num, den) {
+    var r = function (t) { return '<m:r><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr><m:t>' + xmlEsc(t) + "</m:t></m:r>"; };
+    var doc = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><w:body><w:p>' +
+      "<m:oMath><m:f><m:num>" + r(num) + "</m:num><m:den>" + r(den) + "</m:den></m:f></m:oMath></w:p></w:body></w:document>";
+    return '<pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage">' +
+      '<pkg:part pkg:name="/_rels/.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml"><pkg:xmlData>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>' +
+      '</pkg:xmlData></pkg:part><pkg:part pkg:name="/word/document.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"><pkg:xmlData>' +
+      doc + "</pkg:xmlData></pkg:part></pkg:package>";
+  }
+  // Panel de revisión: convierte el fragmento del comentario en fracción apilada y quita el comentario.
+  async function fraccionEnComentario(id, num, den) {
+    return Word.run(async function (ctx) {
+      var c = await buscarComentario(ctx, id); if (!c) return false;
+      var r = c.getRange(); var ox = r.getOoxml(); await ctx.sync();
+      if (/<m:oMath/.test(ox.value)) return false;
+      c.delete();
+      r.insertOoxml(ooxmlFraccion(num, den), "Replace");
+      await ctx.sync();
+      return true;
+    });
+  }
+
   global.DidactecaMotor = {
+    fraccionEnComentario: fraccionEnComentario,
     planNumeracion: planNumeracion, aplicarNumeracion: aplicarNumeracion, irANumeracion: irANumeracion,
     datosReferencias: datosReferencias,
     soporta: soporta, corregir: corregir, comentar: comentar, borrarComentarios: borrarComentarios,

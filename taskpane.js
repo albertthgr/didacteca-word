@@ -816,13 +816,19 @@
     var guard = M.contarDecisiones(), pie = (guard.ap + guard.ig) ? '<p class="nota rev-pie">Guardadas en esta computadora: ' + guard.ap + " aprobada(s), " + guard.ig +
       ' ignorada(s). <button class="enlace" id="rev-olvidar" type="button">Olvidarlas</button></p>' : "";
     if (rev.i >= rev.lista.length) {
-      panel.innerHTML = "<h3>Revisión de comentarios</h3><p class=\"nota\" style=\"margin:0\">Listo: " + rev.n.ap + " aprobado(s), " + rev.n.om + " omitido(s), " + rev.n.ig + " ignorado(s)." +
+      panel.innerHTML = "<h3>Revisión de comentarios</h3><p class=\"nota\" style=\"margin:0\">Listo: " + rev.n.ap + " aprobado(s), " + rev.n.om + " omitido(s), " + rev.n.ig + " ignorado(s)" + (rev.n.fr ? ", " + rev.n.fr + " fracción(es) convertida(s)" : "") + "." +
         '</p><div class="botones" style="margin-top:6px"><button class="btn chico" id="rev-cerrar" type="button">Cerrar</button></div>' + pie;
       $("rev-cerrar").onclick = function () { panel.classList.add("oculto"); };
     } else {
       var c = rev.lista[rev.i];
+      // Comentario de fracción con diagonal: convertidor a fracción apilada (✓ convierte, ✗ rechaza y no vuelve a salir)
+      var fr = /fracciones van en formato de ecuación/i.test(c.texto) && /^\s*(\d+)\s?\/\s?(\d+)\s*$/.exec(c.frag);
+      var conv = fr ? '<div class="frac-form"><div class="frac-apilada"><input type="text" id="frac-num" inputmode="numeric" aria-label="Numerador" value="' + esc(fr[1]) +
+        '"><span class="frac-raya"></span><input type="text" id="frac-den" inputmode="numeric" aria-label="Denominador" value="' + esc(fr[2]) + '"></div>' +
+        '<button class="btn-icono chico simbolo" id="frac-ok" type="button" title="Convertir en fracción apilada" aria-label="Convertir en fracción apilada"><span style="color:var(--marca-verde)">✓</span></button>' +
+        '<button class="btn-icono chico simbolo" id="frac-no" type="button" title="Rechazar: dejar con diagonal y no volver a comentar" aria-label="Rechazar"><span style="color:var(--alerta)">✗</span></button></div>' : "";
       panel.innerHTML = "<h3>Revisión de comentarios</h3><strong>" + (rev.i + 1) + " de " + rev.lista.length + "</strong> · " + esc(c.cat) +
-        '<div class="ctx">…' + esc(c.antes) + "<mark>" + esc(c.frag) + "</mark>" + esc(c.despues) + '…</div><p class="rev-txt">' + esc(c.texto) + "</p>" +
+        '<div class="ctx">…' + esc(c.antes) + "<mark>" + esc(c.frag) + "</mark>" + esc(c.despues) + '…</div><p class="rev-txt">' + esc(c.texto) + "</p>" + conv +
         '<div class="botones"><button class="btn chico" id="rev-ir" type="button">Ir</button>' +
         '<button class="btn chico primario" id="rev-aprobar" type="button">Aprobar</button>' +
         '<button class="btn chico" id="rev-omitir" type="button">Omitir</button>' +
@@ -831,6 +837,17 @@
       $("rev-ir").onclick = function () { M.irAComentario(c.id).catch(function (e) { console.error(e); }); };
       $("rev-aprobar").onclick = function () { M.decidir(c.clave, "ap"); rev.n.ap++; rev.i++; pintarRev(); };
       $("rev-omitir").onclick = function () { rev.n.om++; rev.i++; pintarRev(); };
+      if (fr) {
+        $("frac-ok").onclick = async function () {
+          var n = $("frac-num").value.trim(), d = $("frac-den").value.trim(); if (!n || !d) return;
+          var ok = false; try { ok = await M.fraccionEnComentario(c.id, n, d); } catch (e) { console.error(e); }
+          if (ok) { rev.n.fr = (rev.n.fr || 0) + 1; rev.i++; pintarRev(); }
+        };
+        $("frac-no").onclick = async function () {
+          try { await M.quitarComentario(c.id); } catch (e) { console.error(e); }
+          M.decidir(c.clave, "ig"); rev.n.ig++; rev.i++; pintarRev();
+        };
+      }
       $("rev-ignorar").onclick = async function () {
         try { await M.quitarComentario(c.id); } catch (e) { console.error(e); }
         M.decidir(c.clave, "ig"); rev.n.ig++; rev.i++; pintarRev();
