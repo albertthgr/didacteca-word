@@ -316,9 +316,24 @@
           var psU = await cargarParrafos(ctx), itemsU = [];
           psU.forEach(function (x) {
             if (["DE", "REFERENCIA", "FICHA", "VACIO", "FIGURA"].indexOf(x.tipo) >= 0) return;
-            R.espaciosUnidades(x.txt, opc.exactas).forEach(function (u) { if (saltar(x.txt, u.off, u.len)) return; itemsU.push({ x: x, off: u.off, len: u.len, nuevo: u.nuevo, cat: "M1 Espacio fino entre cifra y unidad" }); });
+            R.espaciosUnidades(x.txt, opc.exactas).forEach(function (u) { if (saltar(x.txt, u.off, u.len)) return; itemsU.push({ x: x, off: u.off, len: u.len, nuevo: u.nuevo, cat: "M1 Espacio fino entre cifra y unidad", uOff: u.uOff, uLen: u.uLen, unaLetra: u.unaLetra, supOff: u.supOff, supLen: u.supLen }); });
           });
           if (opc.exactas) { var ecU = await conEcuacion(ctx, itemsU.map(function (it) { return it.x; })); itemsU = itemsU.filter(function (it) { return ecU.indexOf(it.x) < 0; }); }
+          // v3.1: decide por formato. Una unidad de una letra en cursiva es una variable; «25 m2» solo es área si el 2 va en superíndice.
+          var revF = [];
+          itemsU.forEach(function (it) {
+            if (it.unaLetra) revF.push({ x: it.x, off: it.uOff, len: it.uLen, it: it, que: "italic" });
+            if (it.supOff !== undefined) revF.push({ x: it.x, off: it.supOff, len: it.supLen, it: it, que: "superscript" });
+          });
+          if (revF.length) {
+            await enLotes(ctx, revF, function (r, c) { r.font.load("italic,superscript"); c.r = r; }, {}, null, "");
+            revF.forEach(function (c) {
+              var f = c.r && c.r.font; if (!f) { c.it.descartar = true; return; }
+              if (c.que === "italic" && f.italic !== false) c.it.descartar = true;            // cursiva (o mezcla): variable
+              if (c.que === "superscript" && f.superscript !== true) c.it.descartar = true;   // «m2» sin superíndice: no es área
+            });
+            itemsU = itemsU.filter(function (it) { return !it.descartar; });
+          }
           await enLotesPorParrafo(ctx, itemsU, function (r, it) { r.insertText(it.nuevo, "Replace"); }, inf, avance, "Unidades");
         }
 

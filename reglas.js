@@ -899,13 +899,30 @@
   function reUnidades(lista) {
     var u = lista.slice().sort(function (a, b) { return b.length - a.length; })
       .map(function (x) { return x.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&"); }).join("|");
-    return new RegExp("(?<![" + L + "0-9.,])(\\d+(?:[.,]\\d+)*)([ \\u00A0\\u2009\\u202F]|(?=°[CF]|%|‰))(" + u + ")(?![" + L + "0-9²³/])", "g");
+    // v3.1: el grupo 4 captura un exponente pegado («25 m2»); el motor solo lo acepta si está en superíndice
+    return new RegExp("(?<![" + L + "0-9.,])(\\d+(?:[.,]\\d+)*)([ \\u00A0\\u2009\\u202F]|(?=°[CF]|%|‰))(" + u + ")(\\d{0,2})(?![" + L + "0-9²³/])", "g");
   }
   var RE_UNIDAD = reUnidades(UNIDADES), RE_UNIDAD_EX = reUnidades(UNIDADES.concat(UNIDADES_EX));
+  // v3.1: cada caso dice dónde está la unidad (uOff, uLen) y, si la sigue una cifra, dónde (supOff, supLen),
+  // para que el motor compruebe el formato: una unidad de una letra en cursiva es una variable («2 m + 3 n»)
+  // y «25 m2» solo es metro cuadrado si el 2 está en superíndice.
   function espaciosUnidades(txt, exactas) {
-    return todas(exactas ? RE_UNIDAD_EX : RE_UNIDAD, txt).map(function (m) {
-      return { off: m.index, len: m[0].length, nuevo: m[1] + ESPACIO_FINO + m[3] };
+    var out = [];
+    todas(exactas ? RE_UNIDAD_EX : RE_UNIDAD, txt).forEach(function (m) {
+      var unaLetra = m[3].length === 1 && /[A-Za-z]/.test(m[3]);
+      var fin = m.index + m[0].length;
+      if (unaLetra) {
+        // Contexto algebraico: «2 m + 3 n», «3 n + 2 m», «2 m − n»
+        if (/^\s*[+\-−×·=<>≤≥]\s*(?:\d+(?:[.,]\d+)?\s*)?[A-Za-z](?![A-Za-z])/.test(txt.slice(fin))) return;
+        if (/[+\-−×·=<>≤≥]\s*$/.test(txt.slice(0, m.index)) && /[A-Za-z]\s*[+\-−×·=]/.test(txt)) return;
+      }
+      var len = m[1].length + m[2].length + m[3].length;
+      var it = { off: m.index, len: len, nuevo: m[1] + ESPACIO_FINO + m[3], uOff: m.index + m[1].length + m[2].length, uLen: m[3].length, unaLetra: unaLetra };
+      if (m[4]) { it.supOff = it.uOff + it.uLen; it.supLen = m[4].length; }
+      if (it.nuevo === txt.substr(it.off, it.len)) return;
+      out.push(it);
     });
+    return out;
   }
 
   /* ==========================================================================
@@ -1359,7 +1376,7 @@
         comentario: "«" + m[2] + ".» va en redondas, aunque el nombre científico vaya en cursiva (Boletus spp.)." });
     });
     todas(RE_UNIDAD_TRAS_CIFRA, txt).forEach(function (m) {
-      if (m[3].length === 1 && !m[2]) return;   // «2h», «3m»: pegadas, las de una letra suelen ser variables
+      if (m[3].length === 1 && /[A-Za-z]/.test(m[3])) return;   // v3.1: una m o una h en cursiva casi siempre es una variable bien escrita
       out.push({ off: m.index + m[1].length, len: m[3].length, cat: C.EXC, redonda: true,
         comentario: "Los símbolos de las unidades van en redondas, no en cursiva (25 kg, 3 ml)." });
     });
