@@ -43,7 +43,7 @@
     fija("op-cc", $("op-corr").checked && hay14);
     var com = $("op-com").checked && hay14;
     fija("op-com", hay14);
-    ["op-borrar", "op-num"].forEach(function (id) { fija(id, com); });
+    ["op-borrar", "op-num", "op-manual"].forEach(function (id) { fija(id, com); });
   }
 
   // Estados del botón «Revisar documento»: normal, procesando, deshabilitado y finalizado
@@ -88,7 +88,8 @@
    * PESTAÑA REVISAR
    * ========================================================================== */
   // Se revisan siempre todas las categorías (generales y de Exactas).
-  function categoriasElegidas() { return R.CATEGORIAS.concat(R.CATEGORIAS_EX, R.CATEGORIAS_EN); }
+  // Sin «Comentarios de los manuales», solo quedan los de numeración (v3.1)
+  function categoriasElegidas() { return $("op-manual").checked ? R.CATEGORIAS.concat(R.CATEGORIAS_EX, R.CATEGORIAS_EN) : [R.C.NUM]; }
 
   function tabla(inf) {
     var claves = Object.keys(inf);
@@ -774,7 +775,45 @@
     } finally { ocupado(false); }
   }
 
+  /* Corrector de numeración paso a paso (v3.1) */
+  var numPlan = [], numIdx = 0, numHechos = 0;
+  var NUM_T = { figura: "Figura", tabla: "Tabla", ejemplo: "Ejemplo" };
+  function pintarNum() {
+    var nav = $("num-nav"); nav.classList.remove("oculto");
+    if (numIdx >= numPlan.length) {
+      nav.innerHTML = '<p class="nota" style="margin:0">' + (numPlan.length || numHechos ? "Listo: " + numHechos + " cambio(s) aplicado(s)" + (numPlan.length ? ", " + numPlan.length + " omitido(s)" : "") + "." : "La numeración está en orden: no hay cambios que proponer.") +
+        '</p><div class="botones" style="margin-top:6px"><button class="btn chico" id="num-cerrar" type="button">Cerrar</button></div>';
+      $("num-cerrar").onclick = function () { nav.classList.add("oculto"); };
+      return;
+    }
+    var c = numPlan[numIdx], i0 = c.ctx.indexOf(c.de, Math.max(0, Math.min(30, c.off)));
+    if (i0 < 0) i0 = c.ctx.indexOf(c.de);
+    var ctxH = esc(c.ctx.slice(0, i0)) + "<del>" + esc(c.de) + "</del> <ins>" + esc(c.a) + "</ins>" + esc(c.ctx.slice(i0 + c.de.length));
+    nav.innerHTML = '<strong>' + (numIdx + 1) + " de " + numPlan.length + "</strong> · " + (c.tipo === "pie" ? "Pie de " + c.k : "Mención en el texto") + " · " + NUM_T[c.k] + " " + esc(c.de) + " → " + esc(c.a) +
+      '<div class="ctx">…' + ctxH + '…</div><div class="botones">' +
+      '<button class="btn chico" id="num-ir" type="button">Ir</button><button class="btn chico primario" id="num-cambiar" type="button">Cambiar</button>' +
+      '<button class="btn chico" id="num-omitir" type="button">Omitir</button><button class="btn chico" id="num-todos" type="button">Cambiar los ' + (numPlan.length - numIdx) + ' restantes</button></div>';
+    $("num-ir").onclick = function () { M.irANumeracion(c).catch(function (e) { console.error(e); }); };
+    $("num-omitir").onclick = function () { numIdx++; pintarNum(); };
+    $("num-cambiar").onclick = async function () {
+      try { numHechos += await M.aplicarNumeracion([c]); numPlan.splice(numIdx, 1); } catch (e) { console.error(e); numIdx++; }
+      pintarNum();
+    };
+    $("num-todos").onclick = async function () {
+      try { numHechos += await M.aplicarNumeracion(numPlan.slice(numIdx)); numPlan.splice(numIdx); } catch (e) { console.error(e); }
+      pintarNum();
+    };
+  }
+  async function planNum() {
+    var nav = $("num-nav"); nav.classList.remove("oculto"); nav.innerHTML = '<p class="nota" style="margin:0">Revisando la numeración…</p>';
+    try {
+      numPlan = await M.planNumeracion(nombreDocumento()); numIdx = 0; numHechos = 0;
+      pintarNum();
+    } catch (e) { console.error(e); nav.innerHTML = '<div class="aviso error">No se pudo revisar la numeración: ' + textoError(e) + "</div>"; }
+  }
+
   function iniciarAPA() {
+    $("btn-num-plan").addEventListener("click", planNum);
     $("btn-doc-refs").addEventListener("click", generarDocReferencias);
     $("btn-info-cache").addEventListener("click", function () {
       var abrir = $("info-cache").classList.contains("oculto");

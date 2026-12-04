@@ -275,6 +275,13 @@
           var psD = await cargarParrafos(ctx), itemsD = [];
           psD.forEach(function (x) { var d = R.disenoConPunto(x.txt); if (d) itemsD.push({ x: x, off: d.off, len: d.len, nuevo: d.nuevo, cat: d.cat }); });
           if (itemsD.length) await enLotes(ctx, itemsD, function (r, it) { r.insertText(it.nuevo, "Replace"); }, inf, avance, "Instrucciones a Diseño");
+          // Pie de figura: «Figura 5.1: Título» → «FIGURA 5.1. Título» (v3.1)
+          var psF = await cargarParrafos(ctx), itemsF = [];
+          psF.forEach(function (x) {
+            if (["REFERENCIA", "FICHA", "DE"].indexOf(x.tipo) >= 0) return;
+            var f = R.formatoPieFigura(x.txt); if (f) itemsF.push({ x: x, off: f.off, len: f.len, nuevo: f.nuevo, cat: f.cat });
+          });
+          if (itemsF.length) await enLotes(ctx, itemsF, function (r, it) { r.insertText(it.nuevo, "Replace"); }, inf, avance, "Pies de figura");
         }
 
         // 4. Números con letra → cifras (no en modo inglés: allí del uno al diez van con letra); también en instrucciones a Diseño (v3.1)
@@ -1017,7 +1024,47 @@
     });
   }
 
+  /* Corrector de numeración (v3.1): plan de cambios y aplicación uno por uno o todos */
+  async function planNumeracion(nombreArchivo) {
+    return Word.run(async function (ctx) { return R.planNumeracion(await cargarParrafos(ctx), nombreArchivo); });
+  }
+  // Posición actual del número viejo en el párrafo (la más cercana a la original, como número completo)
+  function ubicarNumero(x, c, usados) {
+    var re = new RegExp("(^|[^\\d.#])(" + c.de.replace(/[.#]/g, "\\$&") + ")(?![\\d#]|\\.\\d)", "g"), mejor = -1, m;
+    while ((m = re.exec(x.txt))) {
+      var o = m.index + m[1].length;
+      if (usados.indexOf(c.i + ":" + o) >= 0) continue;
+      if (mejor < 0 || Math.abs(o - c.off) < Math.abs(mejor - c.off)) mejor = o;
+    }
+    return mejor;
+  }
+  async function itemsNumeracion(ctx, cambios) {
+    var ps = await cargarParrafos(ctx), items = [], usados = [];
+    cambios.forEach(function (c) {
+      var x = ps[c.i]; if (!x) return;
+      var o = ubicarNumero(x, c, usados); if (o < 0) return;
+      usados.push(c.i + ":" + o);
+      items.push({ x: x, off: o, len: c.de.length, nuevo: c.a, cat: "Numeración corregida" });
+    });
+    return items;
+  }
+  async function aplicarNumeracion(cambios) {
+    return Word.run(async function (ctx) {
+      var items = await itemsNumeracion(ctx, cambios), inf = {};
+      await enLotesPorParrafo(ctx, items, function (r, it) { r.insertText(it.nuevo, "Replace"); }, inf, null, "");
+      return inf["Numeración corregida"] || 0;
+    });
+  }
+  async function irANumeracion(c) {
+    return Word.run(async function (ctx) {
+      var items = await itemsNumeracion(ctx, [c]), inf = {};
+      if (items.length) await enLotes(ctx, items, function (r) { r.select(); }, inf, null, "");
+      return items.length;
+    });
+  }
+
   global.DidactecaMotor = {
+    planNumeracion: planNumeracion, aplicarNumeracion: aplicarNumeracion, irANumeracion: irANumeracion,
     datosReferencias: datosReferencias,
     soporta: soporta, corregir: corregir, comentar: comentar, borrarComentarios: borrarComentarios,
     contarComentarios: function () { return Word.run(async function (ctx) { return (await contarDidacteca(ctx)).length; }); },

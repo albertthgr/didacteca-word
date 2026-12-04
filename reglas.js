@@ -633,6 +633,68 @@
     return { resumen: resumen, marcas: marcas };
   }
 
+
+  /* ---------- Corrector de numeración (v3.1) ----------
+   * Propone el número correcto de cada pie (Figura/Tabla/Ejemplo N.k, en orden dentro de la
+   * progresión o propósito) y actualiza las menciones del texto que apuntaban al número viejo.
+   * Devuelve [{i, off, len, de, a, k, tipo: "pie"|"mencion", ctx}]. */
+  var RE_PIE_NUM = /^(Figura|Tabla|Ejemplo|Fig\.)\s*(\d+|#)(?:\.\s?(\d+|#))?/i;
+  var RE_PIE_NUM_ANTES = /^((\d+|#)\.\s?(\d+|#))\.?\s+(FIGURA|TABLA|Figura|Tabla)\b/;   // «5.2 TABLA DE LAS REGLAS»
+  var RE_PIE_PROSA = /^(Figura|Tabla|Ejemplo)\s+[\d#]+(\.[\d#]+)?\s+(muestra|presenta|indica|resume|contiene|ilustra|se|es|son)\b/i;
+  function planNumeracion(pars, nombreArchivo) {
+    var ag = identificarAgrupacion(pars, nombreArchivo), n = ag.n && /^\d+$/.test(ag.n) ? +ag.n : null;
+    var cont = {}, mapa = {}, cambios = [], pies = {};
+    function ctx(txt, off, len) { return txt.slice(Math.max(0, off - 30), off + len + 40); }
+    pars.forEach(function (p, i) {
+      var t = p.t;
+      if (!t || p.tipo === "REFERENCIA" || p.tipo === "FICHA") return;
+      var ms = RE_NUM_SEC.exec(t);
+      if (ms && t.length < 80) { n = +ms[2]; cont = {}; return; }
+      if (p.tipo === "DE") return;
+      var mc = RE_PIE_NUM.exec(t), ma = !mc && RE_PIE_NUM_ANTES.exec(t), k, viejo, off;
+      if (mc) {
+        if (t.length > 300 || RE_PIE_PROSA.test(t) || mc[3] === undefined) return;   // «Tabla 1» suelto: lo comenta la revisión
+        k = mc[1].toLowerCase(); k = k === "fig." ? "figura" : k;
+        viejo = mc[0].slice(mc[0].search(/[\d#]/));
+        off = p.txt.indexOf(mc[0]); if (off < 0) return; off += mc[0].length - viejo.length;
+      } else if (ma && t.length < 300) {
+        k = ma[4].toLowerCase(); viejo = ma[1];
+        off = p.txt.indexOf(ma[1]); if (off < 0) return;
+      } else return;
+      var ma2 = /^(\d+|#)/.exec(viejo);
+      if (n === null && /^\d+$/.test(ma2[1])) n = +ma2[1];
+      if (n === null) return;
+      cont[k] = (cont[k] || 0) + 1;
+      var nuevo = n + "." + cont[k];
+      pies[i] = true;
+      var limpio = viejo.replace(/\s/g, "");
+      if (/^\d+\.\d+$/.test(limpio) && !((k + "|" + limpio) in mapa)) mapa[k + "|" + limpio] = nuevo;
+      if (viejo !== nuevo) cambios.push({ i: i, off: off, len: viejo.length, de: viejo, a: nuevo, k: k, tipo: "pie", ctx: ctx(p.txt, off, viejo.length) });
+    });
+    pars.forEach(function (p, i) {
+      if (!p.t || pies[i] || p.tipo === "REFERENCIA" || p.tipo === "FICHA") return;
+      todas(RE_NUM_REF, p.txt).forEach(function (m) {
+        var k = m[2].toLowerCase(); k = NUM_EN[k] || k;
+        var viejo = m[3] + "." + m[4], nuevo = mapa[k + "|" + viejo];
+        if (!nuevo || nuevo === viejo) return;
+        var off = m.index + m[0].length - viejo.length;
+        cambios.push({ i: i, off: off, len: viejo.length, de: viejo, a: nuevo, k: k, tipo: "mencion", ctx: ctx(p.txt, off, viejo.length) });
+      });
+    });
+    cambios.sort(function (x, y) { return x.i - y.i || x.off - y.off; });
+    return cambios;
+  }
+
+  /* ---------- Pie de figura: «FIGURA #.#. Título» (v3.1, automático) ---------- */
+  function formatoPieFigura(txt) {
+    if (RE_PIE_PROSA.test(txt.trim())) return null;
+    var m = /^(\s*)(Figura|FIGURA|figura|Fig\.|FIG\.)\s*([\d#]+\.[\d#]+)\s*(?:[.:\-–—]\s*|\s+)(?=\S)/.exec(txt);
+    if (!m) return null;
+    var nuevo = "FIGURA " + m[3] + ". ";
+    var de = m[0].slice(m[1].length);
+    return de === nuevo ? null : { off: m[1].length, len: de.length, nuevo: nuevo, cat: "M1 Pie de figura: FIGURA #.#." };
+  }
+
   /* ---------- Punto final en viñetas ----------
    * Devuelve true si el elemento de lista es una frase u oración sin punto final.
    * No toca los que terminan en . : ; ? ! … ni los que solo contienen cifras o fórmulas. */
@@ -1443,6 +1505,7 @@
   }
 
   var API = {
+    planNumeracion: planNumeracion, formatoPieFigura: formatoPieFigura,
     expresionesCiencias: expresionesCiencias, disenoConPunto: disenoConPunto, marcaGerundioPaso: marcaGerundioPaso, marcaGerundioTitulo: marcaGerundioTitulo,
     tieneNosotros: tieneNosotros, formulaTrasDosPuntos: formulaTrasDosPuntos, celdaNecesitaPunto: celdaNecesitaPunto, pareceEcuacion: pareceEcuacion,
     marcasCiencias: marcasCiencias, aMitadDeOracion: aMitadDeOracion, ELEMENTOS: ELEMENTOS,

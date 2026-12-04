@@ -126,6 +126,13 @@ Casilla **Revisar numeración de figuras, tablas y ejemplos**, debajo de «Comen
 
 El reporte muestra además la secuencia encontrada de cada tipo.
 
+
+**Corregir numeración paso a paso (v3.1):** botón debajo de la casilla de numeración, en Revisar. Propone el número correcto de cada pie (Figura, Tabla o Ejemplo N.k, en orden dentro de la progresión o propósito; N sale del primer título de la primera página o del nombre del archivo) y actualiza las menciones del texto y de las instrucciones a Diseño que apuntaban al número viejo («la figura 5.3» → «la figura 5.2»). Reconoce los marcadores «#.#», los títulos con el número por delante («5.2 TABLA…») y con espacio («TABLA 5. 6»). Cada cambio se puede ver (Ir), aplicar (Cambiar), saltar (Omitir) o aplicar con todos los que quedan. Los pies sin formato N.M («Tabla 1») no se cuentan: los comenta la revisión.
+
+**Pies de figura (v3.1, corrección automática):** «Figura 5.1: Título», «figura 5.1 Título» o «Fig. 5.1. Título» → «FIGURA 5.1. Título». No toca las frases que empiezan con «Figura 5.1 muestra…».
+
+**Comentarios de los manuales (v3.1):** casilla debajo de «Dejar comentarios para revisión». Si se desmarca, la revisión deja solo los comentarios de numeración (por ejemplo, para revisar únicamente la numeración).
+
 ## Modo ciencias (criterios de Exactas)
 
 
