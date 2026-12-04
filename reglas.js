@@ -914,7 +914,7 @@
       if (unaLetra) {
         // Contexto algebraico: «2 m + 3 n», «3 n + 2 m», «2 m − n»
         if (/^\s*[+\-−×·=<>≤≥]\s*(?:\d+(?:[.,]\d+)?\s*)?[A-Za-z](?![A-Za-z])/.test(txt.slice(fin))) return;
-        if (/[+\-−×·=<>≤≥]\s*$/.test(txt.slice(0, m.index)) && /[A-Za-z]\s*[+\-−×·=]/.test(txt)) return;
+        if (/(?:^|[^A-Za-z0-9])[A-Za-z]\s*[+\-−×·=<>≤≥]\s*$/.test(txt.slice(0, m.index))) return;   // «3 n + 2 m»
       }
       var len = m[1].length + m[2].length + m[3].length;
       var it = { off: m.index, len: len, nuevo: m[1] + ESPACIO_FINO + m[3], uOff: m.index + m[1].length + m[2].length, uLen: m[3].length, unaLetra: unaLetra };
