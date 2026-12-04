@@ -266,6 +266,15 @@
     #num-nav .ctx { margin: 6px 0 8px; line-height: 1.5; color: var(--azul); word-break: break-word; }
     #num-nav del { color: #B42318; } #num-nav ins { color: var(--verde-osc); text-decoration: none; font-weight: 600; }
     #num-nav .botones { display: flex; flex-wrap: wrap; gap: 6px; }
+    /* Panel de revisión de comentarios (v3.1) */
+    #rev-panel { margin: 8px 0; padding: 9px 10px; border: 1px solid var(--borde); border-radius: 8px; background: #fff; font-size: 12px; }
+    #rev-panel h3 { margin: 0 0 6px; font-size: 13px; }
+    #rev-panel .ctx { margin: 6px 0; line-height: 1.5; color: var(--azul); word-break: break-word; }
+    #rev-panel mark { background: #FDE8A8; padding: 0 1px; }
+    #rev-panel .rev-txt { margin: 0 0 8px; line-height: 1.45; }
+    #rev-panel .botones { display: flex; flex-wrap: wrap; gap: 6px; }
+    #rev-panel .rev-pie { margin: 8px 0 0; }
+    #rev-panel .enlace { background: none; border: 0; padding: 0; color: var(--azul); text-decoration: underline; cursor: pointer; font: inherit; }
     .sello-ok { width: 22px; height: 22px; vertical-align: -6px; margin-left: 4px; }
     .bloque-ok h3 { margin: 0; display: flex; align-items: center; gap: 4px; }
     .grupo-rev #btn-revisar { width: 100%; margin-top: 12px; }   /* v3.1: el botón va dentro de Correcciones */
@@ -394,6 +403,7 @@
       </details>
       <div id="avance" class="avance"></div>
       <div id="reporte"></div>
+      <div id="rev-panel" class="oculto" aria-live="polite"></div>
       <button class="btn chico ancho" id="btn-quitar-com"><svg class="ic"><use href="#i-quitar-com"/></svg><span>Quitar comentarios de Didacteca</span></button>
       <p class="nota">
         Las correcciones automáticas solo tocan casos sin ambigüedad: grafías de la lista de variantes (pestaña Palabras),

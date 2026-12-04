@@ -253,3 +253,11 @@ Word guarda una copia del panel. Cierra Word por completo, borra el **contenido*
 ## Pendiente de validar
 
 Se probó con un Word simulado (reglas, correcciones, comentarios, formato y variantes). Falta probarlo en Word real con una copia de un manuscrito y ajustar los falsos positivos, igual que estaba pendiente con las macros. Siguen siendo revisión manual: respuestas en turquesa, uso de cursivas y negritas, jerarquía de viñetas, imperativo en actividades, persona gramatical en instrumentos de evaluación, coherencia y adecuación.
+
+### Panel de revisión de comentarios (v3.1)
+Después de **Revisar documento**, si quedaron comentarios por decidir, aparece un panel que los recorre uno por uno y lleva el cursor a cada uno:
+- **Aprobar**: el comentario se queda y las revisiones siguientes lo ponen sin preguntar.
+- **Omitir**: se queda y se pasa al siguiente; no se recuerda nada.
+- **Ignorar**: se borra y no se vuelve a comentar en revisiones siguientes.
+
+Las decisiones se guardan solo en esta computadora (no en el documento ni en GitHub) y se pueden olvidar desde el pie del panel. Si no hay comentarios, el panel no aparece.

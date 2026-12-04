@@ -439,6 +439,33 @@
     });
   }
 
+  /* Decisiones del panel de revisión (v3.1): «ap» aprobado, «ig» ignorado. Se guardan en esta computadora;
+   * la clave es categoría + fragmento + texto alrededor, así sobrevive a que cambie la posición del párrafo. */
+  var K_DEC = "didacteca.revision.decisiones", MAX_DEC = 5000;
+  function leerDec() { try { return JSON.parse(localStorage.getItem(K_DEC) || "{}") || {}; } catch (e) { return {}; } }
+  function guardarDec(d) {
+    try { var ks = Object.keys(d); if (ks.length > MAX_DEC) ks.slice(0, ks.length - MAX_DEC).forEach(function (k) { delete d[k]; }); localStorage.setItem(K_DEC, JSON.stringify(d)); } catch (e) {}
+  }
+  function claveCom(it) {
+    var t = it.x.txt, a = Math.max(0, it.off - 30);
+    return it.cat + "|" + t.substr(it.off, it.len) + "|" + t.substr(a, it.off - a + it.len + 30).replace(/\s+/g, " ").trim();
+  }
+  function decidir(clave, d) { var dec = leerDec(); if (d) { delete dec[clave]; dec[clave] = d; } else delete dec[clave]; guardarDec(dec); }
+  function contarDecisiones() { var d = leerDec(), n = { ap: 0, ig: 0 }; Object.keys(d).forEach(function (k) { if (n[d[k]] !== undefined) n[d[k]]++; }); return n; }
+  function olvidarDecisiones() { try { localStorage.removeItem(K_DEC); } catch (e) {} }
+
+  async function buscarComentario(ctx, id) {
+    var cs = ctx.document.body.getComments(); cs.load("items/id,items/content"); await ctx.sync();
+    for (var i = 0; i < cs.items.length; i++) if (cs.items[i].id === id) return cs.items[i];
+    return null;
+  }
+  async function irAComentario(id) {
+    return Word.run(async function (ctx) { var c = await buscarComentario(ctx, id); if (!c) return false; c.getRange().select(); await ctx.sync(); return true; });
+  }
+  async function quitarComentario(id) {
+    return Word.run(async function (ctx) { var c = await buscarComentario(ctx, id); if (!c) return false; await borrarLista(ctx, [c]); return true; });
+  }
+
   function marca(x, m) {
     return { x: x, off: m.off, len: m.len, cat: m.cat, mayus: !!m.mayus, texto: R.CONFIG.ETIQUETA + " · " + m.cat + "] " + m.comentario };
   }
@@ -694,17 +721,32 @@
       }
       pend = pend.filter(function (it) { return opc.categorias.indexOf(it.cat) >= 0; });
       formato = formato.filter(function (it) { return opc.categorias.indexOf(it.cat) >= 0; });
+      // Decisiones de revisiones anteriores: lo ignorado no se vuelve a comentar; lo aprobado se comenta sin preguntar
+      var dec = leerDec(), nIg = 0;
+      var porDecision = function (it) { it.clave = claveCom(it); if (dec[it.clave] === "ig") { nIg++; return false; } it.aprobado = dec[it.clave] === "ap"; return true; };
+      pend = pend.filter(porDecision); formato = formato.filter(porDecision);
+      if (nIg) inf["(ignorados en revisiones anteriores)"] = nIg;
       var colorSub = soporta("WordApiDesktop", "1.3");
       await enLotes(ctx, pend, function (r, it) {
-        r.insertComment(it.texto);
+        it.com = r.insertComment(it.texto);
+        try { it.com.load("id"); } catch (e) {}
         if (it.mayus) { r.font.underline = "Wave"; if (colorSub) r.font.underlineColor = SUBRAYADO; }
       }, inf, avance, "Comentando");
-      if (formato.length) await segunFormato(ctx, formato, inf, avance);
+      var hechosF = formato.length ? await segunFormato(ctx, formato, inf, avance) : [];
+      // Lista para el panel de revisión
+      opc.salidaComentarios = pend.concat(hechosF).map(function (it) {
+        var id = null; try { id = it.com && it.com.id; } catch (e) {}
+        if (!id) return null;
+        var t = it.x.txt, a = Math.max(0, it.off - 40);
+        return { id: id, clave: it.clave, cat: it.cat, aprobado: !!it.aprobado, texto: it.texto.replace(/^[^\]]*\]\s*/, ""),
+          antes: t.slice(a, it.off), frag: t.substr(it.off, it.len), despues: t.substr(it.off + it.len, 40) };
+      }).filter(Boolean);
     });
   }
 
   // Ubica cada fragmento, lee su formato y comenta solo si no cumple it.ok(font).
   async function segunFormato(ctx, items, inf, avance) {
+    var todos = [];
     for (var i = 0; i < items.length; i += LOTE) {
       avance("Revisando formato " + Math.min(i + LOTE, items.length) + " de " + items.length + "…");
       var grupo = items.slice(i, i + LOTE), locs;
@@ -713,10 +755,12 @@
       var rs = grupo.map(function (it, j) { var r = resolverLoc(locs[j]); if (r) r.font.load(it.props.join(",")); return r; });
       await ctx.sync();
       var hechos = [];
-      grupo.forEach(function (it, j) { if (rs[j] && !it.ok(rs[j].font)) { rs[j].insertComment(it.texto); hechos.push(it); } });
+      grupo.forEach(function (it, j) { if (rs[j] && !it.ok(rs[j].font)) { it.com = rs[j].insertComment(it.texto); try { it.com.load("id"); } catch (e) {} hechos.push(it); } });
       await ctx.sync();
       hechos.forEach(function (it) { sumar(inf, it.cat, 1); });
+      todos = todos.concat(hechos);
     }
+    return todos;
   }
 
   /* ==========================================================================
@@ -1106,6 +1150,7 @@
     planNumeracion: planNumeracion, aplicarNumeracion: aplicarNumeracion, irANumeracion: irANumeracion,
     datosReferencias: datosReferencias,
     soporta: soporta, corregir: corregir, comentar: comentar, borrarComentarios: borrarComentarios,
+    irAComentario: irAComentario, quitarComentario: quitarComentario, decidir: decidir, contarDecisiones: contarDecisiones, olvidarDecisiones: olvidarDecisiones,
     contarComentarios: function () { return Word.run(async function (ctx) { return (await contarDidacteca(ctx)).length; }); },
     formato: formato, colores: colores, verificar: verificar, seleccion: seleccion, insertar: insertar,
     siguienteEnlace: siguienteEnlace, reemplazarEnlace: reemplazarEnlace,

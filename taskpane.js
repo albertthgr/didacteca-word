@@ -211,6 +211,7 @@
         // Sin errores de numeración, el bloque se reduce al título y el sello (v3.1)
         if (opcM.salidaNumeracion) html += (infM["Numeración"] || 0) ? '<div class="bloque"><h3>Numeración</h3>' + bloqueNumeracion(opcM.salidaNumeracion, infM["Numeración"]) + "</div>" : bloqueNumeracionOk();
         $("reporte").innerHTML = html;
+        iniciarPanelRev(opcM.salidaComentarios || []);
       }
       avance("Revisión terminada.");
       terminoBien = true;
@@ -796,6 +797,47 @@
       console.error(e);
       res.innerHTML = '<div class="aviso error">No se pudo generar el documento: ' + textoError(e) + "</div>";
     } finally { ocupado(false); }
+  }
+
+  /* Panel de revisión de comentarios (v3.1): solo aparece si quedan comentarios por decidir.
+   * Aprobar: el comentario se queda y la próxima revisión lo pone sin preguntar.
+   * Omitir: se queda y se pasa al siguiente; no se recuerda nada.
+   * Ignorar: se borra y no se vuelve a comentar en revisiones siguientes. */
+  var rev = { lista: [], i: 0, n: { ap: 0, om: 0, ig: 0 } };
+  function iniciarPanelRev(salida) {
+    var panel = $("rev-panel");
+    rev.lista = salida.filter(function (c) { return !c.aprobado; });
+    rev.i = 0; rev.n = { ap: 0, om: 0, ig: 0 };
+    if (!rev.lista.length) { panel.classList.add("oculto"); panel.innerHTML = ""; return; }
+    pintarRev();
+  }
+  function pintarRev() {
+    var panel = $("rev-panel"); panel.classList.remove("oculto");
+    var guard = M.contarDecisiones(), pie = (guard.ap + guard.ig) ? '<p class="nota rev-pie">Guardadas en esta computadora: ' + guard.ap + " aprobada(s), " + guard.ig +
+      ' ignorada(s). <button class="enlace" id="rev-olvidar" type="button">Olvidarlas</button></p>' : "";
+    if (rev.i >= rev.lista.length) {
+      panel.innerHTML = "<h3>Revisión de comentarios</h3><p class=\"nota\" style=\"margin:0\">Listo: " + rev.n.ap + " aprobado(s), " + rev.n.om + " omitido(s), " + rev.n.ig + " ignorado(s)." +
+        '</p><div class="botones" style="margin-top:6px"><button class="btn chico" id="rev-cerrar" type="button">Cerrar</button></div>' + pie;
+      $("rev-cerrar").onclick = function () { panel.classList.add("oculto"); };
+    } else {
+      var c = rev.lista[rev.i];
+      panel.innerHTML = "<h3>Revisión de comentarios</h3><strong>" + (rev.i + 1) + " de " + rev.lista.length + "</strong> · " + esc(c.cat) +
+        '<div class="ctx">…' + esc(c.antes) + "<mark>" + esc(c.frag) + "</mark>" + esc(c.despues) + '…</div><p class="rev-txt">' + esc(c.texto) + "</p>" +
+        '<div class="botones"><button class="btn chico" id="rev-ir" type="button">Ir</button>' +
+        '<button class="btn chico primario" id="rev-aprobar" type="button">Aprobar</button>' +
+        '<button class="btn chico" id="rev-omitir" type="button">Omitir</button>' +
+        '<button class="btn chico" id="rev-ignorar" type="button">Ignorar</button></div>' + pie;
+      M.irAComentario(c.id).catch(function (e) { console.error(e); });
+      $("rev-ir").onclick = function () { M.irAComentario(c.id).catch(function (e) { console.error(e); }); };
+      $("rev-aprobar").onclick = function () { M.decidir(c.clave, "ap"); rev.n.ap++; rev.i++; pintarRev(); };
+      $("rev-omitir").onclick = function () { rev.n.om++; rev.i++; pintarRev(); };
+      $("rev-ignorar").onclick = async function () {
+        try { await M.quitarComentario(c.id); } catch (e) { console.error(e); }
+        M.decidir(c.clave, "ig"); rev.n.ig++; rev.i++; pintarRev();
+      };
+    }
+    var o = $("rev-olvidar");
+    if (o) o.onclick = function () { M.olvidarDecisiones(); pintarRev(); };
   }
 
   /* Corrector de numeración paso a paso (v3.1) */
