@@ -611,11 +611,18 @@
             await ctx.sync();
             var top = tbs.items.filter(function (tb) { return tb.nestingLevel === 1; });
             tablas.forEach(function (t) {
-              if (t.plantilla) return;
-              var tb = top[t.k]; if (!tb || !tb.values || !tb.values.length) return;
+              if (t.plantilla || t.enEjemplo) return;   // v3.1: tampoco en tablas de ejemplos y soluciones
+              // v3.1: se empareja por el texto de la primera celda (las tablas en cuadros de texto descuadran la posición)
+              var norm = function (v) { return String(v || "").replace(/\s+/g, " ").trim(); };
+              var tb = top.filter(function (tt) {
+                var pc = [].concat.apply([], tt.values || []).map(norm).filter(Boolean)[0];
+                return pc && pc === norm(t.primero.t);
+              })[0] || (top[t.k] && [].concat.apply([], top[t.k].values || []).map(norm).filter(Boolean)[0] === norm(t.primero.t) ? top[t.k] : null);
+              if (!tb || !tb.values || !tb.values.length) return;
               var v = tb.values, r = EX.tablaTitulo.test(String(v[0][0] || "").trim()) ? 1 : 0;
               var enc = (v[r] || []).map(function (c) { return String(c).trim(); }).filter(Boolean);
-              if (enc.some(function (c) { return c !== c.toUpperCase(); })) {
+              // v3.1: solo cuenta una palabra en minúsculas de 2 letras o más («Condición»); no «GRx» (subíndice) ni una variable sola («x»)
+              if (enc.some(function (c) { return /[a-záéíóúüñ]{2,}/.test(c); })) {
                 pend.push(enPrimeraPalabra(t.primero, C.EXT, "Los títulos de columna van en mayúsculas y negritas."));
               }
             });
