@@ -68,7 +68,12 @@
     var b = ocupadoN > 0;
     Array.prototype.forEach.call(document.querySelectorAll("main button"), function (x) { x.disabled = b || x.dataset.fijo === "1"; });
   }
-  function textoError(e) { return esc(e && e.message ? e.message : e); }
+  // v3.1: con GeneralException, Word dice además en qué operación falló (debugInfo.errorLocation)
+  function textoError(e) {
+    var t = e && e.message ? e.message : String(e);
+    var loc = e && e.debugInfo && e.debugInfo.errorLocation;
+    return esc(t + (loc ? " (" + loc + ")" : ""));
+  }
 
   // Botón que pide un segundo clic (Word no permite ventanas de confirmación).
   // Cambia el texto de un botón sin borrar su ícono (v3.0)
@@ -189,7 +194,8 @@
   async function revisar() {
     var hacerCorr = $("op-corr").checked, hacerCom = ($("op-com").checked || tiposNumeracion().length > 0) && hay14;
     if (!hacerCorr && !hacerCom) { $("reporte").innerHTML = '<div class="aviso error">Marca al menos una opción.</div>'; return; }
-    var avance = function (t) { $("avance").textContent = t; };
+    var paso = "";
+    var avance = function (t) { if (t) paso = t; $("avance").textContent = t; };
     var html = "";
     $("reporte").innerHTML = "";
     ocupado(true);
@@ -218,7 +224,7 @@
     } catch (e) {
       console.error(e);
       avance("");
-      $("reporte").innerHTML = html + '<div class="aviso error">Ocurrió un error: ' + textoError(e) + "</div>";
+      $("reporte").innerHTML = html + '<div class="aviso error">Ocurrió un error: ' + textoError(e) + (paso ? "<br><small>Paso: " + esc(paso) + "</small>" : "") + "</div>";
     } finally { ocupado(false); estadoBotonRevisar(terminoBien ? "listo" : "normal"); }
   }
 

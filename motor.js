@@ -123,7 +123,26 @@
         if (!r) { sumar(inf, "(no ubicados)", 1); return; }
         fn(r, it); aplicados.push(it);
       });
-      await ctx.sync();
+      try { await ctx.sync(); }
+      catch (eL) {
+        // v3.1: si Word rechaza el lote (GeneralException), se reintenta uno por uno y se salta el que falle.
+        // Lo que Word ya aplicó del lote ya no se encuentra (el texto cambió) y no se repite.
+        console.warn("Lote rechazado, reintento uno por uno:", eL && eL.debugInfo ? eL.debugInfo : eL);
+        var reint = aplicados; aplicados = [];
+        for (var k = 0; k < reint.length; k++) {
+          try {
+            var lk = prepararLoc(reint[k].x.p, reint[k].x.txt, reint[k].off, reint[k].len); await ctx.sync();
+            var rk = resolverLoc(lk); if (!rk) continue;
+            if (reint[k].texto) {   // comentario: si ya entró antes del error, no se duplica
+              var cs = rk.getComments(); cs.load("items/content,items/id"); await ctx.sync();
+              var ya = cs.items.filter(function (c) { return c.content === reint[k].texto; })[0];
+              if (ya) { reint[k].com = ya; aplicados.push(reint[k]); continue; }
+            }
+            reint[k].com = undefined;
+            fn(rk, reint[k]); await ctx.sync(); aplicados.push(reint[k]);
+          } catch (eK) { sumar(inf, "(omitidos por error de Word)", 1); }
+        }
+      }
       hechos += aplicados.length;
       if (inf) aplicados.forEach(function (it) { if (it.cat) sumar(inf, it.cat, 1); });
     }
