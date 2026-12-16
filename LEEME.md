@@ -266,3 +266,6 @@ Las decisiones se guardan solo en esta computadora (no en el documento ni en Git
 
 ### Lenguaje incluyente (v3.1)
 Se comentan como máximo 3 casos por documento (los 3 primeros en el texto); el reporte dice cuántos más se dejaron sin comentar.
+
+### Controles de contenido protegidos (v3.1)
+El texto dentro de un control de contenido bloqueado («No se puede editar el contenido») o de una lista desplegable o cuadro combinado no se corrige: Word no lo permite y respondía «GeneralException». Esos casos se cuentan en el reporte como «(sin cambiar: control de contenido protegido)». Los comentarios sí se ponen.

@@ -87,20 +87,43 @@
     return con;
   }
   // Como enLotes, pero sin repartir las ediciones de un mismo párrafo entre lotes (se ubican todas antes de cambiar el texto)
-  async function enLotesPorParrafo(ctx, items, fn, inf, avance, etiqueta) {
+  async function enLotesPorParrafo(ctx, items, fn, inf, avance, etiqueta, lectura) {
     var lote = [], hechos = 0;
     for (var i = 0; i < items.length; i++) {
       var j = i; while (j + 1 < items.length && items[j + 1].x === items[i].x) j++;
       var grupo = items.slice(i, j + 1);
-      if (lote.length && lote.length + grupo.length > LOTE) { hechos += await enLotes(ctx, lote, fn, inf, avance, etiqueta) || 0; lote = []; }
+      if (lote.length && lote.length + grupo.length > LOTE) { hechos += await enLotes(ctx, lote, fn, inf, avance, etiqueta, lectura) || 0; lote = []; }
       lote = lote.concat(grupo); i = j;
     }
-    if (lote.length) hechos += await enLotes(ctx, lote, fn, inf, avance, etiqueta) || 0;
+    if (lote.length) hechos += await enLotes(ctx, lote, fn, inf, avance, etiqueta, lectura) || 0;
     return hechos;
   }
 
+  /* v3.1: controles de contenido protegidos. El texto dentro de un control bloqueado («Contenido bloqueado»)
+   * o de una lista desplegable/cuadro combinado no se puede editar: Word responde GeneralException.
+   * Devuelve, para cada rango o párrafo, true si se puede editar (revisa el control y hasta 3 controles que lo contienen). */
+  async function editables(ctx, objs) {
+    var ok = objs.map(function () { return true; });
+    if (!soporta("WordApi", "1.3")) return ok;
+    var act = [];
+    objs.forEach(function (o, i) { if (o && o.parentContentControlOrNullObject) act.push({ i: i, cc: o.parentContentControlOrNullObject }); });
+    for (var nivel = 0; nivel < 4 && act.length; nivel++) {
+      act.forEach(function (a) { a.cc.load("isNullObject,cannotEdit,type"); });
+      try { await ctx.sync(); } catch (e) { return ok; }
+      var sig = [];
+      act.forEach(function (a) {
+        if (a.cc.isNullObject) return;
+        if (a.cc.cannotEdit || a.cc.type === "DropDownList" || a.cc.type === "ComboBox") { ok[a.i] = false; return; }
+        sig.push({ i: a.i, cc: a.cc.parentContentControlOrNullObject });
+      });
+      act = sig;
+    }
+    return ok;
+  }
+
   // Ubica una lista de {x, off, len} y aplica fn(rango, item). Devuelve cuántos se aplicaron.
-  async function enLotes(ctx, items, fn, inf, avance, etiqueta) {
+  // lectura = true cuando fn no cambia el texto (comentar, seleccionar, leer formato): no se revisan los controles protegidos.
+  async function enLotes(ctx, items, fn, inf, avance, etiqueta, lectura) {
     var hechos = 0;
     for (var i = 0; i < items.length; i += LOTE) {
       if (avance) avance(etiqueta + " " + Math.min(i + LOTE, items.length) + " de " + items.length + "…");
@@ -117,10 +140,12 @@
           catch (e2) { locs.push(null); }
         }
       }
-      var aplicados = [];
+      var aplicados = [], rsG = grupo.map(function (it, j) { return resolverLoc(locs[j]); });
+      var okG = lectura ? null : await editables(ctx, rsG);
       grupo.forEach(function (it, j) {
-        var r = resolverLoc(locs[j]);
+        var r = rsG[j];
         if (!r) { sumar(inf, "(no ubicados)", 1); return; }
+        if (okG && !okG[j]) { sumar(inf, "(sin cambiar: control de contenido protegido)", 1); return; }
         fn(r, it); aplicados.push(it);
       });
       try { await ctx.sync(); }
@@ -194,6 +219,11 @@
       });
       try { await ctx.sync(); }
       catch (e) { grupo.forEach(function (t) { if (t.cols.length) sumar(inf, "(regla omitida: " + t.cat + ")", 1); t.cols = []; }); continue; }
+      // v3.1: no se toca el texto de controles de contenido protegidos
+      var todosR = [];
+      grupo.forEach(function (t) { t.cols.forEach(function (c) { c.col.items.forEach(function (it) { todosR.push(it); }); }); });
+      var okR = await editables(ctx, todosR), bloq = [];
+      todosR.forEach(function (it, k) { if (!okR[k]) bloq.push(it); });
       grupo.forEach(function (t) {
         var n = 0;
         t.cols.forEach(function (c) {
@@ -203,7 +233,7 @@
             if (occ.length !== items.length) { sumar(inf, t.filtro ? "(omitidos: no se pudo ubicar el contexto)" : "(omitidos junto a una URL)", items.length); return; }
             permitidos = items.filter(function (it, k) { return !enZona(c.x.zonas, occ[k][0], occ[k][1]) && (!t.filtro || t.filtro(c.x.txt, occ[k][0], occ[k][1])); });
           }
-          permitidos.forEach(function (it) { if (t.aplicar(it)) n++; });
+          permitidos.forEach(function (it) { if (bloq.indexOf(it) >= 0) { sumar(inf, "(sin cambiar: control de contenido protegido)", 1); return; } if (t.aplicar(it)) n++; });
         });
         sumar(inf, t.cat, n);
       });
@@ -278,8 +308,9 @@
         var pars = doc.body.paragraphs;
         pars.load("items/text,items/isListItem,items/style");
         await ctx.sync();
-        var nv = 0;
-        pars.items.forEach(function (p) {
+        var nv = 0, okV = await editables(ctx, pars.items);
+        pars.items.forEach(function (p, iV) {
+          if (!okV[iV]) return;
           var t = R.textoLimpio(p.text);
           var esVineta = p.isListItem || R.RE_VINETA_MANUAL.test(t);
           if (!esVineta || R.RE.de.test(t) || R.RE.estiloDE.test(p.style || "") || RE_CREADOR.test(t) || /\s$/.test(p.text.replace(/\r$/, ""))) return;
@@ -345,7 +376,7 @@
             if (it.supOff !== undefined) revF.push({ x: it.x, off: it.supOff, len: it.supLen, it: it, que: "superscript" });
           });
           if (revF.length) {
-            await enLotes(ctx, revF, function (r, c) { r.font.load("italic,superscript"); c.r = r; }, {}, null, "");
+            await enLotes(ctx, revF, function (r, c) { r.font.load("italic,superscript"); c.r = r; }, {}, null, "", true);
             revF.forEach(function (c) {
               var f = c.r && c.r.font; if (!f) { c.it.descartar = true; return; }
               if (c.que === "italic" && f.italic !== false) c.it.descartar = true;            // cursiva (o mezcla): variable
@@ -392,6 +423,8 @@
             });
           });
           {
+            var okT = await editables(ctx, itemsT.map(function (x) { return x.p; }));
+            itemsT = itemsT.filter(function (x, k) { return okT[k]; });
             itemsT.forEach(function (x) { x.p.insertText(".", "End"); });
             await ctx.sync();
             sumar(inf, "M4 Punto final en celdas de tabla", itemsT.length);
@@ -758,7 +791,7 @@
         it.com = r.insertComment(it.texto);
         try { it.com.load("id"); } catch (e) {}
         if (it.mayus && it.cat !== C.ENM) { r.font.underline = "Wave"; if (colorSub) r.font.underlineColor = SUBRAYADO; }   // v3.1: EN Mayúsculas sin subrayado
-      }, inf, avance, "Comentando");
+      }, inf, avance, "Comentando", true);
       var hechosF = formato.length ? await segunFormato(ctx, formato, inf, avance) : [];
       // Lista para el panel de revisión
       opc.salidaComentarios = pend.concat(hechosF).map(function (it) {
@@ -1168,7 +1201,7 @@
   async function irANumeracion(c) {
     return Word.run(async function (ctx) {
       var items = await itemsNumeracion(ctx, [c]), inf = {};
-      if (items.length) await enLotes(ctx, items, function (r) { r.select(); }, inf, null, "");
+      if (items.length) await enLotes(ctx, items, function (r) { r.select(); }, inf, null, "", true);
       return items.length;
     });
   }
