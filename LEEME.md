@@ -269,3 +269,6 @@ Se comentan como máximo 3 casos por documento (los 3 primeros en el texto); el 
 
 ### Controles de contenido protegidos (v3.1)
 El texto dentro de un control de contenido bloqueado («No se puede editar el contenido») o de una lista desplegable o cuadro combinado no se corrige: Word no lo permite y respondía «GeneralException». Esos casos se cuentan en el reporte como «(sin cambiar: control de contenido protegido)». Los comentarios sí se ponen.
+
+### Superíndices y subíndices (v3.1)
+El signo menos, los espacios alrededor de operadores y el espacio fino no tocan texto en superíndice o subíndice: un exponente ya formateado («5.89 × 10⁻⁷ m») no se lee como resta («10 − 7») ni como cantidad con unidad («7 m»). Esos casos se cuentan como «(sin tocar: superíndice o subíndice)».

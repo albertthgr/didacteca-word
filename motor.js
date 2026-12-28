@@ -121,6 +121,21 @@
     return ok;
   }
 
+  /* v3.1: quita los casos que tocan texto en superíndice o subíndice (exponentes «10⁻⁷» ya formateados, «vagua»).
+   * partes(it) da los tramos [off, len] del párrafo que deben estar en texto normal. */
+  async function sinIndices(ctx, items, partes, inf) {
+    var rev = [];
+    items.forEach(function (it) { partes(it).forEach(function (pt) { if (pt && pt[1] > 0) rev.push({ x: it.x, off: pt[0], len: pt[1], it: it }); }); });
+    if (!rev.length) return items;
+    await enLotes(ctx, rev, function (r, c) { r.font.load("superscript,subscript"); c.f = r.font; }, {}, null, "", true);
+    rev.forEach(function (c) { if (!c.f || c.f.superscript !== false || c.f.subscript !== false) c.it.indice = true; });
+    var fuera = items.filter(function (it) { return it.indice; }).length;
+    if (fuera && inf) sumar(inf, "(sin tocar: superíndice o subíndice)", fuera);
+    return items.filter(function (it) { return !it.indice; });
+  }
+  // Primer carácter que no es espacio desde «desde» (hacia adelante)
+  function noEspacio(t, desde, hasta) { for (var k = desde; k < (hasta === undefined ? t.length : hasta); k++) if (!/\s/.test(t[k])) return k; return -1; }
+
   // Ubica una lista de {x, off, len} y aplica fn(rango, item). Devuelve cuántos se aplicaron.
   // lectura = true cuando fn no cambia el texto (comentar, seleccionar, leer formato): no se revisan los controles protegidos.
   async function enLotes(ctx, items, fn, inf, avance, etiqueta, lectura) {
@@ -357,6 +372,11 @@
           var ecM = await conEcuacion(ctx, itemsM.map(function (it) { return it.x; }));
           itemsM = itemsM.filter(function (it) { return ecM.indexOf(it.x) < 0; });
           if (ecM.length) sumar(inf, "(párrafos con ecuación de Word sin tocar)", ecM.length);
+          // v3.1: el signo y lo que lo sigue deben ir en texto normal; un exponente «⁻⁷» ya formateado no se toca
+          itemsM = await sinIndices(ctx, itemsM, function (it) {
+            var t = it.x.txt, o = noEspacio(t, it.off, it.off + it.len), o2 = noEspacio(t, it.off + it.len);
+            return [o >= 0 ? [o, 1] : null, o2 >= 0 ? [o2, 1] : null];
+          }, inf);
           await enLotesPorParrafo(ctx, itemsM, function (r, it) { r.insertText(it.nuevo, "Replace"); }, inf, avance, "Signo menos y espacios");
         }
 
@@ -369,6 +389,8 @@
             R.espaciosUnidades(x.txt, opc.exactas).forEach(function (u) { if (saltar(x.txt, u.off, u.len)) return; itemsU.push({ x: x, off: u.off, len: u.len, nuevo: u.nuevo, cat: "M1 Espacio fino entre cifra y unidad", uOff: u.uOff, uLen: u.uLen, unaLetra: u.unaLetra, supOff: u.supOff, supLen: u.supLen }); });
           });
           if (opc.exactas) { var ecU = await conEcuacion(ctx, itemsU.map(function (it) { return it.x; })); itemsU = itemsU.filter(function (it) { return ecU.indexOf(it.x) < 0; }); }
+          // v3.1: la cifra debe ir en texto normal («10⁻⁷ m»: el 7 del exponente no es la cantidad)
+          itemsU = await sinIndices(ctx, itemsU, function (it) { var t = it.x.txt, k = it.off; while (k < it.uOff && /[\d.,]/.test(t[k])) k++; return [[it.off, k - it.off]]; }, inf);
           // v3.1: decide por formato. Una unidad de una letra en cursiva es una variable; «25 m2» solo es área si el 2 va en superíndice.
           var revF = [];
           itemsU.forEach(function (it) {
