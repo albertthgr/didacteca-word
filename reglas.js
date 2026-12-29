@@ -464,7 +464,7 @@
     marcaPaso: /\((A|D|R)\)\.?\s*$/,
     tablaTitulo: /^TABLA\s+\d/i,
     // Tablas de la plantilla o de cuestionario: no se les pide título, fuente ni encabezados en mayúsculas
-    tablaPlantilla: /^(Meta educativa|Propósito formativo|Contenidos? formativos?|Tipo|Enfoque|Criterios?|Niveles?( de desempeño)?|Indicadores?|PE\s*\d+|Objetivo|Transversalidad)\s*$|^(Escala estimativa|Lista de cotejo|R[uú]brica)|^¿/i,
+    tablaPlantilla: /^(Meta educativa|Propósito formativo|Enunciado del propósito( formativo)?|Contenidos?( formativos?)?|Objetivo( de la unidad)?|Recomendaciones para la enseñanza|Herramientas|Participación|Escenario|Formato|Temas fundamentales|Tipo|Enfoque|Criterios?|Niveles?( de desempeño)?|Indicadores?|PE\s*\d+|Transversalidad)\s*$|^(Escala estimativa|Lista de cotejo|R[uú]brica|Resuelve situaciones)|^¿/i,
     tablaOk: /^TABLA \d+\.\d+\. [^a-záéíóúñ]+$/,
     fuenteOk: /^Fuente:\s+(elaboración propia\.?|.+,\s*(\d{4}[a-z]?|s\.\s?f\.)\.?)$/,
     incisoMal: /^([a-z][.)]|[A-Z][.\-])\s/,
